@@ -24,6 +24,7 @@ import * as screen from './screen.js';
 import { EMAIL_TOOL, emailTool } from './gmail.js';
 import { GOOGLE_TOOL, googleTool } from './google.js';
 import { HYBRID_AGENT_TOOL, hybridAgentTool } from './hybrid-link.js';
+import { UPDATE_TOOL, updateTool } from './updater.js';
 
 // Full control of this PC: any command, any file, any process, and background jobs (trainings) that keep running
 // when he restarts. Everything runs as the Windows user the bot runs as.
@@ -307,6 +308,7 @@ export const TOOLS = [
     now: { type: 'boolean', description: 'pause: stop the running steps too (they go again on resume)' },
   }, ['action']),
   fn('restart_self','Restart this bot (start.bat brings it back within seconds). Background jobs keep running.'),
+  UPDATE_TOOL,
   fn('audit_log', 'Your audit log: every action you took (every tool call, written when it started and when it ended, with who let it run and the line of Travis\'s it was for), every call Travis or the gate stopped, and everything anyone else did to Amy through her desk (with who). The last 48 hours of changes are already in front of you each turn; use this to look further back or search. Before you tell Travis you did or didn\'t do something, this is the record.', { find: S('Words to look for (in the action, its details, Travis\'s line or the result)'), who: S('Only actions by, or let run by, this person (Jarvis, Travis, someone at the PC)'), hours: N('Only the last this many hours'), only: { type: 'string', enum: ['all', 'changes', 'unfinished'], description: 'changes: leave out calls that only looked; unfinished: ones still running or that never finished' }, limit: N('How many (default 30, newest last)') }),
 ];
 
@@ -383,6 +385,7 @@ export function makeRunner(extra = {}) {
     email: emailTool,
     google: googleTool,
     hybrid_agent: hybridAgentTool,
+    update: updateTool,
     ...extra,
   };
   // Every call goes in his audit log (audit.js): written when it starts, so one that never comes back still shows, and
@@ -476,6 +479,7 @@ function whatOf(name, a, described) {
     case 'read_file': return `read ${a.path}`;
     case 'list_dir': return `listed ${a.path}`;
     case 'restart_self': return 'restarted myself';
+    case 'update': return a.action === 'apply' ? 'updated myself to the latest release' : a.action === 'check' ? 'checked GitHub for an update' : 'looked at my version and updates';
     case 'rules': return a.action === 'add' ? `saved a rule: ${s(a.text, 200)}` : a.action === 'remove' ? `removed rule ${a.number}` : a.action === 'change' ? `changed rule ${a.number} to: ${s(a.text, 200)}` : 'looked at the rules';
     case 'persona': return a.action === 'set' ? `changed my persona to: ${s(a.text, 200)}` : a.action === 'undo' ? 'put my persona back to the one before' : 'looked at my persona';
     case 'my_voice': return a.action === 'set' ? `changed my voice to ${s(a.voice)}` : a.action === 'search' ? `searched Fish Audio voices: ${s(a.query)}` : `looked at my voice (${a.action ?? 'show'})`;

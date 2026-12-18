@@ -24,6 +24,7 @@ import * as guests from './guests.js';
 import * as screen from './screen.js';
 import * as decide from './decide.js';
 import * as guiLink from './gui-link.js';
+import * as updater from './updater.js';
 import { killAll as killWorkers } from './subscriptions.js';
 import { addFooter } from './grounding.js';
 
@@ -320,6 +321,7 @@ client.once(Events.ClientReady, async (c) => {
   screen.online(); // the rim round Travis's screen: on while he runs (blue), working (brighter), errors (red)
   decide.start().catch((err) => log('error', { where: 'decision engine', message: err.message })); // laya on the CPU (decide.js), about a minute to load
   warmBackup().catch(() => {}); // the backup ear, loaded now (its failure is logged; the next line tries again)
+  updater.start(); // new releases on GitHub (updater.js): checked a minute from now and every few hours; Travis told once each
   // Back from a restart (his own): the same text channel. Any start: into Travis's voice call if he's in one. Found
   // 2026-12-02: started any other way (start.bat after a crash, or his window closed and opened), he stayed out of the
   // call and didn't hear a word Travis said there.
@@ -359,6 +361,16 @@ guiLink.setHooks({
   told: async (e) => { const ch = await placeChannel(e.place, e.id); await ch?.send({ content: `<@${e.id}> Travis approved you. You can talk to me now.`, allowedMentions: { users: [e.id] } }); },
 });
 guiLink.start();
+// Updates (updater.js): a new release is told to Travis in his DM once per version; updating restarts him into it.
+updater.setHooks({
+  restart: restartSelf,
+  notify: async (s) => {
+    const dm = await ownerDm();
+    const notes = s.notes ? `\n\n${s.notes.length > 1200 ? `${s.notes.slice(0, 1200)}…` : s.notes}` : '';
+    const text = `⬆️ **Update available: ${s.latest}** (I'm on ${s.current}).${notes}\n\n${s.url}\nSay "update yourself", or press **Update now** on Home in my window.`;
+    for (const chunk of split(text)) await dm?.send({ content: chunk, allowedMentions: { parse: [] } });
+  },
+});
 // Every channel (Travis, 2026-12-04: "total access to the Discord server, every channel"): every message anyone posts
 // in any channel he can see goes into the conversation as it's posted, with who posted it and where, the same way the
 // room's talk in a call does. He still answers only Travis, and only when Travis names him. His own posts aren't taken

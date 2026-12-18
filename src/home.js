@@ -170,6 +170,9 @@ export function alerts(parts = {}) {
     if (p.stuck > 0 || /stuck|failed|blocked/.test(p.status)) add({ id: `project:${p.id}:${p.status}:${p.stuck}`, level: 'warn', title: `Project ${p.name} is ${p.stuck ? 'stuck' : p.status}`, text: clip(p.progress?.text ?? p.summary ?? '', 200), time: p.updatedAt ?? now, go: 'Projects/Projects' });
   }
 
+  const u = parts.update;
+  if (u?.available) add({ id: `update:${u.latest}`, level: 'info', title: `Update ${u.latest} is ready`, text: `You're on ${u.current}. ${clip(u.notes || u.name || '', 200)}`, time: u.publishedAt ? Date.parse(u.publishedAt) : now, go: 'Home/Overview', live: true });
+
   // From the log, the last 24 hours, grouped.
   const groups = new Map();
   const group = (id, base, r) => { const g = groups.get(id) ?? { ...base, id, count: 0, time: 0, first: r.time }; g.count++; if (r.time > g.time) { g.time = r.time; g.last = base.text; } groups.set(id, g); };

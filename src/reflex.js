@@ -69,6 +69,8 @@ export const tierOf = (tool, args = {}) => (tool === 'email' ? (EMAIL_SENDS.has(
   : WORKER_OWN.has(tool) ? 'safe'
   : tool === 'site' ? (SITE_READS.has(args?.action ?? 'status') ? 'safe' : 'standard')
   : tool === 'moderate' ? (MOD_ASK.has(args?.action) ? 'high' : 'safe')
+  // Updating himself (updater.js) replaces his own code and restarts him: asked every time like a restart; looking runs at once.
+  : tool === 'update' ? (args?.action === 'apply' ? 'high' : 'safe')
   : SAFE.has(tool) || (tool === 'amy_training' && DESK_SAFE.has(args?.action)) || (tool === 'run_command' && readOnlyCommand(args?.command)) ? 'safe' : HIGH.has(tool) ? 'high' : 'standard');
 
 // ---- Patterns: what counts as "the same kind of call" ----
@@ -123,6 +125,7 @@ export function describe(tool, args = {}) {
     case 'stop_job': return `stop job ${args.id}, "${jobName(args.id)}"`;
     case 'kill_process': return `kill process ${args.pid}`;
     case 'restart_self': return 'restart myself';
+    case 'update': return args.action === 'apply' ? 'update myself to the latest release from GitHub and restart into it' : `check for updates (${args.action})`;
     case 'amy_training': { const p = purposeOf(args); return p ? `${p} (Amy's training desk: ${args.action})` : `use Amy's training desk: ${args.action}${args.run ? ` ${args.run}` : args.name ? ` ${args.name}` : ''}`; }
     case 'moderate': return describeModerate(args);
     case 'email': {

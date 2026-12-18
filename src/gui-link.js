@@ -30,6 +30,7 @@ import * as settings from './settings.js';
 import * as subscriptions from './subscriptions.js';
 import * as home from './home.js';
 import { label as slotLabel } from './slots.js';
+import * as updater from './updater.js';
 
 let modelCache = null;
 let neuralCache = null;
@@ -119,7 +120,7 @@ function waitingNamed() {
 function alertsNow() {
   let pcActive = [];
   try { pcActive = machine.infoData().active ?? []; } catch {}
-  return home.alerts({ waiting: waitingNamed(), subs: subscriptions.status(), pcActive, projects: projects.listData() });
+  return home.alerts({ waiting: waitingNamed(), subs: subscriptions.status(), pcActive, projects: projects.listData(), update: updater.status() });
 }
 
 // ---- the window's turns ----
@@ -681,7 +682,15 @@ async function route(req, res) {
       mind: m && { band: m.band ?? null, mood: m.mood ?? null, temperature: m.temperature?.temperature ?? null, pressure: m.temperature?.pressure ?? null, around: m.around ?? [] },
       thinking: th && { off: !!th.off, busy: !!th.busy, lastAt: th.lastAt ?? null, pending: th.pending?.text ?? null },
       alerts: alertsNow().alerts.length,
+      update: (({ current, latest, available, name, notes, url, publishedAt, checkedAt, error, busy }) => ({ current, latest, available, name, notes, url, publishedAt, checkedAt, error, busy }))(updater.status()),
     });
+  }
+  // ---- Updates (updater.js): Travis's own button, so nothing is asked ----
+  if (req.method === 'GET' && p === '/api/update') return json(res, 200, updater.status());
+  if (req.method === 'POST' && p === '/api/update/check') return json(res, 200, await updater.check());
+  if (req.method === 'POST' && p === '/api/update/apply') {
+    const text = await updater.apply();
+    return json(res, /^Error/.test(text) ? 409 : 200, /^Error/.test(text) ? { error: text.replace(/^Error:\s*/, '') } : { text });
   }
   if (req.method === 'GET' && p === '/api/activity') {
     return json(res, 200, home.activity({ before: Number(url.searchParams.get('before')) || Infinity, limit: Math.min(500, Number(url.searchParams.get('limit')) || 150), cat: url.searchParams.get('cat') || '' }));
