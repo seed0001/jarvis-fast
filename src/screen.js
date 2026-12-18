@@ -418,6 +418,8 @@ export const isRecording = () => !!recording;
 export const isNaming = () => !!naming && Date.now() < naming.until;
 /** What is using the screen now ("the task "..."", "the workflow "..."") or null. */
 export const workingOn = () => busyWith;
+/** The overlay when it is up (app-buttons.js draws its numbers on it). */
+export const overlayNow = () => (overlay?.running ? overlay : null);
 /** Travis's line for the screen task in progress (which person, where to click): the planner takes it as their newest
  *  word without the task being dropped. False when no screen task is running (a workflow playing can't take it). */
 export const redirect = (text) => !!agent?.running && agent.redirect(text);

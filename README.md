@@ -67,6 +67,11 @@
   finished rather than stalling halfway through a live stream.
 - **The window's Home page reads your card and drive** instead of showing blanks for anything but the author's.
 - **Setup sizes it for 8 GB:** screen control is rated a fit, and downloads 9.3 GB instead of 11.2.
+- **Voice control of app buttons (the `app` tool).** "Open Discord", "open stream", "choose screen 1", "go live": she
+  reads the app's buttons from the list Windows keeps for screen readers, shows a number beside each, and presses the
+  one you mean, by name or number, with Windows' own action. No mouse, no keyboard, no screenshots, no recording of
+  your input, and no screen-control models. Say "save that as go live" and the steps become a routine she runs by
+  name. Buttons Windows can't press without the mouse are reported, not guessed.
 
 All of it can be changed in `.env` for another NVIDIA card (more video memory, a different CPU):
 [This PC's profile](docs/CONFIGURATION.md#this-pcs-profile-rtx-3060-ti-build).

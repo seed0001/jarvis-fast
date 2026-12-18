@@ -24,6 +24,19 @@ A version of [OpenSteward 1.4.0](https://github.com/seed0001/jarvis-fast/release
 
 Every default can be changed in `.env`: see [docs/CONFIGURATION.md](docs/CONFIGURATION.md#this-pcs-profile-rtx-3060-ti-build).
 
+## Added: voice control of app buttons
+
+`src/screen/app-buttons.js` and `tools/screen/app-buttons.ps1`, Zoe's `app` tool. Like the numbered links of the browser
+tool, for any app: open an app, list its buttons (numbered on the overlay), press, select, toggle or open one by its
+name or number, fill a box, and save what was done as a routine (`data/app-routines/`). The Windows side is a
+PowerShell script using UI Automation actions only (Invoke, SelectionItem, Toggle, ExpandCollapse, Value): it does
+not move the mouse, send keys, take screenshots or hook input, and it doesn't use `eyes-hands.exe` or the screen
+models. Listing and showing routines run at once; opening, pressing, filling and running routines ask first, per app.
+
+Tested on this PC: Discord's buttons are listed by name ("Share Your Screen", "Mute", "Deafen", channels), and
+"open stream", "share screen" and "go live" pick Share Your Screen; Calculator worked end to end (8 x 6 by button
+names gave 48, presses by number, save and replay of a routine); Settings' search box filled without the keyboard.
+
 ## Left as upstream had it
 
 - Local Whisper on DirectML (fp16) when the card is free, 4-bit on the processor otherwise: right for this card already.

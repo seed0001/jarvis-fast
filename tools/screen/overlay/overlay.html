@@ -10,6 +10,8 @@
   .ring { position: fixed; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; box-sizing: border-box;
           border: 4px solid var(--c); box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 18px var(--c); animation: pulse 1s ease-out infinite; }
   .dot { position: fixed; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff; }
+  .badge { position: fixed; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #f5c518; color: #111;
+           font: 700 12px/18px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px rgba(0,0,0,.65); }
   .box { position: fixed; box-sizing: border-box; border: 3px solid var(--c); border-radius: 6px; background: color-mix(in srgb, var(--c) 10%, transparent);
          box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 14px var(--c); }
   .pill { position: fixed; max-width: 520px; padding: 8px 14px; border-radius: 999px; background: #ffffff; color: #13202f; font-size: 16px; font-weight: 600;
@@ -43,6 +45,7 @@
 //     {kind:'target', at:[x,y], box?:[x,y,w,h], label, teach?}   a ring (or a box) on the target, a caption next to it
 //     {kind:'drag', at:[x,y], to:[x,y], label, teach?}            a ring at the start, an arrow to the end
 //     {kind:'caption', label, at?, teach?}                         a caption alone (keys, typing): near at, or bottom middle
+//     {kind:'badge', box:[x,y,w,h], label}                         a small number on a button's top-left corner (app buttons)
 //   {op:'clear'}
 //   {op:'mode', mode:'work'|'teach'|null, text}                   the banner at the top
 // Working is blue; teaching is green, with a big arrow that points at the target.
@@ -108,6 +111,9 @@ function show(m) {
         arrow(svg(), [fromX, fromY], [at[0] - (at[0] - fromX) * k, at[1] - (at[1] - fromY) * k], color, 8, true);
       }
       if (label) pill(label, color, at, it.box ? Math.max(it.box[2], it.box[3]) : 46);
+    } else if (it.kind === 'badge' && it.box) {
+      const b = el('badge', color, { left: Math.max(0, it.box[0] - 6) + 'px', top: Math.max(0, it.box[1] - 6) + 'px' });
+      b.textContent = it.label ?? '';
     } else if (it.kind === 'caption') {
       pill(it.keys ? `${label ? label + ' ' : ''}${keys(it.keys)}` : label, color, it.at);
     }

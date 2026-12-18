@@ -56,6 +56,10 @@ const WORKER_OWN = new Set(['wait', 'step_result', 'finish_step']);
 // what the owner does, and saving, naming or scheduling workflows run at once; deleting one asks.
 const SCREEN_ASK = new Set(['do']);
 const WORKFLOW_ASK = new Set(['run', 'delete']);
+// App buttons (screen/app-buttons.js): listing an app's buttons and the saved routines runs at once; opening an app,
+// pressing or filling in one, running or deleting a routine ask like any change (per app, so two yeses for Discord
+// stop the asking for Discord's buttons).
+const APP_ASK = new Set(['open', 'press', 'fill', 'run', 'delete']);
 // The owner's Gmail (gmail.js): looking, labels, archive, read/unread, stars and drafts run at once (all can be put back).
 // Trash asks like any change. Sending (send, reply, forward, a draft sent) is 'high': asked every time per recipient
 // set until Travis has said yes to those people five times, and no answer means it isn't sent.
@@ -65,6 +69,7 @@ export const tierOf = (tool, args = {}) => (tool === 'email' ? (EMAIL_SENDS.has(
   : tool === 'google' ? googleTier(args)
   : tool === 'screen' ? (SCREEN_ASK.has(args?.action) ? 'standard' : 'safe')
   : tool === 'workflow' ? (WORKFLOW_ASK.has(args?.action) ? 'standard' : 'safe')
+  : tool === 'app' ? (APP_ASK.has(args?.action) ? 'standard' : 'safe')
   : tool === 'project' ? (PROJECT_CHANGES.has(args?.action) ? 'standard' : 'safe')
   : WORKER_OWN.has(tool) ? 'safe'
   : tool === 'site' ? (SITE_READS.has(args?.action ?? 'status') ? 'safe' : 'standard')
@@ -106,6 +111,7 @@ export async function patternOf(tool, args = {}) {
     case 'project': return `project|${String(args.action ?? '')}`;
     case 'moderate': return `moderate|${String(args.action ?? '')}`;
     case 'screen': return `screen|${String(args.action ?? '')}`;
+    case 'app': return `app|${String(args.action ?? '')}|${String(['run', 'delete'].includes(args.action) ? args.name ?? '' : args.app ?? '').toLowerCase().trim().slice(0, 60)}`;
     case 'workflow': return `workflow|${String(args.action ?? '')}|${String((args.names?.length ? args.names : [args.name]).join('+') ?? '').toLowerCase().slice(0, 80)}`;
     default: return tool;
   }
@@ -147,6 +153,7 @@ export function describe(tool, args = {}) {
       };
       return map[a.action] ?? `use your Google account: ${String(a.action).replace(/_/g, ' ')}${what ? ` "${clip(String(what).replace(/\s+/g, ' '), 120)}"` : ''}`;
     }
+    case 'app': return args.action === 'press' ? `press "${clip(args.target ?? '', 80)}" in ${clip(args.app ?? 'the app in front', 40)}` : args.action === 'fill' ? `type "${clip(args.text ?? '', 120)}" into "${clip(args.target ?? '', 60)}" in ${clip(args.app ?? 'the app in front', 40)}` : args.action === 'open' ? `open ${clip(args.app ?? '', 80)}` : args.action === 'run' ? `run the app routine ${clip(args.name ?? '', 80)}` : args.action === 'delete' ? `delete the app routine ${clip(args.name ?? '', 80)}` : `use apps (${args.action})`;
     case 'screen': return args.action === 'do' ? `do this on your screen: ${clip(args.task ?? '', 160)}` : args.action === 'look' ? `look at your screen: ${clip(args.question ?? '', 160)}` : `use the screen (${args.action})`;
     // The words a run types for its fill-ins are in the question, so Travis hears the post before it goes up.
     case 'workflow': return args.action === 'run' ? `run the workflow ${(args.names?.length ? args.names : [args.name]).join(' then ')} on your screen${String(args.words ?? '').trim() ? `, typing: "${clip(String(args.words).replace(/@\[([^\]]+)\]/g, '@$1'), 220)}"` : ''}${args.fill && typeof args.fill === 'object' && Object.keys(args.fill).length ? `, typing ${Object.entries(args.fill).map(([k, v]) => `for the ${k}: "${clip(String(v).replace(/@\[([^\]]+)\]/g, '@$1'), 220)}"`).join(' and ')}` : ''}` :args.action === 'delete' ? `delete the workflow ${args.name}` : `workflow ${args.action}`;
