@@ -3,6 +3,25 @@
 Every release of OpenSteward, newest first. Each one is also on the
 [releases page](https://github.com/seed0001/jarvis-fast/releases) with its installer.
 
+## 1.5.0 (2026-12-18)
+
+**Fifteen themes, a more detailed window, and workflows built by voice.**
+
+- **Build a workflow by voice, with numbers.** A second way to make a workflow, beside recording with the mouse and
+  keyboard: every button in the app in front gets a number on screen, and you say the number or the button's name.
+  The numbers are renewed after each step; say "save it" when you're done. Both ways are on Screen / Workflows.
+  (The numbered buttons come from the nvidia-version branch by solonaras.)
+- **Fifteen themes.** Olive Drab is gone, the other five were rebuilt, and ten are new: Reactor, Circuit, Deep Sea,
+  Orbital, Sonar, Mainframe, Stealth, Titanium, Survey and Arctic.
+- **Drawn textures.** Twelve backgrounds painted at your screen's own resolution: machined metal, carbon weave,
+  tread plate, grille, hull plating, drafting sheet, circuit board, honeycomb, survey contours, starfield, radar
+  scope and sea-floor lines.
+- **Seven new moving backgrounds:** data rain, radar arm, currents, signals on routes, star drift, swells and cell
+  rings. Each reacts when your assistant does something.
+- **Card frames and scan lines.** Five frame styles and optional scan lines, set per theme under Settings / Look.
+- **More detail everywhere.** A ruler and live readout in the page head, a signal trace in the left bar, numbered
+  cards, sheens, a light under the pointer, and cards that rise into view.
+
 ## 1.4.0 (2026-12-18)
 
 **Mind / Brain: watch your assistant's mind work.**
