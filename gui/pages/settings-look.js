@@ -8,8 +8,8 @@
   const GROUPS = [
     ['Colours', ['accent', 'accent2', 'bg', 'panel']],
     ['Background', ['texture', 'motion', 'speed', 'glow', 'grain']],
-    ['Panels and type', ['glass', 'corners', 'font']],
-    ['Details', ['stripes', 'rivets', 'tilt', 'areaColours', 'songColours']],
+    ['Panels and type', ['glass', 'corners', 'font', 'frame']],
+    ['Details', ['scanlines', 'stripes', 'rivets', 'tilt', 'areaColours', 'songColours']],
   ];
 
   window.pages ??= {};
@@ -21,7 +21,7 @@
 
       const themesBox = el('div.look-themes');
       const pickCard = el('section.card.wide', {}, el('h2', { text: 'Theme' }),
-        el('p.hint', { text: 'Pick one. Each keeps its own changes, so you can tune all six and switch between them.' }), themesBox);
+        el('p.hint', { text: 'Pick one. Each keeps its own changes, so you can tune every one and switch between them.' }), themesBox);
       const tuneTitle = el('h2');
       const tuneBox = el('div.look-groups');
       const resetBtn = el('button.btn', { type: 'button', text: 'Back to its own settings' });
@@ -39,6 +39,15 @@
             el('div.sw-main', {}, el('div.sw-card', {}, el('i.sw-h'), el('i.sw-l'), el('i.sw-l.short')), el('div.sw-card', {}, el('i.sw-h'), el('div.sw-bars', {}, ...[5, 8, 4, 9, 6, 7].map((h) => { const b = el('i'); b.style.setProperty('--h', h); return b; }))))),
         );
         if (s.stripes) sw.append(el('div.sw-stripes'));
+        // a drawn texture (textures.js): the theme's own, painted small behind the picture
+        if (window.textures?.names.includes(s.texture)) {
+          const c = el('canvas.sw-tex');
+          c.style.opacity = String(Math.min(1, s.grain + 0.15));
+          const hex = (h) => { const n = parseInt(String(h).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+          window.textures.paint(c, s.texture, { w: 320, h: 128, dpr: Math.min(2, devicePixelRatio || 1), light: s.mode === 'light', accent: hex(s.accent), accent2: hex(s.accent2), scale: 0.42 });
+          sw.prepend(c);
+        }
+        sw.dataset.frame = s.frame;
         return sw;
       }
 

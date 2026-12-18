@@ -1,6 +1,6 @@
 // The window's themes (Travis, 2026-12-17: "I don't really like the rainbow color ... make it masculine colors along
 // with almost like a industrial theme. Make 5 or 6 different themes that we can choose between and then customize
-// each theme"). Six themes; each one's own settings are kept apart, so changing Blueprint never touches Gunmetal:
+// each theme"). Fifteen themes now; each one's own settings are kept apart, so changing Blueprint never touches Gunmetal:
 //   accent and second accent, the background texture and what moves on it, how fast, how much glow, how strong the
 //   texture, how see-through the panels, corner rounding, the heading font, hazard stripes, rivets, tilt, area colours
 //   (each area its own colour) and song colours (the music in each song's own colours instead of the theme's).
@@ -8,33 +8,75 @@
 // settings(id), palette(), songColors(hash), on(fn). The look is applied as CSS variables and data- attributes on
 // <html>; skin.css, music.css and style.css read them; backdrop.js draws the moving part.
 (() => {
-  // mode: dark or light. texture: brushed | diamond | carbon | blueprint | plates | concrete | none.
-  // motion: network | scan | sparks | drift | none.
+  // mode: dark or light.
+  // texture, drawn on a canvas at the screen's resolution (textures.js): machined | weave | tread | grille | hull |
+  //   drafting | circuit | hex | topo | stars | radar | waves; or one of the first CSS patterns (skin.css): brushed |
+  //   diamond | carbon | blueprint | plates | concrete | none.
+  // motion (backdrop.js): network | scan | sparks | drift | rain | radar | flow | traffic | warp | tide | hexpulse | none.
+  // frame, round each card (detail.css): brackets | hud | cut | rails | bevel | none. scanlines: fine lines over the window.
+  // 2026-12-18 (Travis: "all the themes need much more detail, and we need more themes. The olive one is just
+  // stupid"): Olive Drab is gone, the other five moved onto drawn textures and a frame each, and ten were added.
   const THEMES = [
-    { id: 'gunmetal', name: 'Gunmetal', note: 'Dark machined steel, steel-blue light.',
+    { id: 'gunmetal', name: 'Gunmetal', note: 'Dark hull plating with seams, bolts and stencils; steel-blue light.',
       mode: 'dark', bg: '#16191d', panel: '#20242a', line: '#353b44', text: '#e7e9ec', text2: '#9aa3ae',
       accent: '#5b8db8', accent2: '#9db9d3', good: '#4caf7a', bad: '#e05252', warn: '#d6b24a',
-      texture: 'brushed', motion: 'network', speed: 1, glow: 0.35, grain: 0.55, glass: 0.35, corners: 6, font: 'grotesk', stripes: false, rivets: true },
-    { id: 'blueprint', name: 'Blueprint', note: 'Drafting-table navy, white-cyan linework.',
+      texture: 'hull', motion: 'network', speed: 1, glow: 0.35, grain: 0.85, glass: 0.35, corners: 6, font: 'grotesk', stripes: false, rivets: true, frame: 'bevel' },
+    { id: 'blueprint', name: 'Blueprint', note: 'A drafting sheet: dimensioned parts, centre lines, a title block. White-cyan linework.',
       mode: 'dark', bg: '#0a1830', panel: '#0f2240', line: '#21406a', text: '#e2eefc', text2: '#8eaacb',
       accent: '#4fb3ff', accent2: '#bfe3ff', good: '#4fd1a5', bad: '#ff6b7a', warn: '#ffd166',
-      texture: 'blueprint', motion: 'scan', speed: 1, glow: 0.45, grain: 0.7, glass: 0.3, corners: 2, font: 'mono', stripes: false, rivets: false },
-    { id: 'carbon', name: 'Carbon', note: 'Carbon-fibre black, racing red.',
+      texture: 'drafting', motion: 'scan', speed: 1, glow: 0.45, grain: 0.9, glass: 0.3, corners: 2, font: 'mono', stripes: false, rivets: false, frame: 'brackets' },
+    { id: 'carbon', name: 'Carbon', note: 'Woven carbon fibre under clear coat, racing red, cut corners.',
       mode: 'dark', bg: '#0c0d0e', panel: '#16181a', line: '#2b2e32', text: '#efefef', text2: '#9b9ea3',
       accent: '#d32f2f', accent2: '#ff8a8a', good: '#43a047', bad: '#ff5252', warn: '#e0c341',
-      texture: 'carbon', motion: 'sparks', speed: 1, glow: 0.4, grain: 0.75, glass: 0.25, corners: 4, font: 'grotesk', stripes: false, rivets: false },
-    { id: 'olive', name: 'Olive Drab', note: 'Field-issue olive and khaki, riveted plate.',
-      mode: 'dark', bg: '#1a1d15', panel: '#242820', line: '#3b4131', text: '#e6e8da', text2: '#a5aa90',
-      accent: '#8f9f5c', accent2: '#c8b98a', good: '#7fb069', bad: '#d9534f', warn: '#d8c25a',
-      texture: 'plates', motion: 'drift', speed: 0.7, glow: 0.25, grain: 0.6, glass: 0.2, corners: 3, font: 'mono', stripes: false, rivets: true },
-    { id: 'hazard', name: 'Hazard', note: 'Black diamond plate, safety yellow.',
+      texture: 'weave', motion: 'sparks', speed: 1, glow: 0.4, grain: 0.8, glass: 0.25, corners: 4, font: 'grotesk', stripes: false, rivets: false, frame: 'cut' },
+    { id: 'hazard', name: 'Hazard', note: 'Black tread plate, safety yellow, a light running the rails.',
       mode: 'dark', bg: '#121212', panel: '#1c1c1c', line: '#323232', text: '#f2f2f2', text2: '#a3a3a3',
       accent: '#f2c40c', accent2: '#fff08a', good: '#5cb85c', bad: '#ff5050', warn: '#f2c40c',
-      texture: 'diamond', motion: 'scan', speed: 1.1, glow: 0.3, grain: 0.7, glass: 0.15, corners: 2, font: 'grotesk', stripes: true, rivets: false },
-    { id: 'aluminum', name: 'Machined Aluminum', note: 'Light brushed metal, navy steel. For daytime.',
+      texture: 'tread', motion: 'scan', speed: 1.1, glow: 0.3, grain: 0.85, glass: 0.15, corners: 2, font: 'grotesk', stripes: true, rivets: false, frame: 'rails' },
+    { id: 'reactor', name: 'Reactor', note: 'A honeycomb core in the blue of a reactor pool; rings of light pass through the cells.',
+      mode: 'dark', bg: '#060b10', panel: '#0d151d', line: '#1e3040', text: '#e6f6fb', text2: '#8aa6b5',
+      accent: '#22d3ee', accent2: '#a5f3fc', good: '#4ade80', bad: '#ff6b6b', warn: '#f2d15c',
+      texture: 'hex', motion: 'hexpulse', speed: 1, glow: 0.6, grain: 0.85, glass: 0.3, corners: 4, font: 'grotesk', stripes: false, rivets: false, frame: 'cut' },
+    { id: 'circuit', name: 'Circuit', note: 'A circuit board: traces, pads and chips, with signals running the routes.',
+      mode: 'dark', bg: '#07110d', panel: '#0d1b15', line: '#1d3a2c', text: '#e3f6ea', text2: '#8bb09b',
+      accent: '#34d399', accent2: '#a7f3d0', good: '#4ade80', bad: '#ff6b6b', warn: '#f2d15c',
+      texture: 'circuit', motion: 'traffic', speed: 1, glow: 0.45, grain: 0.9, glass: 0.3, corners: 3, font: 'mono', stripes: false, rivets: false, frame: 'brackets' },
+    { id: 'abyss', name: 'Deep Sea', note: 'Sea-floor isolines and soundings in teal; swells cross and lights rise through the water.',
+      mode: 'dark', bg: '#04121a', panel: '#0a1f2b', line: '#17384a', text: '#dff3f5', text2: '#86aab3',
+      accent: '#19c3b1', accent2: '#8fe9df', good: '#4ade80', bad: '#ff6b6b', warn: '#f2d15c',
+      texture: 'waves', motion: 'tide', speed: 0.9, glow: 0.5, grain: 0.85, glass: 0.4, corners: 10, font: 'grotesk', stripes: false, rivets: false, frame: 'rails' },
+    { id: 'orbital', name: 'Orbital', note: 'Deep space: thousands of stars and thin gas, drifting past; a shooting star for each thing they do.',
+      mode: 'dark', bg: '#04060c', panel: '#0b101b', line: '#1f2a40', text: '#eaf0fb', text2: '#8f9db6',
+      accent: '#7fb2ff', accent2: '#d6e6ff', good: '#4ade80', bad: '#ff6b6b', warn: '#f2d15c',
+      texture: 'stars', motion: 'warp', speed: 1, glow: 0.5, grain: 1, glass: 0.45, corners: 12, font: 'grotesk', stripes: false, rivets: false, frame: 'hud' },
+    { id: 'sonar', name: 'Sonar', note: 'A radar scope in phosphor green: range rings, bearings, a sweeping arm and contacts.',
+      mode: 'dark', bg: '#070c07', panel: '#0e160d', line: '#233420', text: '#e6f5d9', text2: '#93ad85',
+      accent: '#a3e635', accent2: '#d9f99d', good: '#4ade80', bad: '#ff6b6b', warn: '#f2d15c',
+      texture: 'radar', motion: 'radar', speed: 1, glow: 0.5, grain: 0.85, glass: 0.25, corners: 2, font: 'mono', stripes: false, rivets: false, frame: 'hud', scanlines: true },
+    { id: 'mainframe', name: 'Mainframe', note: 'A machine-room grille in electric blue, data falling down the screen, scan lines.',
+      mode: 'dark', bg: '#05070e', panel: '#0b1020', line: '#1c2748', text: '#e4ebff', text2: '#8b98c0',
+      accent: '#4f8cff', accent2: '#a9c5ff', good: '#4ade80', bad: '#ff6b6b', warn: '#f2d15c',
+      texture: 'grille', motion: 'rain', speed: 1, glow: 0.45, grain: 0.8, glass: 0.3, corners: 0, font: 'mono', stripes: false, rivets: false, frame: 'brackets', scanlines: true },
+    { id: 'stealth', name: 'Stealth', note: 'Matte black machined metal with silver light; currents of fine lines.',
+      mode: 'dark', bg: '#0a0a0b', panel: '#141416', line: '#2a2a2e', text: '#f1f1f2', text2: '#9a9aa0',
+      accent: '#c9ced6', accent2: '#ffffff', good: '#5cb85c', bad: '#ff5252', warn: '#e0c341',
+      texture: 'machined', motion: 'flow', speed: 0.9, glow: 0.2, grain: 0.8, glass: 0.2, corners: 2, font: 'inter', stripes: false, rivets: false, frame: 'bevel' },
+    { id: 'aluminum', name: 'Machined Aluminum', note: 'Light machined metal with swirl marks, navy steel. For daytime.',
       mode: 'light', bg: '#d7dbe0', panel: '#eceef1', line: '#c1c7cf', text: '#1c2128', text2: '#56606b',
       accent: '#2f4f6f', accent2: '#5c7fa3', good: '#2e7d4f', bad: '#c0392b', warn: '#8a6d1a',
-      texture: 'brushed', motion: 'network', speed: 0.8, glow: 0.2, grain: 0.5, glass: 0.3, corners: 5, font: 'grotesk', stripes: false, rivets: true },
+      texture: 'machined', motion: 'network', speed: 0.8, glow: 0.2, grain: 0.7, glass: 0.3, corners: 5, font: 'grotesk', stripes: false, rivets: true, frame: 'bevel' },
+    { id: 'titanium', name: 'Titanium', note: 'Light hull plating with seams and bolts, deep teal, signals on the routes. For daytime.',
+      mode: 'light', bg: '#d9dcde', panel: '#eef0f1', line: '#c2c7ca', text: '#1a1f22', text2: '#565f66',
+      accent: '#0f766e', accent2: '#2aa198', good: '#2e7d4f', bad: '#c0392b', warn: '#8a6d1a',
+      texture: 'hull', motion: 'traffic', speed: 0.9, glow: 0.2, grain: 0.75, glass: 0.3, corners: 4, font: 'grotesk', stripes: false, rivets: true, frame: 'rails' },
+    { id: 'survey', name: 'Survey', note: 'A paper survey map: contour lines, spot heights and grid crosses, in deep green. For daytime.',
+      mode: 'light', bg: '#e3e7e1', panel: '#f3f5f1', line: '#c3cac1', text: '#1d2622', text2: '#55635b',
+      accent: '#1f6f5c', accent2: '#3f9c86', good: '#2e7d4f', bad: '#c0392b', warn: '#8a6d1a',
+      texture: 'topo', motion: 'flow', speed: 0.8, glow: 0.2, grain: 0.85, glass: 0.3, corners: 3, font: 'mono', stripes: false, rivets: false, frame: 'brackets' },
+    { id: 'arctic', name: 'Arctic', note: 'Ice white and glacier blue over a crystal lattice, with a slow snowfall. For daytime.',
+      mode: 'light', bg: '#dde8f1', panel: '#f1f6fb', line: '#bdcfdf', text: '#142333', text2: '#4d6278',
+      accent: '#0b6fb8', accent2: '#4aa3df', good: '#2e7d4f', bad: '#c0392b', warn: '#8a6d1a',
+      texture: 'hex', motion: 'drift', speed: 0.8, glow: 0.3, grain: 0.75, glass: 0.4, corners: 10, font: 'grotesk', stripes: false, rivets: false, frame: 'hud' },
   ];
   const FONTS = {
     grotesk: '"Space Grotesk", "Inter", sans-serif',
@@ -47,8 +89,15 @@
     accent2: { label: 'Second accent', type: 'color' },
     bg: { label: 'Background', type: 'color' },
     panel: { label: 'Panels', type: 'color' },
-    texture: { label: 'Texture', type: 'pick', values: { brushed: 'Brushed metal', diamond: 'Diamond plate', carbon: 'Carbon fibre', blueprint: 'Blueprint grid', plates: 'Riveted plates', concrete: 'Concrete', none: 'Plain' } },
-    motion: { label: 'Moving background', type: 'pick', values: { network: 'Signal network', scan: 'Scanner sweep', sparks: 'Sparks', drift: 'Slow drift', none: 'Still' } },
+    texture: { label: 'Texture', type: 'pick', values: {
+      machined: 'Machined metal', weave: 'Carbon weave', tread: 'Tread plate', grille: 'Grille', hull: 'Hull plating', drafting: 'Drafting sheet',
+      circuit: 'Circuit board', hex: 'Honeycomb', topo: 'Survey contours', stars: 'Starfield', radar: 'Radar scope', waves: 'Sea-floor lines',
+      brushed: 'Brushed (simple)', diamond: 'Diamond (simple)', carbon: 'Carbon (simple)', blueprint: 'Grid (simple)', plates: 'Plates (simple)', concrete: 'Concrete', none: 'Plain' } },
+    motion: { label: 'Moving background', type: 'pick', values: {
+      network: 'Signal network', scan: 'Scanner sweep', sparks: 'Sparks', drift: 'Slow drift', rain: 'Data rain', radar: 'Radar arm', flow: 'Currents',
+      traffic: 'Signals on routes', warp: 'Star drift', tide: 'Swells', hexpulse: 'Cell rings', none: 'Still' } },
+    frame: { label: 'Card frame', type: 'pick', values: { brackets: 'Corner brackets', hud: 'Four corners and ticks', cut: 'Cut corners', rails: 'Lit rail', bevel: 'Bevelled plate', none: 'Plain' } },
+    scanlines: { label: 'Scan lines', type: 'toggle' },
     speed: { label: 'Motion speed', type: 'range', min: 0.2, max: 2.5, step: 0.1 },
     glow: { label: 'Glow', type: 'range', min: 0, max: 1, step: 0.05 },
     grain: { label: 'Texture strength', type: 'range', min: 0, max: 1, step: 0.05 },
@@ -61,7 +110,7 @@
     areaColours: { label: 'Each area its own colour', type: 'toggle' },
     songColours: { label: 'Songs in their own colours', type: 'toggle' },
   };
-  const COMMON = { tilt: true, areaColours: false, songColours: false };
+  const COMMON = { tilt: true, areaColours: false, songColours: false, frame: 'brackets', scanlines: false };
 
   const KEY = 'jarvis-themes';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
@@ -104,6 +153,7 @@
       theme: s.id, mode: s.mode, texture: s.texture, motion: s.motion,
       stripes: s.stripes ? 'on' : 'off', rivets: s.rivets ? 'on' : 'off', tilt: s.tilt ? 'on' : 'off',
       areas: s.areaColours ? 'on' : 'off', songs: s.songColours ? 'on' : 'off',
+      frame: s.frame, scanlines: s.scanlines ? 'on' : 'off',
     });
     root.style.colorScheme = s.mode;
     for (const fn of listeners) { try { fn(s); } catch (err) { console.error(err); } }
