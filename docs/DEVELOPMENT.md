@@ -139,6 +139,18 @@ nothing is released and the version goes back.
 
 Every running copy hears about the release at its next check (a minute after it starts, then every 6 hours).
 
+## Publishing the website
+
+The website is the `website/` folder: plain HTML, CSS and one small script, no build step. It is served by GitHub
+Pages from the `gh-pages` branch at <https://seed0001.github.io/jarvis-fast/>. After changing it and committing:
+
+```powershell
+git push origin "$(git subtree split --prefix website):refs/heads/gh-pages" --force
+```
+
+That puts the folder's contents on `gh-pages`; the site updates within a minute. To look at it first, serve the
+folder locally (`npx http-server website`).
+
 ## How updates reach each kind of copy
 
 | Copy | How it updates |
