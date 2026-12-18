@@ -114,6 +114,9 @@ front of it. Memory consolidation, intake, pressure and background thinking all 
 
 ## Installation
 
+> **New here?** Follow the step-by-step [onboarding guide](docs/ONBOARDING.md). It covers creating the Discord bot,
+> every key and setting, the optional modules, and checks at each stage.
+
 ```powershell
 git clone https://github.com/seed0001/jarvis-fast.git
 cd jarvis-fast
@@ -309,6 +312,7 @@ More checks are in `scripts/`.
 
 | Document | Topic |
 | --- | --- |
+| [`docs/ONBOARDING.md`](docs/ONBOARDING.md) | First install and setup, step by step |
 | [`docs/DEVELOPER-NOTES.md`](docs/DEVELOPER-NOTES.md) | Full feature notes: guests, hearing, persona, face, Google, screen, decision engine, site, projects, reflex gate, memory, audit log |
 | [`GOOGLE-SETUP.md`](GOOGLE-SETUP.md) | Google Cloud and OAuth setup |
 | [`SCREEN-AND-WORKFLOWS.md`](SCREEN-AND-WORKFLOWS.md) | Screen control and recorded workflows |
