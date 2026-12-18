@@ -7,11 +7,14 @@ long multi-step projects. Every action goes through a permission gate and is wri
 > **Platform:** Windows 10/11 only. Jarvis is built to have full control of the machine he runs on. Run him only
 > on a PC you own, and read [Safety model](#safety-model) before you start him.
 
+![Jarvis desktop window: home overview](docs/screenshots/home-overview.jpg)
+
 ---
 
 ## Contents
 
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Architecture](#architecture)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -44,6 +47,15 @@ long multi-step projects. Every action goes through a permission gate and is wri
 | **Pressure system** | An internal "pressure" model (needs, desires, feelings) that drives sampling temperature live and prompts background thinking. |
 | **Desktop window** | An Electron GUI with home, activity, alerts, memory, approvals, music and Discord pages over animated 3D scenes (three.js). |
 | **Subscriptions** | Background work (projects, research reports, memory filing) can run on a ChatGPT plan (Codex CLI) or a Claude plan (Claude Code), each covering for the other. |
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Home overview](docs/screenshots/home-overview.jpg) | ![PC readings](docs/screenshots/pc-readings.jpg) |
+| **Home:** status, what needs you, and today's numbers | **PC:** live sensor readings and history |
+| ![Music now playing](docs/screenshots/music-now-playing.jpg) | ![Winter lake scene](docs/screenshots/scene-winter-lake.jpg) |
+| **Music:** a locally generated song playing in the window | **Scenes:** animated 3D backdrops behind the window |
 
 ## Architecture
 
