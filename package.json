@@ -4,10 +4,16 @@
   "private": true,
   "type": "module",
   "main": "src/index.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/seed0001/jarvis-fast.git"
+  },
   "scripts": {
     "start": "node src/index.js",
     "check": "node scripts/check.mjs",
-    "check:server": "node scripts/check-server.mjs"
+    "check:server": "node scripts/check-server.mjs",
+    "check:update": "node scripts/check-update.mjs",
+    "release": "node scripts/release.mjs"
   },
   "dependencies": {
     "@discordjs/voice": "0.19.2",

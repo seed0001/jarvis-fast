@@ -20,6 +20,7 @@ long multi-step projects. Every action goes through a permission gate and is wri
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Running](#running)
+- [Updates](#updates)
 - [Safety model](#safety-model)
 - [Project layout](#project-layout)
 - [Checks](#checks)
@@ -204,6 +205,8 @@ All settings live in `.env` in the project root. Only the first group is needed 
 | `JARVIS_PROJECT_DIGEST_MIN` | `15` | Minutes between project progress posts |
 | `THINK_QUIET_MIN`, `THINK_NEW_LINES`, `THINK_GAP_MIN` | | Background thinking timing |
 | `SCREEN_PLANNER` | | Screen task planner choice |
+| `JARVIS_UPDATE_HOURS` | `6` | Hours between checks for a new release |
+| `JARVIS_UPDATE_REPO` | `seed0001/jarvis-fast` | Repository whose releases he follows |
 
 Persona and voice can also be changed live, with no restart, in `config/persona.md` and `config/voice.json`, or by
 asking Jarvis. Other live settings are in `config/` (`names.json`, `pressure.json`, `monitor.json`, `rules.md`).
@@ -221,6 +224,40 @@ Once he is online, message him in a DM, name him in a channel, or use `/join` (o
 into your voice channel.
 
 > Jarvis shares a Discord login with other bots in this family. Run only one bot on the same token at a time.
+
+## Updates
+
+Jarvis keeps himself up to date from this repository's [GitHub releases](https://github.com/seed0001/jarvis-fast/releases).
+
+- **Checking:** a minute after he starts, and every 6 hours after that (`JARVIS_UPDATE_HOURS`), he asks GitHub for
+  the latest release and compares it with his own version in `package.json`.
+- **Telling you:** when a newer release is out, the owner gets one Discord DM for that version, with its notes. The
+  window's Home page shows the version and an **Update now** button, and Home → Alerts lists it too.
+- **Updating:** press **Update now**, or tell him "update yourself". Updating replaces his own code, so the
+  permission gate asks you every time. Then he restarts into the new version.
+  - **Installed with `git clone`:** he moves the checkout ahead to the release's tag. If you've changed any of his
+    tracked files, he stops and tells you, rather than overwrite your work.
+  - **Installed from a downloaded zip:** he lays the release's files over his folder. Your own things are never
+    touched: `.env`, `data/`, `models/`, installed packages and tools, and any `config/` file you already have.
+    Files a previous update installed that the new release no longer has are removed.
+  - Either way, he runs `npm install` again wherever a `package.json` changed.
+- `JARVIS_UPDATE_REPO` points a copy at a fork (`owner/name`). A private repository needs `GITHUB_TOKEN`, or the `gh`
+  CLI signed in to an account that can read it.
+
+### Publishing a release
+
+Commit everything first, then:
+
+```powershell
+npm run release -- patch
+```
+
+Use `minor`, `major` or an exact version like `1.2.0` in place of `patch`. Add `--notes "what changed"` to write the
+notes yourself; otherwise GitHub writes them from the commits. The script sets the version, commits, tags, pushes
+and publishes the release. Every running copy hears about it at its next check.
+
+`npm run check:update` tests updating against the real latest release, on throwaway copies (a zip install and a git
+clone), and touches nothing here.
 
 ## Safety model
 
