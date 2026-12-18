@@ -21,6 +21,9 @@ import * as projects from './projects.js';
 import * as machine from './machine.js';
 import * as guests from './guests.js';
 import * as screen from './screen.js';
+import * as appButtons from './screen/app-buttons.js';
+appButtons.setOverlay(() => screen.overlayNow());
+appButtons.setRecording(() => screen.isRecording());
 import { EMAIL_TOOL, emailTool } from './gmail.js';
 import { GOOGLE_TOOL, googleTool } from './google.js';
 import { HYBRID_AGENT_TOOL, hybridAgentTool } from './hybrid-link.js';
@@ -285,6 +288,7 @@ export const TOOLS = [
   guests.GUESTS_TOOL,
   screen.SCREEN_TOOL,
   screen.WORKFLOW_TOOL,
+  appButtons.APP_TOOL,
   EMAIL_TOOL,
   GOOGLE_TOOL,
   HYBRID_AGENT_TOOL,
@@ -383,7 +387,7 @@ export function makeRunner(extra = {}) {
     music: musicTool,
     project: projects.projectTool,
     guests: guests.guestsTool,
-    screen: screen.screenTool, workflow: screen.workflowTool,
+    screen: screen.screenTool, workflow: screen.workflowTool, app: appButtons.appTool,
     email: emailTool,
     google: googleTool,
     hybrid_agent: hybridAgentTool,
@@ -498,6 +502,7 @@ function whatOf(name, a, described) {
       : `music: ${a.action}${a.song ? ` ${s(a.song)}` : ''}${a.volume !== undefined ? ` ${a.volume}%` : ''}${a.state ? ` ${a.state}` : ''}`;
     case 'voice': return `${a.action === 'leave' ? 'left' : 'joined'} voice`;
     case 'screen': return a.action === 'do' ? `worked the screen: ${s(a.task, 200)}` : a.action === 'look' ? `looked at the screen (no clicks): ${s(a.question, 200)}` : a.action === 'teach' ? `taught on the screen: ${s(a.task, 200)}` : `screen ${a.action}`;
+    case 'app': return a.action === 'press' || a.action === 'fill' ? `${a.action === 'fill' ? 'filled' : 'pressed'} "${s(a.target, 80)}" in ${s(a.app ?? 'the app', 40)}` : a.action === 'open' ? `opened ${s(a.app, 80)}` : a.action === 'run' ? `ran the app routine ${s(a.name, 80)}` : `app ${a.action}`;
     case 'workflow': return a.action === 'run' ? `ran the workflow ${s((a.names?.length ? a.names : [a.name]).join(' then '))}` : a.action === 'record' ? `started recording a workflow${a.name ? ` (${s(a.name)})` : ''}`
       : a.action === 'schedule' ? `scheduled the workflow ${s(a.name)}: ${s(a.when || a.cron)}` : `workflow ${a.action}${a.name ? ` ${s(a.name)}` : ''}${a.to ? ` → ${s(a.to)}` : ''}`;
     case 'email': return a.action === 'send' ? `sent an email to ${s(a.to)}: "${s(a.subject)}"` : a.action === 'reply' ? `replied to email ${a.id}${a.all ? ' (everyone)' : ''}`

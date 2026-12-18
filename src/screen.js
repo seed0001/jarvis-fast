@@ -7,6 +7,7 @@ import { Planner, PLANNER } from './screen/planner.js';
 import { MageAgent } from './screen/mage-agent.js';
 import { Vision } from './screen/vision.js';
 import { Overlay } from './screen/overlay.js';
+import { isBuilding } from './screen/app-buttons.js';
 import { Agent } from './screen/agent.js';
 import { Hybrid } from './screen/hybrid.js';
 import { look } from './screen/look.js';
@@ -240,6 +241,8 @@ function summary(wf) {
 async function startRecording(name) {
   if (recording) return `Error: already recording "${recording.name ?? '(no name yet)'}".`;
   if (busyWith) return `Error: busy with ${busyWith}.`;
+  // one way at a time: buttons pressed by voice would land in the recording as steps of its own
+  if (isBuilding()) return 'Error: a workflow is being built by voice (app tool). Save it or cancel it first.';
   await hands();
   const rec = new Recording(eh);
   await rec.start();
@@ -417,6 +420,8 @@ export async function recordingLine(text) {
   return null;
 }
 export const isRecording = () => !!recording;
+/** The overlay when it is up (app-buttons.js draws its numbers on it). */
+export const overlayNow = () => (overlay?.running ? overlay : null);
 export const isNaming = () => !!naming && Date.now() < naming.until;
 /** What is using the screen now ("the task "..."", "the workflow "..."") or null. */
 export const workingOn = () => busyWith;
