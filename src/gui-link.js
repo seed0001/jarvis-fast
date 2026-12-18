@@ -662,6 +662,13 @@ async function route(req, res) {
     const v = await voiceState().catch(() => null);
     const pc = (() => { try { return machine.nowData(); } catch { return null; } })();
     const pick = (re) => pc?.items?.find((i) => re.test(i.key)) ?? null;
+    // RTX 3060 Ti build: upstream read the author's RX 9070 XT and Samsung 990 by name. Here: the card and the drive
+    // named in .env (PC_GPU_MATCH, PC_DISK_MATCH), by default this PC's RTX 3060 Ti and its C: drive (the Samsung
+    // MZVL21T0 NVMe); with no match, the first card and drive the sensors list.
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const gpuName = esc(process.env.PC_GPU_MATCH || 'RTX 3060 Ti'), diskName = esc(process.env.PC_DISK_MATCH || 'MZVL21T0');
+    const gpuPick = (tail) => pick(new RegExp(`^Gpu[^|]*\\|[^|]*${gpuName}[^|]*\\|${tail}$`)) ?? pick(new RegExp(`^Gpu[^|]*\\|[^|]*\\|${tail}$`));
+    const diskPick = (tail) => pick(new RegExp(`^Storage\\|[^|]*${diskName}[^|]*\\|${tail}$`)) ?? pick(new RegExp(`^Storage\\|[^|]*\\|${tail}$`));
     const projs = projects.listData();
     const m = (() => { try { return mind.mindData(1); } catch { return null; } })();
     const th = (() => { try { return thinking.thinkingData(); } catch { return null; } })();
@@ -678,9 +685,9 @@ async function route(req, res) {
       pc: pc && {
         cpu: pick(/^Cpu\|.*\|Load\|CPU Total$/)?.text ?? null,
         ram: pick(/^Memory\|Total Memory\|Load\|Memory$/)?.text ?? null, ramUsed: pick(/^Memory\|Total Memory\|Data\|Memory Used$/)?.text ?? null,
-        gpu: pick(/^Gpu[^|]*\|[^|]*RX 9070[^|]*\|Load\|GPU Core$/)?.text ?? null, gpuTemp: pick(/^Gpu[^|]*\|[^|]*RX 9070[^|]*\|Temperature\|GPU Core$/)?.text ?? null,
-        vram: pick(/^Gpu[^|]*\|[^|]*RX 9070[^|]*\|SmallData\|GPU Memory Used$/)?.text ?? null,
-        disk: pick(/^Storage\|Samsung SSD 990[^|]*\|Load\|Used Space$/)?.text ?? null,
+        gpu: gpuPick('Load\\|GPU Core')?.text ?? null, gpuTemp: gpuPick('Temperature\\|GPU Core')?.text ?? null,
+        vram: gpuPick('SmallData\\|GPU Memory Used')?.text ?? null,
+        disk: diskPick('Load\\|Used Space')?.text ?? null,
         down: pick(/^Network\|Ethernet\|Throughput\|Download Speed$/)?.text ?? null, up: pick(/^Network\|Ethernet\|Throughput\|Upload Speed$/)?.text ?? null,
       },
       projects: projs.filter((x) => x.status === 'running' || x.stuck).map((x) => ({ id: x.id, name: x.name, status: x.status, progress: x.progress, running: x.running, stuck: x.stuck })),

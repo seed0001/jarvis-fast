@@ -1,4 +1,7 @@
-// Vision fallback (step 5): UI-TARS-1.5-7B (Q4_K_M + its f16 vision file) on llama.cpp Vulkan, on the RX 9070 XT.
+// Vision fallback (step 5): UI-TARS-1.5-7B (Q4_K_M + its vision file) on llama.cpp (CUDA on this PC's RTX 3060 Ti).
+// RTX 3060 Ti build: on the 8 GB card it can't sit beside the planner, so loading it takes the card (gpu.js) and
+// the planner reloads by itself at its next call. It uses the 8-bit vision file (0.86 GB, not 1.35) when that is on
+// disk, flash attention and an 8-bit KV cache: ~6 GB in all.
 // Used only where Windows' element list has nothing to offer: canvases, games, pictures, remote desktops.
 //
 // The speed test (bench/RESULTS.md) measured it at 0.78 s a look and 3 of 3 targets within 8 px.
@@ -9,12 +12,15 @@
 // hidden resize and a point maps straight back to the screen. The model's maker asks for at least 1,024 picture-tokens
 // for pointing (its engine warns about it), so small windows are scaled up to that.
 import { spawn } from 'node:child_process';
-import { openSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { existsSync, openSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ENGINE, MODELS, LOGS } from './paths.js';
+import { ENGINE, MODELS, LOGS, DEVICE, LEAN_KV } from './paths.js';
+import { CPU_THREADS, claimCard, releaseCard } from '../gpu.js';
 const DIR = path.join(MODELS, 'ui-tars');
+const MMPROJ = ['UI-TARS-1.5-7B.mmproj-Q8_0.gguf', 'UI-TARS-1.5-7B.mmproj-f16.gguf'].map((f) => path.join(DIR, f)).find((f) => existsSync(f))
+  ?? path.join(DIR, 'UI-TARS-1.5-7B.mmproj-f16.gguf');
 const PID = path.join(LOGS, 'vision.pid');
 const SHOT = path.join(LOGS, 'vision-shot.png');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,19 +44,20 @@ export class Vision {
   start() {
     this.loading ??= (async () => {
       const t0 = Date.now();
+      await claimCard('vision', { stop: () => this.stop() });
       if (await this.#healthy()) {
         try { this.adoptedPid = Number(readFileSync(PID, 'utf8')) || null; } catch { this.adoptedPid = null; }
         return 0;
       }
       mkdirSync(LOGS, { recursive: true });
       const log = openSync(path.join(LOGS, 'vision-engine.log'), 'w');
-      const args = ['-m', path.join(DIR, 'UI-TARS-1.5-7B.Q4_K_M.gguf'), '--mmproj', path.join(DIR, 'UI-TARS-1.5-7B.mmproj-f16.gguf'),
-        '--host', '127.0.0.1', '--port', String(this.port), '-dev', 'Vulkan0', '-ngl', '99', '-fit', 'off', '-c', '8192', '-np', '1',
-        '--jinja', '--prio', '1'];
+      const args = ['-m', path.join(DIR, 'UI-TARS-1.5-7B.Q4_K_M.gguf'), '--mmproj', MMPROJ,
+        '--host', '127.0.0.1', '--port', String(this.port), '-dev', DEVICE, '-ngl', '99', '-fit', 'off', '-c', '8192', '-np', '1',
+        '-t', String(CPU_THREADS), ...LEAN_KV, '--jinja', '--prio', '1'];
       this.proc = spawn(path.join(ENGINE, 'llama-server.exe'), args, { cwd: ENGINE, windowsHide: true, stdio: ['ignore', log, log] });
       writeFileSync(PID, String(this.proc.pid));
       for (;;) {
-        if (this.proc.exitCode !== null) throw new Error('vision engine exited while loading, see data/screen/logs/vision-engine.log');
+        if (this.proc.exitCode !== null) { releaseCard('vision'); throw new Error('vision engine exited while loading, see data/screen/logs/vision-engine.log'); }
         if (await this.#healthy()) return (Date.now() - t0) / 1000;
         if (Date.now() - t0 > 300_000) throw new Error('vision engine did not load in 5 minutes');
         await sleep(300);
@@ -64,6 +71,7 @@ export class Vision {
     else if (this.adoptedPid) { try { process.kill(this.adoptedPid); } catch { /* already gone */ } }
     this.proc = null; this.adoptedPid = null; this.loading = null;
     try { unlinkSync(PID); } catch { /* none */ }
+    releaseCard('vision');
   }
 
   /** Photographs a part of the screen (rect [x,y,w,h], normally the window in front) for the model. */

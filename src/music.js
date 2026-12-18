@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { ROOT, DATA_DIR, OWNER } from './config.js';
 import { log } from './log.js';
+import { CARD, claimCard, releaseCard } from './gpu.js';
 import { ask as complete } from './subscriptions.js'; // Travis's subscriptions, not OpenRouter (2026-12-16)
 
 // Jarvis's music (Travis's order, 2026-12-12: "wire it up so Jarvis can use it ... play the songs, compile playlists,
@@ -12,7 +13,7 @@ import { ask as complete } from './subscriptions.js'; // Travis's subscriptions,
 //
 // The music model is ACE Music V1 Flash (github.com/ACE-Music/ACE-Music-V1-Flash): text and lyrics to a whole song,
 // 48 kHz stereo, up to 10 minutes. It lives whole inside this bot's folder, tools/ace-music: the acemusic program
-// (bin/acemusic.exe), its Python with the ROCm build of PyTorch for the RX 9070 XT (.venv), the models (models/) and
+// (bin/acemusic.exe), the Python runtime ACE sets up for itself on an NVIDIA card (runtime/), the models (models/) and
 // the song library (songs/). Its service holds the models on the card and answers HTTP on this PC only; it is started
 // when a song or the library is wanted and stopped after IDLE_MS with nothing made or played, so the card is free for
 // everything else.
@@ -42,13 +43,15 @@ const MODELS = path.join(ACE, 'models');
 const SONGS = path.join(ACE, 'songs');
 const PORT = 23771;               // this bot's own service (the standalone C:\Bots\ace-music uses 23765)
 const BASE = `http://127.0.0.1:${PORT}`;
-// The plan ACE picks reads the first AMD card Windows lists, which is the 0.5 GB integrated one; the models run on
-// the 9070 XT (HIP_VISIBLE_DEVICES=1 makes it device 0 for them). This tells the plan the real card's size.
-const VRAM_GIB = '16';
+// RTX 3060 Ti build: upstream pointed ACE at the second AMD card (HIP_VISIBLE_DEVICES=1) and told it the card had
+// 16 GB. This PC has one NVIDIA card (no integrated graphics), which ACE finds and sizes by itself, so nothing is
+// forced; on 8 GB its plan makes a song one part at a time. On the 8 GB card the service takes turns with the screen
+// planner and vision model (gpu.js): starting it stops them, and while a song is being made they wait for it.
 const IDLE_MS = 20 * 60_000;      // service stopped after this long with nothing made or streamed from it
-// A song plays in the call while it is still being written: on the 9070 XT alone it is written faster than it plays
-// (a 40 s song in 19 s, 2026-12-12).
-const LIVE = true;
+// A song plays in the call while it is still being written only where it is written faster than it plays (the 16 GB
+// 9070 XT: a 40 s song in 19 s). On 8 GB it is made part by part, slower than real time, so a live song would stall
+// mid-play: here it plays once it is finished. MUSIC_LIVE=true turns streaming back on.
+const LIVE = process.env.MUSIC_LIVE ? /^(1|true|on|yes)$/i.test(process.env.MUSIC_LIVE) : CARD.vramGiB >= 12;
 const START_TIMEOUT_MS = 15 * 60_000;
 const DONE = new Set(['complete', 'stopped', 'failed']);
 const RATE = 48000;
@@ -97,18 +100,22 @@ async function readiness() {
 // Python, card 1 and the card's real size are handed over. Otherwise the runtime ACE Music set up for itself (setup's
 // music install, NVIDIA): only where that runtime is.
 const env = () => (existsSync(PYTHON)
-  ? { ...process.env, ACEMUSIC_PYTHON: PYTHON, HIP_VISIBLE_DEVICES: '1', ACEMUSIC_SIMULATE_VRAM_GIB: VRAM_GIB }
+  ? { ...process.env, ACEMUSIC_PYTHON: PYTHON }
   : { ...process.env, ACEMUSIC_RUNTIME_DIR: path.join(ACE, 'runtime') });
+
+// While a song is being made or a live one is playing, the screen models wait rather than stop it.
+const cardClaim = () => claimCard('music', { stop: () => shutdown('the screen models needed the card'), busy: () => state.making.length > 0 || Boolean(player.now?.live) });
 
 // Up and ready, starting it when it isn't. The first start of a session loads and warms the models (a few minutes the
 // very first time, while its GPU kernels are compiled; about a minute after that).
 async function ensure() {
   const now = await readiness();
-  if (now === 'ready') return touch();
+  if (now === 'ready') { await cardClaim(); return touch(); }
   if (now === 'other') throw new Error(`another program holds port ${PORT}`);
   if (now === 'failed') throw new Error('the music service failed to load its models; its logs are in tools/ace-music/songs/logs');
   if (!existsSync(EXE)) throw new Error(`the music program isn't installed (${EXE})`);
   starting ??= (async () => {
+    await cardClaim();
     if (now === 'down') {
       log('music', { message: 'starting the music service' });
       await new Promise((resolve, reject) => execFile(EXE, ['service', 'start', '--models', MODELS, '--out', SONGS, '--port', String(PORT), '--json', '-q'],
@@ -129,6 +136,7 @@ async function ensure() {
 }
 
 async function shutdown(why) {
+  releaseCard('music');
   if ((await readiness()) === 'down') return false;
   await fetch(`${BASE}/api/shutdown`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {});
   log('music', { message: `stopped the music service (${why})` });

@@ -5,6 +5,7 @@ import * as subscriptions from './subscriptions.js';
 import * as memory from './memory.js';
 import * as audit from './audit.js';
 import { log } from './log.js';
+import { CARD } from './gpu.js';
 import { rulesBlock } from './self.js';
 
 // Travis's saved rules (self.js) lead every planner, doctor and worker prompt: a project is held to them like a reply.
@@ -255,7 +256,7 @@ function workerSystem(p) {
   return withRules([
     'You are one of ' + NAME + '\'s workers on ' + OWNER + '\'s Windows 11 PC, with full control of it: commands, files, the web. ' + NAME + ' is running a project for ' + OWNER + ' as a DAG of steps, and you do exactly ONE step: the one below. Do only that step. Don\'t start on other parts of the project, and don\'t change things outside what your step needs.',
     'Nobody will answer you: ' + OWNER + ' already said go ahead to this project, and nothing you do asks them first. If the step truly cannot go on without ' + OWNER + ' (a decision only they can make, a login, money, something only they have), end with outcome blocked and your question. Otherwise work it out yourself: read the files, look around the PC, search the web.',
-    'Work in the project folder (your starting folder) unless your brief says where. Training runs on the RX 9070 XT (it is cuda:1; the iGPU is cuda:0 and broken), never the CPU. Read a project\'s CLAUDE.md or README before running its training or changing it. Never spend money, never use ' + OWNER + '\'s API keys for paid searches in tests, and never touch Amy, their Discord bots\' running processes, or ' + NAME + ' itself.',
+    'Work in the project folder (your starting folder) unless your brief says where. Training runs on the ' + CARD.name + ' (cuda:0, the only graphics card; ' + CARD.vramGiB + ' GB, so keep batches small, use fp16/bf16 and gradient checkpointing when a model is big), never the CPU. Before training, check nothing else is holding the card (nvidia-smi). Read a project\'s CLAUDE.md or README before running its training or changing it. Never spend money, never use ' + OWNER + '\'s API keys for paid searches in tests, and never touch Amy, their Discord bots\' running processes, or ' + NAME + ' itself.',
     'Before you report done, check your work for real: run it, test it, look at the output or the file. Never report done for something you didn\'t do or didn\'t check.',
     'Stop everything you start before you finish. Never leave the app you are building running: to test a program that runs forever (a monitor, a server, a tray app), run it with a time limit, read its output, and stop it. Nothing you test may block, firewall or cut off this PC\'s own addresses or ' + OWNER + '\'s other machines (Tailscale 100.x addresses, the local network).',
     `The full reports of the project's finished steps are files in ${path.join(projectDir(p.id), 'steps')} (one .md per step): read one when what you're given about a step you depend on isn't enough.`,

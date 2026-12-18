@@ -11,7 +11,6 @@ import { Agent } from './screen/agent.js';
 import { Hybrid } from './screen/hybrid.js';
 import { look } from './screen/look.js';
 import { kindOf } from './screen/ps-parse.js';
-import { yieldCard } from './voice/whisper-local.js';
 import { Store, Recording, Scheduler, fromAgentRun, describeStep, fillIns, parseCron, STOP_RECORDING, CANCEL_RECORDING } from './screen/workflows.js';
 import { Player } from './screen/player.js';
 import { LOGS } from './screen/paths.js';
@@ -99,8 +98,8 @@ async function theAgent() {
   await hands();
   planner ??= new Planner();
   clearTimeout(idleTimer);
-  // The card is the planner's while it is loaded: local Whisper hears on the CPU meanwhile (voice/whisper-local.js).
-  await yieldCard(true).catch((e) => log('error', { where: 'whisper off the card', message: e.message }));
+  // The card is the planner's while it is loaded: Planner.start claims it (gpu.js), which sends local Whisper and
+  // Ollama's embeddings to the processor and, on the 8 GB card, stops the vision model or the music service.
   const load = await planner.start();
   if (load) log('screen', { message: `planner loaded in ${load.toFixed(1)} s` });
   // Mage (the default planner) works from pictures in its own format (screen/mage-agent.js); the old Qwen4 planner
@@ -122,7 +121,6 @@ function idleLater() {
     if (busyWith || !planner) return;
     planner.stop(); planner = null; agent = null;
     if (player) player.agent = null;
-    yieldCard(false).catch(() => {}); // the card is free again: Whisper goes back to it
     log('screen', { message: 'planner unloaded after 10 minutes with no screen work' });
   }, IDLE_UNLOAD_MS);
 }

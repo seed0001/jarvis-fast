@@ -3,6 +3,7 @@ import path from 'node:path';
 import { config, DATA_DIR, NAME, OWNER } from './config.js';
 import { log } from './log.js';
 import * as db from './memory-db.js';
+import { embedOptions } from './gpu.js';
 
 // Search by meaning, judged per question (Jarvis's design, 2026-11-30; PLAN-reflex-gate-and-memory-tier.md):
 //   1. Every line Travis gives the assistant is read for anchors: words that point back to something earlier. A word check, no
@@ -17,7 +18,7 @@ export const EMBED_MODEL = config.ollama.embedModel;
 export async function embed(texts) {
   const res = await fetch(`${config.ollama.host}/api/embed`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({ model: EMBED_MODEL, input: texts }),
+    body: JSON.stringify({ model: EMBED_MODEL, input: texts, ...embedOptions() }),
   });
   if (!res.ok) throw new Error(`Ollama (${EMBED_MODEL}) answered ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`);
   const data = await res.json();

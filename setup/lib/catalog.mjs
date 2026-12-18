@@ -18,10 +18,21 @@ const WHISPER_FILES = ['added_tokens.json', 'config.json', 'generation_config.js
   'special_tokens_map.json', 'tokenizer.json', 'tokenizer_config.json', 'vocab.json',
   'onnx/encoder_model_fp16.onnx', 'onnx/decoder_model_merged_fp16.onnx', 'onnx/encoder_model_q4.onnx', 'onnx/decoder_model_merged_q4.onnx'];
 const LLAMA = { repo: 'ggml-org/llama.cpp', tag: 'b12973', file: 'llama-b12973-bin-win-vulkan-x64.zip' };
+// RTX 3060 Ti build: on an NVIDIA card the CUDA build of the same llama.cpp release, with its CUDA runtime. It reads
+// the planner's pictures much faster than Vulkan on Ampere. CUDA 13.5 needs a driver from 2026 or later (this PC has
+// 610.60); SCREEN_ENGINE=vulkan in .env keeps the Vulkan build.
+const LLAMA_CUDA = { repo: 'ggml-org/llama.cpp', tag: 'b12973', files: ['llama-b12973-bin-win-cuda-13.5-x64.zip', 'cudart-llama-bin-win-cuda-13.5-x64.zip'] };
 const ELECTRON = { repo: 'electron/electron', tag: 'v45.7.0', file: 'electron-v45.7.0-win32-x64.zip' };
 const UV = { repo: 'astral-sh/uv', tag: '0.14.0', file: 'uv-x86_64-pc-windows-msvc.zip' };
 const MAGE = { repo: 'ggml-org/Mage-VL-Cowork-GGUF', files: ['Mage-VL-Cowork-Q8_0.gguf', 'mmproj-Mage-VL-Cowork-Q8_0.gguf'] };
 const TARS = { repo: 'mradermacher/UI-TARS-1.5-7B-GGUF', files: ['UI-TARS-1.5-7B.Q4_K_M.gguf', 'UI-TARS-1.5-7B.mmproj-f16.gguf'] };
+// Under 12 GB (this PC's 8 GB RTX 3060 Ti): the planner as Q4_K_M (2.7 GB, not 4.7) and the vision model's 8-bit
+// vision file (0.86 GB, not 1.35), so each fits on the card on its own with its context (src/gpu.js: they take turns).
+const MAGE_SMALL = { repo: MAGE.repo, files: ['Mage-VL-Cowork-Q4_K_M.gguf', 'mmproj-Mage-VL-Cowork-Q8_0.gguf'] };
+const TARS_SMALL = { repo: TARS.repo, files: ['UI-TARS-1.5-7B.Q4_K_M.gguf', 'UI-TARS-1.5-7B.mmproj-Q8_0.gguf'] };
+const vramGb = (m) => Math.max(0, ...(m.gpus ?? []).map((g) => g.vram / GB));
+const screenSet = (m) => (vramGb(m) >= 11.5 ? { mage: MAGE, tars: TARS } : { mage: MAGE_SMALL, tars: TARS_SMALL });
+const useCuda = (m) => !/^vulkan$/i.test(process.env.SCREEN_ENGINE ?? '') && (m.gpus ?? []).some((g) => g.vendor === 'nvidia');
 const ACE = path.join(TOOLS, 'ace-music');
 
 async function hfInto(ctx, repo, files, dir, what) {
@@ -133,24 +144,30 @@ export const MODULES = [
   {
     id: 'screen', name: 'Screen control', icon: 'cursor', requires: ['window'],
     tagline: 'They work your mouse and keyboard to do things in any app.',
-    what: '"{Assistant}, open Spotify and play my liked songs." They read the window through Windows itself, plan each step with the Mage-VL model, and when a window can\'t be read they look at it with the UI-TARS vision model. Both run on your graphics card, so nothing on your screen leaves the PC. They can also learn workflows you show them once.',
-    downloads: 'llama.cpp (Vulkan build b12973), Mage-VL-Cowork 4.7B (Q8), UI-TARS-1.5 7B (Q4) with their vision files, and Microsoft\'s .NET 9 Desktop Runtime.',
-    size: 11.2 * GB, needs: 'A graphics card with 12 GB of video memory (both models loaded together). 8 GB runs the planner alone.',
+    what: '"{Assistant}, open Spotify and play my liked songs." They read the window through Windows itself, plan each step with the Mage-VL model, and when a window can\'t be read they look at it with the UI-TARS vision model. Both run on your graphics card, so nothing on your screen leaves the PC. They can also learn workflows you show them once. On a card under 12 GB the two take turns on it.',
+    downloads: 'llama.cpp b12973 (the CUDA build on NVIDIA cards, Vulkan otherwise), Mage-VL-Cowork 4.7B, UI-TARS-1.5 7B (Q4) with their vision files, and Microsoft\'s .NET 9 Desktop Runtime. Under 12 GB of video memory the planner is the 4-bit build and the vision file the 8-bit one.',
+    size: 9.3 * GB, needs: 'A graphics card with 8 GB of video memory. Under 12 GB the planner and the vision model take turns on the card instead of sharing it.',
     fit: (m) => fits(m, 12) ? { level: 'ok', text: `Your ${m.gpu.name} has room for both models.` }
-      : fits(m, 8) ? { level: 'warn', text: `Your ${m.gpu?.name} has ${Math.round((m.gpu?.vram ?? 0) / GB)} GB: the planner fits, the vision model may not fit beside it.` }
+      : fits(m, 7.5) ? { level: 'ok', text: `Your ${m.gpu?.name} has ${Math.round((m.gpu?.vram ?? 0) / GB)} GB: the 4-bit planner and the vision model each fit, and take turns on the card.${useCuda(m) ? ' The engine is the CUDA build.' : ''}` }
         : { level: 'no', text: m.gpu ? `Your ${m.gpu.name} has too little video memory (needs 8 GB at least).` : 'No graphics card was found.' },
-    installed: () => has(TOOLS, 'screen', 'engine', 'llama-server.exe') && MAGE.files.every((f) => has(MODELS, 'screen', 'mage', f)) && TARS.files.every((f) => has(MODELS, 'screen', 'ui-tars', f)) && existsSync(mark('screen')),
+    installed: () => has(TOOLS, 'screen', 'engine', 'llama-server.exe') && [MAGE, MAGE_SMALL].some((s) => s.files.every((f) => has(MODELS, 'screen', 'mage', f)))
+      && [TARS, TARS_SMALL].some((s) => s.files.every((f) => has(MODELS, 'screen', 'ui-tars', f))) && existsSync(mark('screen')),
     async install(ctx) {
       await ensureElectron(ctx);
-      const engine = path.join(TOOLS, 'screen', 'engine');
-      if (!has(engine, 'llama-server.exe')) {
-        const a = await githubAsset(LLAMA.repo, LLAMA.tag, LLAMA.file);
-        const zip = await download(ctx, { url: a.url, dest: tmpFile(a.name), size: a.size, sha: a.sha, label: 'llama.cpp b12973 (Vulkan)' });
-        await unzip(ctx, zip, engine, { strip: true });
-      }
-      await hfInto(ctx, MAGE.repo, MAGE.files, path.join(MODELS, 'screen', 'mage'), 'Mage-VL planner');
-      await hfInto(ctx, TARS.repo, TARS.files, path.join(MODELS, 'screen', 'ui-tars'), 'UI-TARS vision');
       const m = await ctx.machine();
+      const engine = path.join(TOOLS, 'screen', 'engine');
+      const cuda = useCuda(m);
+      // A Vulkan engine from before is replaced by the CUDA one on an NVIDIA card (paths.js picks CUDA0 by ggml-cuda.dll).
+      if (cuda ? !has(engine, 'ggml-cuda.dll') : !has(engine, 'llama-server.exe')) {
+        for (const file of cuda ? LLAMA_CUDA.files : [LLAMA.file]) {
+          const a = await githubAsset(LLAMA.repo, LLAMA.tag, file);
+          const zip = await download(ctx, { url: a.url, dest: tmpFile(a.name), size: a.size, sha: a.sha, label: `${file.startsWith('cudart') ? 'CUDA runtime' : 'llama.cpp b12973'} (${cuda ? 'CUDA 13.5' : 'Vulkan'})` });
+          await unzip(ctx, zip, engine, { strip: true });
+        }
+      }
+      const set = screenSet(m);
+      await hfInto(ctx, set.mage.repo, set.mage.files, path.join(MODELS, 'screen', 'mage'), 'Mage-VL planner');
+      await hfInto(ctx, set.tars.repo, set.tars.files, path.join(MODELS, 'screen', 'ui-tars'), 'UI-TARS vision');
       if (!m.desktopRuntime9) await winget(ctx, 'Microsoft.DotNet.DesktopRuntime.9', '.NET 9 Desktop Runtime');
       done('screen');
     },
@@ -184,7 +201,7 @@ export const MODULES = [
   {
     id: 'music', name: 'Music studio', icon: 'music',
     tagline: 'They write and make whole songs, with vocals, on your PC.',
-    what: '"{Assistant}, make me a slow blues song about the rain." They write the lyrics and style, and ACE Music V1 Flash makes the song: up to 10 minutes, 48 kHz stereo, with singing. It plays in the window and in calls, and they keep a library.',
+    what: '"{Assistant}, make me a slow blues song about the rain." They write the lyrics and style, and ACE Music V1 Flash makes the song: up to 10 minutes, 48 kHz stereo, with singing. It plays in the window and in calls, and they keep a library. On an 8 GB card it takes the card while it works (screen control waits for a song to finish) and a song plays once it is made.',
     downloads: 'ACE Music V1 Flash (its program, Python environment and about 13 GB of models).',
     size: 18 * GB, needs: 'An NVIDIA graphics card with 10 GB or more (8 GB works, more slowly). AMD Radeon cards on Windows need a hand-built environment, which ACE Music\'s makers don\'t set up automatically.',
     fit: (m) => fits(m, 9.5, 'nvidia') ? { level: 'ok', text: `Your ${m.gpus.find((g) => g.vendor === 'nvidia').name} can run it.` }

@@ -74,6 +74,33 @@ and voice change live.
 The setting names start with `JARVIS_` because that was the first assistant's name. They are the same for every
 assistant, whatever you call yours.
 
+## This PC's profile (RTX 3060 Ti build)
+
+This build is tuned for an Intel Core i5-12400F (6 cores / 12 threads, no integrated graphics), 16 GB of RAM and an
+NVIDIA GeForce RTX 3060 Ti with 8 GB (`src/gpu.js`). Nothing has to be set: these are the defaults, for changing the
+build to another PC.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GPU_NAME` | `NVIDIA GeForce RTX 3060 Ti` | The card's name, as project workers are told it |
+| `GPU_VRAM_GIB` | `8` | Video memory. Under 12: one big local model on the card at a time, 4-bit planner, 16k planner context, no live music |
+| `GPU_EXCLUSIVE` | on under 12 GB | `false`: let the planner, vision model and music service share the card |
+| `CPU_THREADS` | `6` | CPU threads for llama.cpp (the real cores) |
+| `SCREEN_DEVICE` | `CUDA0` with the CUDA engine, else `Vulkan0` | The llama.cpp device for the screen models |
+| `SCREEN_ENGINE` | CUDA on NVIDIA | `vulkan`: setup installs the Vulkan engine instead |
+| `SCREEN_MAGE_QUANT` | `q4` under 12 GB, else `q8` | Which Mage-VL planner file to run, when both are on disk |
+| `SCREEN_PLANNER_CTX` | `16384` under 12 GB, else `24576` | The planner's context |
+| `MUSIC_LIVE` | off under 12 GB | Play a song in the call while it is still being made |
+| `PC_GPU_MATCH`, `PC_DISK_MATCH` | `RTX 3060 Ti`, `MZVL21T0` | Which card and drive the window's home page shows |
+
+Who has the card: the screen planner, the screen vision model and the music service each claim it when they load.
+On an exclusive card that stops whichever other one holds it, except a song still being made, which makes the
+screen task wait with a plain reason. Whenever any of them holds it, local Whisper hears on the processor and
+Ollama's bge-m3 runs on the processor, and both go back to the card when it is free.
+
+Updating: an update from the releases page replaces this build's files with upstream's. The window still tells you
+when one is out; installing it is your choice.
+
 ## Live settings (no restart)
 
 These are plain files in `config/`, read as they are used. You can edit them by hand, in the window, or by asking

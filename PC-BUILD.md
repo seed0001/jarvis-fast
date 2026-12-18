@@ -1,0 +1,37 @@
+# OpenSteward 1.4.0, RTX 3060 Ti build
+
+A version of [OpenSteward 1.4.0](https://github.com/seed0001/jarvis-fast/releases/tag/v1.4.0) tuned for one PC:
+
+| Part | This PC | Upstream was written on |
+| --- | --- | --- |
+| Processor | Intel Core i5-12400F, 6 cores / 12 threads, no integrated graphics | 8 threads given to llama.cpp |
+| Memory | 16 GB | (more) |
+| Graphics | NVIDIA GeForce RTX 3060 Ti, 8 GB, driver 610.60 | AMD Radeon RX 9070 XT, 16 GB, plus a broken iGPU |
+
+## What changed
+
+| Area | Upstream | This build | Why |
+| --- | --- | --- | --- |
+| Card sharing (`src/gpu.js`, new) | Planner, vision model and Whisper all on the 16 GB card together | The planner, vision model and music service take turns. Claiming the card stops the others (a song still being made makes the screen wait instead). Whisper and Ollama's bge-m3 move to the processor while any of them holds it | 8 GB holds one of them, not two |
+| Screen engine | llama.cpp Vulkan | llama.cpp CUDA 13.5 (same b12973 release) on NVIDIA; Vulkan still works | CUDA reads pictures faster on Ampere, and the planner's whole input is pictures |
+| Screen planner | Mage-VL Q8_0, 24k f16 context (~10 GB) | Mage-VL Q4_K_M, 16k context, flash attention, 8-bit KV cache (~5 GB) | Fits beside Windows and the window |
+| Vision model | UI-TARS Q4_K_M with the f16 vision file | Same model, 8-bit vision file, flash attention, 8-bit KV cache (~6 GB) | Fits on its own |
+| CPU threads | `-t 8` | `-t 6` | The 12400F has 6 real cores |
+| Music (ACE) | Forced onto AMD card 1, told it had 16 GB, songs streamed while made | ACE finds the NVIDIA card itself; songs play once finished | 8 GB makes songs slower than real time, so a live song would stall |
+| Window home page | Read the RX 9070 XT and a Samsung 990 by name (blank here) | Reads the RTX 3060 Ti and the C: drive (Samsung MZVL21T0), or the first card and drive found | It showed nothing for GPU and disk on this PC |
+| Project workers | Told to train on "the RX 9070 XT, cuda:1" | Told to train on the RTX 3060 Ti, cuda:0, with small batches and fp16/bf16 | That card doesn't exist here |
+| Setup | Rated screen control "may not fit" on 8 GB; downloaded the Vulkan engine and the 12 GB model set | Rates it a fit; downloads the CUDA engine and the 8 GB set (9.3 GB, not 11.2) | |
+
+Every default can be changed in `.env`: see [docs/CONFIGURATION.md](docs/CONFIGURATION.md#this-pcs-profile-rtx-3060-ti-build).
+
+## Left as upstream had it
+
+- Local Whisper on DirectML (fp16) when the card is free, 4-bit on the processor otherwise: right for this card already.
+- The 3D scenes: they draw only while the full-screen scene view is open, and lower their own resolution below about
+  22 frames a second.
+- The decision engine (laya) on PyTorch for processors: it uses the 6 cores by itself and leaves the card alone.
+
+## Putting it on the installed copy
+
+Quit OpenSteward from the tray icon, then run `apply-to-install.ps1` (it backs up every file it replaces into the
+install's `data/backup-before-rtx3060ti`; `-Undo` puts them back).
