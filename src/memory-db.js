@@ -271,6 +271,10 @@ export const stats = () => ({
   embedded: q("SELECT COUNT(*) AS n FROM semantic_embeddings WHERE source_table = 'episodic_memory'").get().n,
   first: q('SELECT MIN(created_at) AS t FROM episodic_memory WHERE deleted_at IS NULL').get().t,
 });
+// Everything they hold, for the brain map (Mind / Brain): the newest `limit` lines, cut short, and every fact.
+export const mapLines = (limit) => q(`SELECT id, role, who, substr(content, 1, 180) AS snippet, length(content) AS size, source, importance, scored_at, metadata, created_at
+  FROM episodic_memory WHERE deleted_at IS NULL AND role IN ('user','assistant','room','system') ORDER BY created_at DESC LIMIT ?`).all(limit);
+export const mapFacts = () => q('SELECT id, person, category, value, confidence, protected, source, created_at, updated_at FROM profile_facts WHERE deleted_at IS NULL').all();
 export const auditRows = (limit = 80) => q('SELECT * FROM memory_audit ORDER BY id DESC LIMIT ?').all(limit).map((r) => ({ ...r, details: parse(r.details) }));
 export const factById = (id) => q('SELECT * FROM profile_facts WHERE id = ? AND deleted_at IS NULL').get(id);
 

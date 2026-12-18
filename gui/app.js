@@ -12,7 +12,7 @@ const AREAS = [
   { id: 'pc', name: 'PC', pages: ['Readings', 'Network', 'Security'], color: '#0284c7', icon: S('<rect x="5" y="5" width="14" height="14" rx="2.2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>') },
   { id: 'projects', name: 'Projects', pages: ['Projects', 'Reports', 'Research'], color: '#4f46e5', icon: S('<path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7.5 13.5h5"/>') },
   { id: 'discord', name: 'Discord', pages: ['Servers', 'Moderation', 'Messages'], color: '#5865f2', icon: S('<path d="M7 17.5c-1.8-.3-3-1-3.5-1.5-.4-3 .3-6.3 2-8.5 1-.6 2.2-1 3.5-1.2l.6 1.2a13 13 0 0 1 4.8 0l.6-1.2c1.3.2 2.5.6 3.5 1.2 1.7 2.2 2.4 5.5 2 8.5-.5.5-1.7 1.2-3.5 1.5l-.8-1.5"/><path d="M7.6 15.6c2.9 1.2 5.9 1.2 8.8 0"/><circle cx="9.3" cy="12.2" r="1.1"/><circle cx="14.7" cy="12.2" r="1.1"/>') },
-  { id: 'mind', name: 'Mind', pages: ['Memory', 'Thinking', 'Approvals'], color: '#c026d3', icon: S('<path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8L5.3 9.7l4.8-1.9z"/><path d="M18.5 15l.8 2.1 2.2.9-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.9z"/>') },
+  { id: 'mind', name: 'Mind', pages: ['Memory', 'Brain', 'Thinking', 'Approvals'], color: '#c026d3', icon: S('<path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8L5.3 9.7l4.8-1.9z"/><path d="M18.5 15l.8 2.1 2.2.9-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.9z"/>') },
   { id: 'settings', name: 'Settings', pages: ['General', 'Models', 'Voice', 'Look'], color: '#475569', icon: S('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.8M12 18.7v2.8M4.6 4.6l2 2M17.4 17.4l2 2M2.5 12h2.8M18.7 12h2.8M4.6 19.4l2-2M17.4 6.6l2-2"/>') },
 ];
 

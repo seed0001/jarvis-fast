@@ -257,6 +257,18 @@ export function searchWords(text, limit = 40) {
   return db.episodic.words(t, limit).map(lineRow);
 }
 export const linesById = (ids) => db.episodic.get(ids).map(lineRow);
+// The brain map (Mind / Brain in the window): every line as one short row [id, at, role, who, where, importance, size,
+// start of the text] and every fact [id, at, person, category, confidence, in their own words, the fact]. Newest
+// `limit` lines; `more` says how many older ones were left out.
+export function map(limit = 20000) {
+  const where = (r) => { try { return JSON.parse(r.metadata)?.where ?? r.source; } catch { return r.source; } };
+  const lines = db.mapLines(limit).map((r) => [r.id, Date.parse(r.created_at), r.role,
+    r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? NAME : r.role === 'system' ? 'Note' : (db.personOf(r.who) ?? (String(r.who ?? '').startsWith(NAME) ? NAME : r.who || 'Note')),
+    where(r), r.scored_at ? Math.round(r.importance * 100) / 100 : null, r.size, r.snippet]);
+  const facts = db.mapFacts().map((f) => [f.id, Date.parse(f.updated_at || f.created_at), f.person || OWNER, f.category, Math.round(f.confidence * 100) / 100, f.protected ? 1 : 0, f.value]);
+  const stats = db.stats();
+  return { owner: OWNER, assistant: NAME, lines, facts, stats, more: Math.max(0, stats.lines - lines.length) };
+}
 export const recentLines = (n = 60) => db.episodic.recent(n, ['user', 'assistant', 'room', 'system']).map(lineRow);
 export function forgetWorking(key) { return db.working.delete(String(key)); }
 export function setSystem(text) {

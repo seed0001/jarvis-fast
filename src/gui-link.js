@@ -77,6 +77,7 @@ let neuralCache = null;
 //   POST /api/discord/do {action, guild, ...}     the moderate tool's actions, as Travis's own order
 //   GET  /api/memory              counts, people, working state, system.md, the change log, recall's eagerness
 //   GET  /api/memory/facts?person=   GET /api/memory/search?q=&how=words|meaning
+//   GET  /api/memory/map          every line and fact, short, for the brain map   GET /api/memory/line?id=  one line in full
 //   POST /api/memory/add|change|delete|move|forget_working|system
 //   GET  /api/thinking            the pressure, temperature, journal, and background thinking
 //   POST /api/thinking {action: on|off|now}
@@ -615,6 +616,8 @@ async function route(req, res) {
   // ---- Mind: memory ----
   if (req.method === 'GET' && p === '/api/memory') return json(res, 200, { ...memory.overview(), recall: recall.recallSettings(), recent: memory.recentLines(40).reverse() });
   if (req.method === 'GET' && p === '/api/owner') return json(res, 200, { name: OWNER, assistant: NAME }); // the name the window shows for the owner
+  if (req.method === 'GET' && p === '/api/memory/map') return json(res, 200, memory.map());
+  if (req.method === 'GET' && p === '/api/memory/line') return json(res, 200, { line: memory.linesById([String(url.searchParams.get('id') ?? '')])[0] ?? null });
   if (req.method === 'GET' && p === '/api/memory/facts') return json(res, 200, { facts: memory.factsOf(url.searchParams.get('person') || OWNER) });
   if (req.method === 'GET' && p === '/api/memory/search') {
     const q = String(url.searchParams.get('q') ?? '').trim();
