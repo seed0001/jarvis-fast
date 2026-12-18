@@ -5,7 +5,8 @@
 // mouse, types keys, takes a screenshot or watches the keyboard, and it doesn't use eyes-hands or the screen models:
 // tools/screen/app-buttons.ps1 does the Windows side (that's the whole of it, readable in one page).
 //
-// What was done since the app was opened can be saved under a name and run again ("save that as go live"), as an
+// Workflows are made by voice: "start a workflow" -> the steps, said one by one -> "save it" (no name: Zoe asks for one).
+// What was done can also be saved after the fact ("save that as go live"). Either way it is an
 // app routine: data/app-routines/<name>.json, one step per line, each a button by its name in a window by its program.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -132,7 +133,17 @@ export function match(target, buttons) {
 
 // ---------------------------------------------------------------- doing
 let steps = []; // what was done since the app was last opened, for save
-const remember = (step) => { if (steps.length && Date.now() - steps.at(-1).t > 15 * 60_000) steps = []; steps.push({ ...step, t: Date.now() }); };
+// A workflow the owner is building by voice (start ... "save it"): every open, press and fill goes in it, with no
+// 15-minute cut, until it is saved or thrown away. It replaces recording the mouse and keyboard (eyes-hands), which
+// Bitdefender took for an attack (2026-12-18).
+let building = null; // { name, started, steps }
+const remember = (step) => {
+  if (building) { building.steps.push({ ...step, t: Date.now() }); return; }
+  if (steps.length && Date.now() - steps.at(-1).t > 15 * 60_000) steps = [];
+  steps.push({ ...step, t: Date.now() });
+};
+const BUILD_MAX_MS = 60 * 60_000; // a workflow left open an hour is thrown away
+const buildingNow = () => { if (building && Date.now() - building.started > BUILD_MAX_MS) { building = null; overlayOf()?.mode(null).catch?.(() => {}); } return building; };
 
 async function doOpen(target) {
   const before = new Set((await windows()).map((w) => w.hwnd));
@@ -200,6 +211,71 @@ async function runRoutine(r) {
   return `Routine "${r.name}" done:\n${out.join('\n')}`;
 }
 
+// ---------------------------------------------------------------- saving, and "save it" by voice
+// Saved with no name ("save it"), a workflow gets a dated name and the owner's next line (within a minute) is its
+// real name, as with the screen recorder.
+let naming = null; // { name, until }
+const writeRoutine = (name, keep) => {
+  mkdirSync(ROUTINES, { recursive: true });
+  writeFileSync(routineFile(name), JSON.stringify({ name: String(name), steps: keep, made: new Date().toISOString() }, null, 2));
+};
+function saveSteps(a = {}) {
+  const b = buildingNow();
+  const from = b ? b.steps : steps;
+  const n = Number(a.steps) || from.length;
+  const keep = from.slice(-n).map(({ t, ...s }) => s);
+  // "save it as X" just after a save with no name names that one
+  if (!keep.length && !b && isNaming() && String(a.name ?? '').trim()) { const nm = naming; naming = null; return renameRoutine(nm.name, String(a.name).trim()); }
+  if (!keep.length) return b ? 'Nothing to save yet: no app was opened and no button pressed or filled since the workflow was started. Keep going, or say "cancel".'
+    : 'Nothing to save: nothing was opened, pressed or filled with the app tool in the last 15 minutes.';
+  const given = String(a.name ?? '').trim() || b?.name || '';
+  const name = given || `workflow ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
+  const replaced = existsSync(routineFile(name));
+  writeRoutine(name, keep);
+  if (b) { building = null; overlayOf()?.mode(null).catch?.(() => {}); }
+  steps = [];
+  naming = given ? null : { name, until: Date.now() + 60_000 };
+  return `Saved app routine "${name}"${replaced ? ' (it replaced the one with that name)' : ''}:\n${keep.map((s, i) => `${i + 1}. ${stepText(s)}`).join('\n')}${given ? '' : '\n(It has no name of the owner\'s yet: ask what to call it, then rename (name: this one, to: theirs); the next thing they say is also taken as its name.)'}`;
+}
+function renameRoutine(from, to) {
+  const file = routineFile(from);
+  if (!existsSync(file)) return `No app routine "${from}".`;
+  const r = JSON.parse(readFileSync(file, 'utf8'));
+  unlinkSync(file);
+  writeRoutine(to, r.steps);
+  return `Renamed it to "${to}".`;
+}
+
+export const isBuilding = () => !!buildingNow();
+export const isNaming = () => !!naming && Date.now() < naming.until;
+const SAVE_IT = /^(ok(ay)?[,.]?\s+)?(save( it| that| this| the workflow| the routine)?|done|i'?m done|that'?s it|that is it|finish(ed)?)( now| please)?$/i;
+const CANCEL_IT = /^(cancel|discard|scrap|forget)( (it|that|this|the workflow|the routine))?( please)?$|^never ?mind$|^don'?t save( it)?$/i;
+const SAVE_AS = /^(?:ok(?:ay)?[,.]?\s+)?save (?:it|that|this|the workflow|the routine) as (.{1,60})$/i;
+/** A line of the owner's, heard while a workflow is being built or named, without the assistant's name in front
+ *  (called: the name and wake words, as a regex source). Returns what to say, or null when the line isn't for it. */
+export async function voiceLine(text, called = '') {
+  const t = String(text ?? '').replace(called ? new RegExp(`^\\W*(?:(?:${called})\\W+)?`, 'i') : /^/, '').replace(/[.!?,]+$/, '').trim();
+  if (!t) return null;
+  if (isNaming()) {
+    const n = naming; naming = null;
+    const to = t.replace(/^(call it|name it|it'?s|let'?s call it|save it as)\s+/i, '').replace(/^["“]|["”]$/g, '').trim();
+    if (!to || to.split(/\s+/).length > 8) return null;
+    const out = renameRoutine(n.name, to);
+    return /^Renamed/.test(out) ? `Got it, it's saved as ${to}.` : out;
+  }
+  if (!buildingNow()) return null;
+  const as = t.match(SAVE_AS);
+  if (as || SAVE_IT.test(t)) {
+    const out = saveSteps({ name: as?.[1]?.trim() });
+    const m = out.match(/^Saved app routine "([^"]+)"/);
+    if (!m) return out.split('\n')[0];
+    const count = out.split('\n').filter((l) => /^\d+\. /.test(l)).length;
+    return isNaming() ? `Saved, ${count} step${count === 1 ? '' : 's'}. What should I call it?` : `Saved ${m[1]}, ${count} step${count === 1 ? '' : 's'}.`;
+  }
+  if (CANCEL_IT.test(t)) return appTool({ action: 'cancel' });
+  return null;
+}
+
 // ---------------------------------------------------------------- the tool
 export async function appTool(a = {}) {
   const action = String(a.action ?? '');
@@ -231,14 +307,22 @@ export async function appTool(a = {}) {
         const win = byNumber && last && (!a.app || norm(appName(last.win)).includes(norm(a.app))) ? last.win : await findWindow(a.app, { timeoutMs: 3000 });
         return (await pressIn(win, String(a.target), action === 'fill' ? { fill: String(a.text) } : {})).text;
       }
-      case 'save': {
-        if (!a.name) return 'Error: save needs name.';
-        const n = Number(a.steps) || steps.length;
-        const keep = steps.slice(-n).map(({ t, ...s }) => s);
-        if (!keep.length) return 'Nothing to save: nothing was opened, pressed or filled with the app tool in the last 15 minutes.';
-        mkdirSync(ROUTINES, { recursive: true });
-        writeFileSync(routineFile(a.name), JSON.stringify({ name: String(a.name), steps: keep, made: new Date().toISOString() }, null, 2));
-        return `Saved app routine "${a.name}":\n${keep.map((s, i) => `${i + 1}. ${stepText(s)}`).join('\n')}`;
+      case 'start': {
+        if (buildingNow()) return `Already building ${building.name ? `"${building.name}"` : 'a workflow'} (${building.steps.length} steps so far). Say "save it" to keep it or "cancel" to throw it away.`;
+        building = { name: a.name ? String(a.name).trim() : null, started: Date.now(), steps: [] };
+        overlayOf()?.mode('work', `● Building${building.name ? ` “${building.name}”` : ' a workflow'} by voice · say “save it” when you're done`).catch?.(() => {});
+        return `Building ${building.name ? `the workflow "${building.name}"` : 'a new workflow'}. Every app opened and button pressed or filled by voice from now on is a step, until the owner says "save it" (or "cancel").`;
+      }
+      case 'cancel': {
+        if (!buildingNow()) return 'No workflow is being built.';
+        const n = building.steps.length; building = null; overlayOf()?.mode(null).catch?.(() => {});
+        return `Workflow thrown away (${n} steps).`;
+      }
+      case 'save': return saveSteps(a);
+      case 'rename': {
+        if (!a.name || !a.to) return 'Error: rename needs name and to.';
+        if (naming && slug(naming.name) === slug(a.name)) naming = null;
+        return renameRoutine(String(a.name), String(a.to).trim());
       }
       case 'run': {
         const r = routines().find((x) => slug(x.name) === slug(a.name ?? ''));
@@ -250,18 +334,19 @@ export async function appTool(a = {}) {
         if (!existsSync(routineFile(a.name ?? ''))) return `No app routine "${a.name}".`;
         unlinkSync(routineFile(a.name)); return `Deleted the app routine "${a.name}".`;
       }
-      default: return 'Error: action is open, buttons, press, fill, windows, save, run, list or delete.';
+      default: return 'Error: action is open, buttons, press, fill, windows, start, save, cancel, rename, run, list or delete.';
     }
   } catch (e) { return `Error: ${e.message}`; }
 }
 
-export const APP_TOOL = { type: 'function', function: { name: 'app', description: 'Work any app on this PC by its buttons, by voice, without the mouse, keyboard or screenshots (like numbered links in a browser, for apps). Windows lists each app\'s buttons, tabs, menu items, boxes and links by name; they are numbered on the screen and pressed with Windows\' own action. Use it whenever the owner names an app and a button in it: "open Discord" (open), "open stream" / "share screen" (press target "Share Your Screen"), "choose screen 1" (press target "Screen 1"), "go live" (press "Go Live"), "mute", "select the general channel". open: start an app (app: its name as in the Start menu, a program, file or link) and list its buttons. buttons: the numbered list of what can be pressed in an app (app: its program or a word of its window title; find: words to narrow). press: press, select, toggle or open one (app; target: the number from the last list, or the button\'s name or the owner\'s words for it). When press answers with choices, pick the one that fits the owner\'s words and press again with its number, or ask them. fill: put text in a box (app; target; text). windows: the open apps. save: keep what was opened and pressed in the last 15 minutes as an app routine (name; steps: only the last N). run: do a saved app routine (name). list, delete (name). A button Windows can\'t press without the mouse is reported as such: then say so; the screen tool can still click it.', parameters: { type: 'object', properties: {
-  action: { type: 'string', enum: ['open', 'buttons', 'press', 'fill', 'windows', 'save', 'run', 'list', 'delete'] },
+export const APP_TOOL = { type: 'function', function: { name: 'app', description: 'Work any app on this PC by its buttons, by voice, without the mouse, keyboard or screenshots (like numbered links in a browser, for apps). Windows lists each app\'s buttons, tabs, menu items, boxes and links by name; they are numbered on the screen and pressed with Windows\' own action. Use it whenever the owner names an app and a button in it: "open Discord" (open), "open stream" / "share screen" (press target "Share Your Screen"), "choose screen 1" (press target "Screen 1"), "go live" (press "Go Live"), "mute", "select the general channel". open: start an app (app: its name as in the Start menu, a program, file or link) and list its buttons. buttons: the numbered list of what can be pressed in an app (app: its program or a word of its window title; find: words to narrow). press: press, select, toggle or open one (app; target: the number from the last list, or the button\'s name or the owner\'s words for it). When press answers with choices, pick the one that fits the owner\'s words and press again with its number, or ask them. fill: put text in a box (app; target; text). windows: the open apps. Workflows by voice (this is how the owner makes workflows now, not by recording the mouse and keyboard): when they say "let\'s make a workflow", "start a workflow", "learn this", "watch my steps", "record this" or the like, do start (name, if they gave one); then do each step they say with open, press and fill; when they say "save it" / "done", do save (name if they gave one; with none it gets a dated name and you ask what to call it, then rename); "cancel" throws it away. save with nothing started keeps what was opened and pressed in the last 15 minutes (name; steps: only the last N). rename (name, to). run: do a saved app routine (name). list, delete (name). A button Windows can\'t press without the mouse is reported as such: then say so; the screen tool can still click it.', parameters: { type: 'object', properties: {
+  action: { type: 'string', enum: ['open', 'buttons', 'press', 'fill', 'windows', 'start', 'save', 'cancel', 'rename', 'run', 'list', 'delete'] },
   app: { type: 'string', description: 'The app: open: its Start-menu name, program, file or link; others: its program (discord, brave) or a word of its window title' },
   target: { type: 'string', description: 'press/fill: the number from the list, or the button\'s name (or the owner\'s words for it)' },
   text: { type: 'string', description: 'fill: the text to put in the box' },
   find: { type: 'string', description: 'buttons: only those whose name has these words' },
   max: { type: 'number', description: 'buttons: at most this many (default 150)' },
-  name: { type: 'string', description: 'save/run/delete: the routine\'s name' },
+  name: { type: 'string', description: 'start/save/rename/run/delete: the routine\'s name' },
+  to: { type: 'string', description: 'rename: the new name' },
   steps: { type: 'number', description: 'save: only the last N steps' },
 }, required: ['action'] } } };

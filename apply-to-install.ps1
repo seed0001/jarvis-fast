@@ -5,7 +5,7 @@ param([string]$Install = (Join-Path (Split-Path $PSScriptRoot) 'OpenSteward'), [
 $ErrorActionPreference = 'Stop'
 $files = @('src/gpu.js', 'src/recall.js', 'src/screen.js', 'src/screen/paths.js', 'src/screen/planner.js', 'src/screen/vision.js',
   'src/music.js', 'src/gui-link.js', 'src/projects.js', 'setup/lib/catalog.mjs', 'docs/CONFIGURATION.md', 'PC-BUILD.md',
-  'src/screen/app-buttons.js', 'tools/screen/app-buttons.ps1', 'tools/screen/overlay/overlay.html', 'src/tools.js', 'src/reflex.js')
+  'src/screen/app-buttons.js', 'tools/screen/app-buttons.ps1', 'tools/screen/overlay/overlay.html', 'src/tools.js', 'src/reflex.js', 'src/voice/call.js')
 if (-not (Test-Path (Join-Path $Install 'package.json')) -or -not (Test-Path (Join-Path $Install 'src'))) { throw "No OpenSteward install at $Install" }
 if (-not (Test-Path (Join-Path $Install 'src/index.js'))) { Write-Warning 'src/index.js is missing from the install (an antivirus may have quarantined it): restore it from there, or OpenSteward will not start.' }
 $version = (Get-Content (Join-Path $Install 'package.json') -Raw | ConvertFrom-Json).version

@@ -309,7 +309,10 @@ export async function workflowTool(a = {}, ctx = {}) {
   const name = a.name ? String(a.name).trim() : '';
   const named = () => { const wf = name ? (store.get(name) ?? store.find(name)) : null; if (!wf) throw new Error(`no saved workflow called "${name}". Saved: ${store.list().map((w) => `"${w.name}"`).join(', ') || 'none'}`); return wf; };
   switch (a.action) {
-    case 'record': return startRecording(name);
+    // Recording the owner's mouse and keyboard (eyes-hands) is off on this PC unless SCREEN_RECORD=on: Bitdefender took
+    // the recorder for an attack and quarantined the assistant (2026-12-18). Workflows are built by voice instead (app tool).
+    case 'record': if (!/^(1|on|true|yes)$/i.test(process.env.SCREEN_RECORD ?? '')) return 'Recording the mouse and keyboard is turned off on this PC (Bitdefender flags it). Build the workflow by voice instead: app tool, action start (name, if given), then each step the owner says (open, press, fill), then save when they say "save it".';
+      return startRecording(name);
     case 'stop_recording': return stopRecording({ name });
     case 'cancel_recording': return stopRecording({ cancel: true });
     case 'save_last': {

@@ -37,6 +37,15 @@ Tested on this PC: Discord's buttons are listed by name ("Share Your Screen", "M
 "open stream", "share screen" and "go live" pick Share Your Screen; Calculator worked end to end (8 x 6 by button
 names gave 48, presses by number, save and replay of a routine); Settings' search box filled without the keyboard.
 
+### Workflows by voice, instead of recording
+
+Say "Zoe, start a workflow" (with a name, if you like), say each step ("open Discord", "share screen", "screen 1",
+"go live"), then "Zoe, save it". With no name she asks "What should I call it?" and your next line is the name;
+"save it as go live" names it in one go; "cancel" throws it away. "Save it", "cancel" and the name are taken
+straight from the voice line (`src/voice/call.js`), not left to the model. The old mouse-and-keyboard recorder
+(`workflow record`, through `eyes-hands.exe`) is off on this PC because Bitdefender flagged it; set `SCREEN_RECORD=on`
+in `.env` to bring it back.
+
 ## Left as upstream had it
 
 - Local Whisper on DirectML (fp16) when the card is free, 4-bit on the processor otherwise: right for this card already.

@@ -3,7 +3,7 @@ import {
   AudioPlayerStatus, VoiceConnectionStatus, EndBehaviorType, NoSubscriberBehavior, StreamType,
 } from '@discordjs/voice';
 import OpusScript from 'opusscript';
-import { config, isOwner, NAME, OWNER } from '../config.js';
+import { config, isOwner, NAME, NAME_RE, OWNER } from '../config.js';
 import { log } from '../log.js';
 import { turn } from '../brain.js';
 import { hear } from './hearing.js';
@@ -15,6 +15,9 @@ import { stopMusic, playing as musicPlaying, musicTool, volumeNow } from '../mus
 import { Mixer } from './mixer.js';
 import * as guests from '../guests.js';
 import * as screen from '../screen.js';
+import * as appButtons from '../screen/app-buttons.js';
+// The assistant's name at the front of a line, as said or heard (their name and every wake word), for app-buttons.
+const CALLED = [...new Set([NAME_RE, ...config.wakeWords.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))])].join('|');
 import * as decide from '../decide.js';
 import { addFooter } from '../grounding.js';
 
@@ -196,6 +199,18 @@ class Call {
         log('heard', { who, text, recording: said, sttMs });
         if (config.voice.postTranscripts) this.post(`🎙️ **${who}:** ${text}`);
         this.say(said); this.post(`⏺️ **${NAME}:**${said}`);
+        return;
+      }
+    }
+    // Building a workflow by voice (screen/app-buttons.js): "save it", "save it as X", "cancel", and the name the owner gives
+    // it right after, are taken without the assistant's name.
+    if (owner && (appButtons.isBuilding() || appButtons.isNaming())) {
+      const said = await appButtons.voiceLine(text, CALLED).catch((err) => `That failed: ${err.message}`);
+      if (said) {
+        memory.roomLine(who, text);
+        log('heard', { who, text, workflow: said, sttMs });
+        if (config.voice.postTranscripts) this.post(`🎙️ **${who}:** ${text}`);
+        this.say(said); this.post(`📋 **${NAME}:** ${said}`);
         return;
       }
     }
