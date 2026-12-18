@@ -3,8 +3,8 @@ import { pipeline, env } from '@huggingface/transformers';
 import { modelOptions } from './whisper-worker-options.js';
 
 // Local Whisper's own thread (whisper-local.js starts it). A line heard here froze the bot's main thread for ~170 ms
-// (measured 2026-12-14), and the main thread is what sends his voice to Discord every 20 ms: each line heard locally
-// cut his speech out. On this thread it can take as long as it likes and his voice never skips.
+// (measured 2026-12-14), and the main thread is what sends the voice to Discord every 20 ms: each line heard locally
+// cut the speech out. On this thread it can take as long as it likes and the voice never skips.
 const { cacheDir, model, device, language } = workerData;
 env.cacheDir = cacheDir;
 env.allowRemoteModels = false; // only the model in ./models; never a download in the middle of a call

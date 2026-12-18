@@ -1,5 +1,5 @@
 // Names in a task are heard through speech-to-text and come out misspelled ("Christos Solanaris" for the Facebook
-// friend shown as "Christos Solonos", 2026-12-16: the planner went searching instead of liking his post). When a name
+// friend shown as "Christos Solonos", 2026-12-16: the planner went searching instead of liking the friend's post). When a name
 // in the task isn't on the screen as written but one spelled close to it is, the planner is told it is likely the
 // same. Done by spelling, not by the decision engine: tested 2026-12-16, laya could not judge spelling at all.
 

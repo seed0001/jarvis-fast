@@ -75,7 +75,7 @@ export const MODULES = [
   {
     id: 'ear', name: 'Local backup ear', icon: 'ear', recommended: true,
     tagline: 'Whisper large-v3-turbo on your own PC, for when Groq is busy.',
-    what: 'Groq hears for him in calls. Its free tier runs out after about two hours of talking in an hour; when it does, or when Groq is down, this model hears instead, on your graphics card (or your processor). It never sends audio anywhere.',
+    what: 'Groq hears for them in calls. Its free tier runs out after about two hours of talking in an hour; when it does, or when Groq is down, this model hears instead, on your graphics card (or your processor). It never sends audio anywhere.',
     downloads: 'Whisper large-v3-turbo, two builds: fp16 for graphics cards and 4-bit for processors (from Hugging Face, onnx-community).',
     size: 2.27 * GB, needs: 'Any graphics card with 2 GB (DirectX 12), or just the processor (slower).',
     fit: () => ({ level: 'ok', text: 'Runs on any PC.' }),
@@ -121,7 +121,7 @@ export const MODULES = [
   {
     id: 'window', name: 'Desktop window', icon: 'window', recommended: true,
     tagline: '{Assistant}\'s own window: home, talk, music, PC readings, projects and more.',
-    what: 'A full window over animated 3D scenes: talk to him by voice or text, see his day and alerts, play his music, read every sensor in your PC, run projects and screen tasks, read his memory and change his settings. Opens with jarvis-gui.bat.',
+    what: 'A full window over animated 3D scenes: talk to them by voice or text, see their day and alerts, play their music, read every sensor in your PC, run projects and screen tasks, read their memory and change their settings. Opens with jarvis-gui.bat.',
     downloads: 'Electron 45.7.0 (the engine the window runs in) and its 3D packages.',
     size: 0.2 * GB, needs: 'Any PC.',
     fit: () => ({ level: 'ok', text: 'Runs on any PC.' }),
@@ -130,8 +130,8 @@ export const MODULES = [
   },
   {
     id: 'screen', name: 'Screen control', icon: 'cursor', requires: ['window'],
-    tagline: 'He works your mouse and keyboard to do things in any app.',
-    what: '"{Assistant}, open Spotify and play my liked songs." He reads the window through Windows itself, plans each step with the Mage-VL model, and when a window can\'t be read he looks at it with the UI-TARS vision model. Both run on your graphics card, so nothing on your screen leaves the PC. He can also learn workflows you show him once.',
+    tagline: 'They work your mouse and keyboard to do things in any app.',
+    what: '"{Assistant}, open Spotify and play my liked songs." They read the window through Windows itself, plan each step with the Mage-VL model, and when a window can\'t be read they look at it with the UI-TARS vision model. Both run on your graphics card, so nothing on your screen leaves the PC. They can also learn workflows you show them once.',
     downloads: 'llama.cpp (Vulkan build b12973), Mage-VL-Cowork 4.7B (Q8), UI-TARS-1.5 7B (Q4) with their vision files, and Microsoft\'s .NET 9 Desktop Runtime.',
     size: 11.2 * GB, needs: 'A graphics card with 12 GB of video memory (both models loaded together). 8 GB runs the planner alone.',
     fit: (m) => fits(m, 12) ? { level: 'ok', text: `Your ${m.gpu.name} has room for both models.` }
@@ -155,10 +155,10 @@ export const MODULES = [
   },
   {
     id: 'decide', name: 'Decision engine', icon: 'bolt',
-    tagline: 'Split-second calls while he works, on your processor.',
-    what: 'While he\'s busy on a task and you say something, he has to decide in a blink: is that a new order, a "stop", or just talk? Laya\'s vega model makes those calls in about half a second on your processor, taught on real examples. Without it, the big model decides, which is slower.',
+    tagline: 'Split-second calls while they work, on your processor.',
+    what: 'While they\'re busy on a task and you say something, they have to decide in a blink: is that a new order, a "stop", or just talk? Laya\'s vega model makes those calls in about half a second on your processor, taught on real examples. Without it, the big model decides, which is slower.',
     downloads: 'uv and Python 3.12 (kept inside {assistant}\'s folder), PyTorch for processors, laya 0.6.0 and vegaml 0.20.8, and the vega models (from Hugging Face).',
-    size: 1.7 * GB, needs: 'About 4 GB of memory while he runs. Any processor.',
+    size: 1.7 * GB, needs: 'About 4 GB of memory while they run. Any processor.',
     fit: (m) => m.ram >= 12 * GB ? { level: 'ok', text: 'Your PC has the memory for it.' } : { level: 'warn', text: `It takes about 4 GB of your ${Math.round(m.ram / GB)} GB.` },
     installed: () => has(TOOLS, 'laya', 'venv', 'Scripts', 'python.exe') && existsSync(mark('decide')),
     async install(ctx) {
@@ -181,8 +181,8 @@ export const MODULES = [
   },
   {
     id: 'music', name: 'Music studio', icon: 'music',
-    tagline: 'He writes and makes whole songs, with vocals, on your PC.',
-    what: '"{Assistant}, make me a slow blues song about the rain." He writes the lyrics and style, and ACE Music V1 Flash makes the song: up to 10 minutes, 48 kHz stereo, with singing. It plays in the window and in calls, and he keeps a library.',
+    tagline: 'They write and make whole songs, with vocals, on your PC.',
+    what: '"{Assistant}, make me a slow blues song about the rain." They write the lyrics and style, and ACE Music V1 Flash makes the song: up to 10 minutes, 48 kHz stereo, with singing. It plays in the window and in calls, and they keep a library.',
     downloads: 'ACE Music V1 Flash (its program, Python environment and about 13 GB of models).',
     size: 18 * GB, needs: 'An NVIDIA graphics card with 10 GB or more (8 GB works, more slowly). AMD Radeon cards on Windows need a hand-built environment, which ACE Music\'s makers don\'t set up automatically.',
     fit: (m) => fits(m, 9.5, 'nvidia') ? { level: 'ok', text: `Your ${m.gpus.find((g) => g.vendor === 'nvidia').name} can run it.` }

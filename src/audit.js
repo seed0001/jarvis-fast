@@ -3,11 +3,11 @@ import path from 'node:path';
 import { DATA_DIR, OWNER, NAME } from './config.js';
 import { readOnlyCommand } from './reflex.js';
 
-// His audit log (Travis, 2026-12-03: "he doesn't know the actions he's completed. He needs an audit log... Every action
-// that is performed and who performed it, so that he can go back and look at little bullshit like this").
+// The audit log (Travis, 2026-12-03: "[they don't] know the actions [they've] completed. [They need] an audit log... Every action
+// that is performed and who performed it, so that [they] can go back and look at little bullshit like this").
 // Found that morning: told "switch her back over to the base model", Jarvis called amy_training use; the desk switched
 // Amy and restarted her at 07:25:56, but the call never came back (her new windows held its output pipe open), so the
-// tool was never logged, the turn never ended and nothing went into his memory. Two minutes later he told Travis he
+// tool was never logged, the turn never ended and nothing went into the memory. Two minutes later the assistant told Travis they
 // hadn't changed her.
 //
 // So every action is written down the moment it STARTS, and again when it ends: one that never ends shows as still
@@ -16,7 +16,7 @@ import { readOnlyCommand } from './reflex.js';
 //   { id, phase: 'end', t, outcome: done|failed|refused, result, ms }
 //   { id, phase: 'event', t, who, action, what, outcome, result }           something done in one go (a decision, an event)
 // Beside it, Amy's training desk keeps its own (C:\Bots\ai-evolution\brain\desk\audit.jsonl, written by amy_desk.py with
-// who ran it), so a change to Amy by anyone, Jarvis or not, is in front of him too.
+// who ran it), so a change to Amy by anyone, Jarvis or not, is in front of the assistant too.
 
 const FILE = path.join(DATA_DIR, 'audit.jsonl');
 export const DESK_AUDIT = path.join(process.env.AIEVO_DIR || 'C:\\Bots\\ai-evolution', 'brain', 'desk', 'audit.jsonl');
@@ -47,7 +47,7 @@ export function end(started, { outcome = 'done', result = '' } = {}) {
   if (!started?.id) return;
   write({ id: started.id, phase: 'end', t: Date.now(), outcome, result: one(result, 500), ms: Date.now() - started.t });
 }
-// Something done in one go: a decision of Travis's at the gate, a report he compiled on his own, a training event.
+// Something done in one go: a decision of Travis's at the gate, a report the assistant compiled on their own, a training event.
 export function event({ who, action, what, outcome = 'done', result = '', because }) {
   write({ id: `${BOOT}-${++seq}`, boot: BOOT, phase: 'event', t: Date.now(), who, action, what: one(what, 300), outcome, result: one(result, 500), because: one(because, 300) });
 }
@@ -82,7 +82,7 @@ export function entries() {
       map.set(r.id, e); list.push(e);
     } else if (r.phase === 'end' && map.has(r.id)) Object.assign(map.get(r.id), { endedAt: r.t, outcome: r.outcome, result: r.result, ms: r.ms });
   }
-  // Amy's desk: what someone other than Jarvis did to her (his own desk calls are already above, as his tool calls).
+  // Amy's desk: what someone other than Jarvis did to her (the assistant's own desk calls are already above, as tool calls).
   const desk = new Map();
   for (const r of rows(DESK_AUDIT, 1024 * 1024)) {
     if (r.phase === 'start') {
@@ -124,7 +124,7 @@ const clock = (t) => new Date(t).toLocaleString('en-US', { timeZone: 'America/Ch
 const dur = (ms) => (ms == null ? '' : ms < 1000 ? `${ms} ms` : ms < 90_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 60_000)} min`);
 const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`; };
 
-// As data, newest first, for his window (Mind / Approvals): each with change true when it changed something.
+// As data, newest first, for the window (Mind / Approvals): each with change true when it changed something.
 export function auditData(limit = 200) {
   return entries().slice(-limit).reverse().map((e) => ({ at: e.at, endedAt: e.endedAt ?? null, who: e.who, action: e.action, what: e.what, approved: e.approved ?? '', because: e.because ?? '', outcome: e.outcome, result: one(e.result, 400), ms: e.ms ?? null, from: e.from, change: CHANGE(e) }));
 }
@@ -142,7 +142,7 @@ export function line(e) {
   return parts.join(' ');
 }
 
-// What goes in front of him every turn: what he and anyone else changed lately, and what he just looked at.
+// What goes in front of the assistant every turn: what they and anyone else changed lately, and what they just looked at.
 export function recentBlock({ changes = 25, changeHours = 48, looks = 6, lookMinutes = 60 } = {}) {
   const all = entries();
   const now = Date.now();

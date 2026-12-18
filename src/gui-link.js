@@ -35,9 +35,9 @@ import * as updater from './updater.js';
 let modelCache = null;
 let neuralCache = null;
 
-// Jarvis's window (gui/) talks to him here: http://127.0.0.1:4662, this PC only. Every request carries the token in
+// The assistant's window (gui/) talks to them here: http://127.0.0.1:4662, this PC only. Every request carries the token in
 // data/gui-token (written fresh at each start; the window's main process reads it), so no web page in a browser can
-// reach him through it.
+// reach them through it.
 //
 //   GET  /api/events?token=       live stream (server-sent events): what's logged (turns anywhere, voice lines, guests)
 //                                 and the window's own turns sentence by sentence
@@ -46,14 +46,14 @@ let neuralCache = null;
 //   POST /api/answer {decision}   yes / no to the approval question waiting in the window
 //   POST /api/hear                Travis talking to the window: 48 kHz mono 16-bit PCM in the body, heard on the same
 //                                 ears as the call (Groq Whisper, local Whisper behind it). Only a line that wakes
-//                                 him (his name) is answered, as in the call
-//   POST /api/speak {text}        one of his lines in his own voice (Fish, or the neural voice behind it): the audio
+//                                 them (their name) is answered, as in the call
+//   POST /api/speak {text}        one of their lines in their own voice (Fish, or the neural voice behind it): the audio
 //   POST /api/stop                stops the window's turn
-//   GET  /api/voice               the call, his voice, the room's last lines
+//   GET  /api/voice               the call, the voice, the room's last lines
 //   POST /api/voice/join|leave|hush|say|set   POST /api/voice/search {query|mine}
 //   GET  /api/guests              POST /api/guests/approve|deny|remove {id}   POST /api/guests/add {who}
 //   GET  /api/screen              what the screen side is doing, how each way of doing a job has gone, the recent jobs
-//   POST /api/screen/do {task, teach}   a job for the screen: a turn in this window, so his brain picks the way
+//   POST /api/screen/do {task, teach}   a job for the screen: a turn in this window, so the brain picks the way
 //   POST /api/screen/stop
 //   GET  /api/workflows           every saved workflow, its steps in words, its schedule and next run
 //   POST /api/workflows/<action>  the workflow tool's actions (record, stop_recording, cancel_recording, save_last,
@@ -70,18 +70,18 @@ let neuralCache = null;
 //                                 answer comes on the event stream, kind "project")
 //   GET  /api/reports             every research report and what's being worked on    GET /api/reports/one?name=
 //   POST /api/research {subject, focus}   POST /api/research/watch {action: on|off, hours}
-//   GET  /api/discord             the servers he's in: channels, roles, members, warnings, the moderation log
+//   GET  /api/discord             the servers they're in: channels, roles, members, warnings, the moderation log
 //   GET  /api/discord/messages?channel=&before=   a channel's messages, newest last
 //   POST /api/discord/do {action, guild, ...}     the moderate tool's actions, as Travis's own order
 //   GET  /api/memory              counts, people, working state, system.md, the change log, recall's eagerness
 //   GET  /api/memory/facts?person=   GET /api/memory/search?q=&how=words|meaning
 //   POST /api/memory/add|change|delete|move|forget_working|system
-//   GET  /api/thinking            his pressure, temperature, journal, and background thinking
+//   GET  /api/thinking            the pressure, temperature, journal, and background thinking
 //   POST /api/thinking {action: on|off|now}
 //   GET  /api/approvals           questions waiting anywhere, learned patterns, decisions, the audit log
 //   POST /api/approvals/answer {place, decision, redirect}   POST /api/approvals/forget {key}
 //   POST /api/approvals/lift {id}  a refusal of Travis's lifted (reflex.js: a no sticks until then)
-//   GET  /api/settings?area=      his .env settings (keys only as set / not set), persona, rules, voice
+//   GET  /api/settings?area=      the .env settings (keys only as set / not set), persona, rules, voice
 //   POST /api/settings/set {key, value}   persona {text|undo}   rules {action, text, number}   restart
 //   GET  /api/settings/models     OpenRouter's models    GET /api/settings/neural   Microsoft's neural voices
 //   GET  /api/music               the kept songs, the playlists, what's playing in the call   GET /api/music/now
@@ -250,7 +250,7 @@ function screenJobs() {
       } catch {}
     }
   }
-  // Looks (screen/look.js): eyes only, read by his subscriptions; nothing was clicked.
+  // Looks (screen/look.js): eyes only, read by the subscriptions; nothing was clicked.
   for (const l of looks()) jobs.push({ kind: 'look', task: l.question ?? '', time: l.time - (l.ms ?? 0), end: l.time, ok: !!l.ok, ms: l.ms ?? 0, answer: l.answer ?? '', note: l.ok ? `Looked only: ${l.pieces ?? 1} picture${(l.pieces ?? 1) > 1 ? 's' : ''} of the whole screen${l.front ? `, "${l.front}" in front` : ''}` : `Failed: ${l.error ?? '?'}` });
   jobs.sort((a, b) => b.end - a.end);
   return { ways, jobs: jobs.slice(0, 150) };
@@ -400,8 +400,8 @@ async function route(req, res) {
     catch (err) { log('error', { where: 'window hearing', message: err.message }); return json(res, 502, { error: err.message }); }
     if (!text) return json(res, 200, { text: '' });
     log('gui-heard', { text, ms: Date.now() - started, seconds: +(pcm.length / 96000).toFixed(1) });
-    // The call's rules (voice/call.js): the question waiting here takes his next line, name or not; "Jarvis, stop"
-    // stops him; a line with his name (three words or more) is a turn; every other line is only kept in the room, as
+    // The call's rules (voice/call.js): the question waiting here takes the owner's next line, name or not; "Jarvis, stop"
+    // stops the assistant; a line with their name (three words or more) is a turn; every other line is only kept in the room, as
     // the call keeps what it hears, and gets no answer.
     if (reflex.answer(PLACE, text)) { send({ kind: 'gui', phase: 'answered', text }); memory.roomLine(OWNER, text, 'window'); return json(res, 200, { text, answered: true }); }
     if (isStop(text)) { work?.ctrl.abort(); return json(res, 200, { text, stop: true }); }
@@ -451,7 +451,7 @@ async function route(req, res) {
       if (!c) return json(res, 409, { error: 'not in a call' });
       if (!t) return json(res, 400, { error: 'nothing to say' });
       c.say(t);
-      // quiet: his own reply to the window, said in the call instead of the PC's speakers (no post in the text chat)
+      // quiet: the assistant's own reply to the window, said in the call instead of the PC's speakers (no post in the text chat)
       if (!b.quiet) { c.post(`🔊 **${NAME}:** ${t}`); log('gui-said', { text: t }); }
       return json(res, 200, { text: 'Said.' });
     }
@@ -605,7 +605,7 @@ async function route(req, res) {
     if (!b.action) return json(res, 400, { error: 'which action?' });
     // the moderate tool's rule: servers Travis owns only; anywhere else, looking only
     if (!isHomeGuild(guild) && !LOOK_ONLY.has(b.action)) return json(res, 403, { error: `${guild.name} isn't your server: there it only looks.` });
-    // Travis's own order from his window: it goes straight through, as a server order of his does in Discord.
+    // Travis's own order from the window: it goes straight through, as a server order of theirs does in Discord.
     const text = await moderate(b, { client, guild, channel: null, speaker: { name: `${OWNER} (from the window)` } });
     return json(res, /^Error/.test(text) ? 409 : 200, /^Error/.test(text) ? { error: text.replace(/^Error:\s*/, '') } : { text });
   }
@@ -635,11 +635,11 @@ async function route(req, res) {
       if (a === 'delete') { const f = memory.deleteFact(String(b.id ?? '')); return json(res, 200, { text: `Forgotten: ${f.value}` }); }
       if (a === 'move') { const f = memory.moveFact(String(b.id ?? ''), b.person); return json(res, 200, { text: `Moved to ${f.person}'s profile.` }); }
       if (a === 'forget_working') return json(res, 200, { text: memory.forgetWorking(b.key) ? `Cleared ${b.key}.` : `${b.key} wasn't there.` });
-      if (a === 'system') { memory.setSystem(b.text); return json(res, 200, { text: 'Saved. He reads it from his next turn.' }); }
+      if (a === 'system') { memory.setSystem(b.text); return json(res, 200, { text: 'Saved. They read it from their next turn.' }); }
     } catch (err) { return json(res, 400, { error: err.message }); }
   }
 
-  // ---- Mind: thinking (his pressure, journal and background thinking) ----
+  // ---- Mind: thinking (the pressure, journal and background thinking) ----
   if (req.method === 'GET' && p === '/api/thinking') return json(res, 200, { mind: mind.mindData(40), thinking: thinking.thinkingData() });
   if (req.method === 'POST' && p === '/api/thinking') {
     const b = await body(req);
@@ -647,7 +647,7 @@ async function route(req, res) {
     return json(res, 200, { text: await thinking.thinkingTool({ action: b.action }) });
   }
 
-  // ---- Mind: approvals (the reflex gate) and everything he did ----
+  // ---- Mind: approvals (the reflex gate) and everything they did ----
   if (req.method === 'GET' && p === '/api/approvals') {
     return json(res, 200, { waiting: waitingNamed(), ...reflex.approvalsData(), refusals: reflex.refusalsData(), audit: audit.auditData(250) });
   }
@@ -714,7 +714,7 @@ async function route(req, res) {
   if (req.method === 'POST' && p === '/api/approvals/lift') {
     const b = await body(req);
     const ok = reflex.liftRefusal(String(b.id ?? ''));
-    return json(res, ok ? 200 : 404, ok ? { text: 'Lifted: he may ask about it again.' } : { error: 'That isn\'t standing any more.' });
+    return json(res, ok ? 200 : 404, ok ? { text: 'Lifted: they may ask about it again.' } : { error: 'That isn\'t standing any more.' });
   }
   if (req.method === 'POST' && p === '/api/approvals/forget') {
     const b = await body(req);
@@ -799,6 +799,6 @@ export function start() {
     route(req, res).catch((err) => { log('error', { where: 'gui link', message: err.message }); if (!res.headersSent) json(res, 500, { error: err.message }); else res.end(); });
   });
   server.on('error', (err) => log('error', { where: 'gui link', message: `couldn't open port ${PORT}: ${err.message}` }));
-  server.listen(PORT, '127.0.0.1', () => log('gui-link', { message: `${NAME}'s window can reach him on 127.0.0.1:${PORT}` }));
+  server.listen(PORT, '127.0.0.1', () => log('gui-link', { message: `${NAME}'s window can reach them on 127.0.0.1:${PORT}` }));
   return server;
 }

@@ -5,7 +5,7 @@ import { log } from './log.js';
 import * as db from './memory-db.js';
 
 // Jarvis's memory: the Framework's memory tier on data/memory.db (memory-db.js). Every line goes in as it happens:
-// Travis's, Jarvis's (with what his tools did), and everyone else's in the voice call. Each turn he's given:
+// Travis's, Jarvis's (with what the tools did), and everyone else's in the voice call. Each turn the assistant is given:
 //   the conversation:  the last messages, with what the room said in between, in the order it was said
 //   memory context:    the most important earlier moments of this session; the strongest lines from the last 7 days
 //                      of earlier sessions; lines from any time sharing words with what Travis just said; the
@@ -31,8 +31,8 @@ const ROOM_TAKE = 150; // room lines carried into one message at most
 const clock = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'short', timeStyle: 'short' });
 const roomLines = (rows) => rows.slice(-ROOM_TAKE).map((r) => `[${clock(r.created_at)}] ${r.who}: ${r.content}`).join('\n');
 
-// A turn that got stuck on one failing call (40 identical wiki saves, 2026-12-09), as it is shown back to him: each
-// failing call once, and the start of what he said. Seen whole, he copies it. The database keeps all of it.
+// A turn that got stuck on one failing call (40 identical wiki saves, 2026-12-09), as it is shown back to the assistant: each
+// failing call once, and the start of what they said. Seen whole, they copy it. The database keeps all of it.
 export function unstick(acts, text) {
   const seen = new Set();
   const kept = acts.filter((a) => {
@@ -45,7 +45,7 @@ export function unstick(acts, text) {
   return { acts: kept, text: `${String(text).split(/(?<=[.!?])\s+/)[0].slice(0, 300)} (I got stuck here, sending the same incomplete call ${again + 1} times; every one failed.)` };
 }
 
-// The conversation as messages, and what the room has said since his last reply (it goes in front of Travis's line).
+// The conversation as messages, and what the room has said since the last reply (it goes in front of Travis's line).
 // ids: every line shown, so the memory context doesn't repeat them.
 export function conversation() {
   const rows = db.episodic.recent(config.historyKeep * 10, ['user', 'assistant', 'room']);
@@ -60,7 +60,7 @@ export function conversation() {
       messages.push({ role: 'user', content: `${room.length ? `${HEARD}\n${roomLines(room)}\n\n` : ''}${line}` });
       room = [];
     } else {
-      // What his tools did that turn, as the tool calls and results they were (never as text in his reply: he copied it).
+      // What the tools did that turn, as the tool calls and results they were (never as text in the reply: the model copied it).
       const { acts, text } = unstick(Array.isArray(r.metadata.actions) ? r.metadata.actions : [], r.content);
       if (acts.length) {
         const calls = acts.map((a, i) => ({ id: `h${String(r.id).replace(/-/g, '').slice(0, 10)}_${i}`, type: 'function', function: { name: a.tool, arguments: JSON.stringify(a.args ?? {}) } }));
@@ -108,8 +108,8 @@ export function context(text, shownIds = new Set()) {
   return parts.join('\n\n');
 }
 
-// The profiles of people other than Travis worth having in front of him: whoever talked lately (in the call, the
-// channels, or to him as a guest), newest first, and anyone with a profile named in the line he's answering.
+// The profiles of people other than Travis worth having in front of the assistant: whoever talked lately (in the call, the
+// channels, or to the assistant as a guest), newest first, and anyone with a profile named in the line being answered.
 const PEOPLE_SHOWN = 8, FACTS_EACH = 8, LATELY = 300;
 function otherProfiles(text) {
   const known = new Map(db.profile.people().map((p) => [p.person.toLowerCase(), p.person]));
@@ -130,9 +130,9 @@ const lineListeners = [];
 export function onLine(fn) { lineListeners.push(fn); }
 const tell = () => { for (const fn of lineListeners) try { fn(); } catch (err) { log('error', { where: 'line listener', message: err.message }); } };
 
-// What his tools did is kept beside what he said (metadata.actions), never in it, and shown back to him as real tool
-// calls (conversation()). Until 2026-12-02 it was written into his own reply as "[done this turn: tool(args) -> ...]",
-// and he learned to write that text instead of calling the tool: "Compiled and training's underway now, sir" with
+// What the tools did is kept beside what the assistant said (metadata.actions), never in it, and shown back to them as real tool
+// calls (conversation()). Until 2026-12-02 it was written into the reply as "[done this turn: tool(args) -> ...]",
+// and the assistant learned to write that text instead of calling the tool: "Compiled and training's underway now, sir" with
 // "[done this turn: amy_training(action=\"compile\" ...)]" in the reply and no tool called at all.
 const RESULT_KEEP = 300;
 // who: Travis, or the approved guest the line was from (guests.js).
@@ -165,12 +165,12 @@ function splitOldActions() {
   log('memory', { message: `took "[done this turn: ...]" out of ${n} old replies; their tool calls are kept beside them` });
 }
 
-// Told of every room line with who said it (his pressure reads them: mind.js).
+// Told of every room line with who said it (the pressure reads them: mind.js).
 const roomListeners = [];
 export function onRoom(fn) { roomListeners.push(fn); }
 
 // source: 'voice' for a line heard in the call; '#channel' for one posted in a channel of the server (index.js: every
-// message in every channel he can see, with who posted it and where).
+// message in every channel the assistant can see, with who posted it and where).
 export function roomLine(who, text, source = 'voice') {
   db.sessions.touch(session);
   db.episodic.insert({ session, role: 'room', who, content: String(text), source });
@@ -193,7 +193,7 @@ export function forget(text, person = null) {
   return found.length ? `Removed ${found.length}: ${found.map((f) => `(${f.person}) ${f.value}`).join(' | ')}` : `No fact${person ? ` in ${person}'s profile` : ''} has "${text}" in it.`;
 }
 
-// ---- As data, for his window (Mind / Memory) ----
+// ---- As data, for the window (Mind / Memory) ----
 const fact = (f) => ({ id: f.id, key: f.key, person: f.person, category: f.category, value: f.value, confidence: f.confidence, source: f.source, protected: Boolean(f.protected), version: f.version, used: f.last_referenced_at, created: f.created_at, updated: f.updated_at });
 const lineRow = (r) => ({ id: r.id, role: r.role, who: r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? NAME : r.role === 'system' ? 'Note' : r.who, text: r.content, where: r.metadata?.where ?? r.source, importance: r.importance, at: r.created_at });
 export function overview() {
@@ -201,7 +201,7 @@ export function overview() {
   return { stats: db.stats(), people: db.profile.people(), categories: db.PROFILE.categories, working, system: system(), systemFile: SYSTEM, audit: db.auditRows(60), profile: { ...db.PROFILE } };
 }
 export const factsOf = (person) => db.profile.all(person).map(fact);
-// A fact kept in someone's profile from the window (in his own words: protected, never decays).
+// A fact kept in someone's profile from the window (in the owner's own words: protected, never decays).
 export function addFact(person, category, value) {
   const line = String(value ?? '').replace(/\s+/g, ' ').trim();
   if (!line) throw new Error('Write the fact first.');
@@ -260,7 +260,7 @@ function importOnce() {
     db.episodic.insert({ session: s, role: m.role, who: m.role === 'user' ? OWNER : NAME, content: m.content, source: 'import', metadata: { imported: true }, at: new Date(base - (history.length - i) * 1000).toISOString() });
     n++;
   });
-  // Room lines he never got to (the ones he did are inside the history above).
+  // Room lines the assistant never got to (the ones they did are inside the history above).
   try {
     const room = JSON.parse(read(path.join(DATA_DIR, 'room.json')) || '{}');
     const lines = Array.isArray(room) ? room : (room.lines ?? []).filter((l) => l.at > (room.taken ?? 0));

@@ -1,10 +1,10 @@
 import { config } from './config.js';
 
-// His intake: what a line he hears does to him, read by meaning (never by words), as Amy's intake reads hers
-// (C:\Bots\ai-evolution\brain\amy_intake.py, ported here). The numbers, 0..1, feed his pressure (pressure.js): the
-// line's energy, the room readings, and how it struck him.
+// The intake: what a line the assistant hears does to them, read by meaning (never by words), as Amy's intake reads hers
+// (C:\Bots\ai-evolution\brain\amy_intake.py, ported here). The numbers, 0..1, feed the pressure (pressure.js): the
+// line's energy, the room readings, and how it struck them.
 // The reader is NVIDIA's nemotron-3.5-lightning on this project's NVIDIA key (the one Amy's intake uses), about half a
-// second a line; when NVIDIA throttles, Groq's gpt-oss-20b on his Groq key (its own limit, apart from his Whisper ear's).
+// second a line; when NVIDIA throttles, Groq's gpt-oss-20b on the owner's Groq key (its own limit, apart from the Whisper ear's).
 // Both free. It runs in the background after the line is in (mind.js), never in front of a reply.
 
 const MIN_GAP_MS = 1600; // at most about 37 readings a minute from each reader
@@ -18,14 +18,14 @@ let lastReader = null;
 export const reader = () => lastReader;
 
 const KEYS = {
-  addressed: 'said to {me} (by name, by reply, or plainly meant for him)',
+  addressed: 'said to {me} (by name, by reply, or plainly meant for them)',
   acknowledges: 'responds to or picks up something {me} just said',
   request: 'asks {me} to do something',
   question_for_her: 'a question {me} owes an answer',
   open_question: "anyone wondering something out loud that's left open",
   praise: 'warmth, thanks or admiration toward {me}',
-  contempt: 'talking down to {me}, dismissing or mocking him',
-  irritant: "telling {me} he's wrong, not listening, or similar friction",
+  contempt: 'talking down to {me}, dismissing or mocking them',
+  irritant: "telling {me} they're wrong, not listening, or similar friction",
   novelty: 'new ground compared with the recent lines',
   repetition: 'the same ground again',
   humor: 'a joke, teasing or laughter',
@@ -37,8 +37,8 @@ const KEYS = {
   affection: 'caring or fondness shown to {me}',
   opening_up: 'the speaker sharing something personal',
   apology: 'owning a hurt they caused {me} and trying to make it right',
-  rebuff: 'turning {me} down or brushing off his warmth',
-  betrayal: 'lying to {me} or letting him down on something he counted on',
+  rebuff: 'turning {me} down or brushing off their warmth',
+  betrayal: 'lying to {me} or letting them down on something they counted on',
   left_open: 'leaves something open someone is expected to answer or react to',
   winding_down: 'brings the talk to a natural rest',
   busy_elsewhere: 'the people talking are busy with something else (driving, eating, a game, work)',

@@ -1,5 +1,5 @@
 // Talk / Conversations: every turn Jarvis has had (Discord DMs and channels, the voice call, this window), newest at
-// the bottom, live as they happen; and talking to him from here, his reply coming in sentence by sentence. When he
+// the bottom, live as they happen; and talking to them from here, their reply coming in sentence by sentence. When the assistant
 // needs Travis's go-ahead for something, the question shows with Yes / No (or type what to do instead).
 (() => {
   const { el, rich, time, place, toast } = ui;
@@ -15,7 +15,7 @@
       let more = false;
       let working = null;    // id of the window's turn running
       let waiting = false;   // a question for Travis is waiting here
-      const HERE = `${api.Assistant} window`; // the place stamped on this window's turns (his name, then " window")
+      const HERE = `${api.Assistant} window`; // the place stamped on this window's turns (the assistant's name, then " window")
       const live = new Map(); // window turn id -> { row, jarvis, body, status }
 
       const chips = el('div.chips', { role: 'tablist', 'aria-label': 'Show' });
@@ -42,22 +42,22 @@
           onclick: () => { filter = k; localStorage.setItem('jarvis-conv-filter', k); drawChips(); drawAll(); toBottom(); } })));
       }
 
-      function bubble(who, text, { where, at, tools = [], note, guest, his = false } = {}) {
+      function bubble(who, text, { where, at, tools = [], note, guest, theirs = false } = {}) {
         const p = place(where);
         const head = el('div.msg-head', {},
           el('span.msg-who', { text: who }),
           where ? el(`span.tag.${p.kind}`, { text: p.label }) : null,
           at ? el('span.msg-time', { text: time(at) }) : null);
         const body = el('div.msg-body', { html: rich(text) });
-        const m = el(`div.msg.${his ? 'jarvis' : 'travis'}${guest ? '.guest' : ''}`, {}, head, body);
+        const m = el(`div.msg.${theirs ? 'jarvis' : 'travis'}${guest ? '.guest' : ''}`, {}, head, body);
         if (tools.length) m.append(ui.toolChips(tools));
         if (note) m.append(el('div.msg-note', { text: note }));
         return m;
       }
 
       // ---- the claim check under a reply (grounding.js): share from context, each claim with its mark ----
-      const slots = new Map(); // turn's started -> the claim line under his reply, while it's still being checked
-      const MARK = { supported: ['backed', 'Backed by what he was given'], contradicted: ['contradicted', 'What he was given says otherwise'], missing: ['filled', 'Filled in by the model: nothing he was given backs it'] };
+      const slots = new Map(); // turn's started -> the claim line under the reply, while it's still being checked
+      const MARK = { supported: ['backed', 'Backed by what they were given'], contradicted: ['contradicted', 'What they were given says otherwise'], missing: ['filled', 'Filled in by the model: nothing they were given backs it'] };
       const claimList = (claims) => el('ul.claim-list', {}, ...claims.map((c) => {
         const [k, title] = MARK[c.verdict] ?? MARK.missing;
         return el(`li.claim.${k}`, {}, el('span.claim-mark', { text: k === 'backed' ? 'Backed' : k === 'contradicted' ? 'Contradicted' : 'Filled in', title }), el('span', { text: c.claim }));
@@ -79,7 +79,7 @@
         if (c.revised) {
           const d = c.draftCheck;
           parts.push(el('div.claim-draft', {},
-            el('div.claim-draft-head', { text: `Revised reply: his first draft${d?.total ? ` scored ${d.pct}% (${d.supported} of ${d.total} backed${d.contradicted ? `, ${d.contradicted} contradicted` : ''})` : ''}, and nobody saw or heard it.` }),
+            el('div.claim-draft-head', { text: `Revised reply: the first draft${d?.total ? ` scored ${d.pct}% (${d.supported} of ${d.total} backed${d.contradicted ? `, ${d.contradicted} contradicted` : ''})` : ''}, and nobody saw or heard it.` }),
             el('div.msg-body', { html: rich(c.draft || '') }),
             d?.claims?.length ? claimList(d.claims) : null));
         }
@@ -89,15 +89,15 @@
         if (r.claim) { const s = el('div.claim-line'); fillClaim(s, r.claim); return s; }
         // Not in yet: only for replies from the last few minutes (older ones came before the check, or it failed).
         if (!r.started || !r.text || r.stopped || r.error || Date.now() - r.started > 5 * 60_000) return null;
-        const s = el('div.claim-line.pending', { text: 'Checking his claims…' });
+        const s = el('div.claim-line.pending', { text: 'Checking their claims…' });
         slots.set(r.started, s);
         return s;
       }
 
       function turnNodes(r) {
         const who = r.guest ? r.guest : api.owner;
-        const note = r.stopped ? 'Stopped before he finished.' : r.error ? `Failed: ${r.error}` : null;
-        const jarvis = bubble(api.Assistant, r.text || (r.stopped || r.error ? '' : '(no words)'), { at: r.time + (r.ms ?? 0), tools: r.tools, note, his: true });
+        const note = r.stopped ? 'Stopped before they finished.' : r.error ? `Failed: ${r.error}` : null;
+        const jarvis = bubble(api.Assistant, r.text || (r.stopped || r.error ? '' : '(no words)'), { at: r.time + (r.ms ?? 0), tools: r.tools, note, theirs: true });
         const slot = claimSlot(r);
         if (slot) jarvis.append(slot);
         return [bubble(who, r.heard, { where: r.where, at: r.time, guest: !!r.guest }), jarvis];
@@ -174,9 +174,9 @@
           let t = live.get(e.id);
           if (e.phase === 'line') {
             const travis = bubble(api.owner, e.text, { where: HERE, at: e.at });
-            const jarvis = bubble(api.Assistant, '', { his: true });
+            const jarvis = bubble(api.Assistant, '', { theirs: true });
             jarvis.classList.add('pending');
-            const status = el('div.msg-status', { text: 'Waiting for his turn…' });
+            const status = el('div.msg-status', { text: 'Waiting for their turn…' });
             jarvis.append(status);
             t = { travis, jarvis, body: jarvis.querySelector('.msg-body'), status, text: '', heard: e.text, at: e.at };
             live.set(e.id, t);
@@ -189,7 +189,7 @@
           } else if (t && e.phase === 'sentence') {
             t.text += (t.text ? ' ' : '') + e.text; t.body.innerHTML = rich(t.text); t.status.textContent = 'Talking…';
           } else if (t && e.phase === 'tools') {
-            t.status.textContent = 'Using his tools…';
+            t.status.textContent = 'Using their tools…';
           } else if (t && e.phase === 'say') {
             t.jarvis.insertBefore(el('div.msg-say', { html: rich(e.text) }), t.status);
           } else if (e.phase === 'waiting') {

@@ -132,13 +132,13 @@ ui.go = (key) => {
   render();
 };
 
-// Jarvis not running: a bar across the top of the center, with his start button.
+// Jarvis not running: a bar across the top of the center, with the start button.
 function offlineBar(show) {
   let bar = $('offline');
   if (!show) { bar?.remove(); return; }
   if (bar) return;
   bar = ui.el('div.offline', { id: 'offline', role: 'alert' },
-    ui.el('span', { text: `${api.Assistant} isn't running, so this window can't reach him. It connects by itself once he's up.` }),
+    ui.el('span', { text: `${api.Assistant} isn't running, so this window can't reach them. It connects by itself once they're up.` }),
     ui.action(`Start ${api.assistant}`, async () => { const r = await window.jarvisHost.startJarvis(); if (r !== 'started') throw new Error(r); ui.toast(`Starting ${api.assistant}: say yes to Windows if it asks.`); }, 'primary'));
   $('center').prepend(bar);
 }
@@ -175,8 +175,8 @@ setInterval(checkAlerts, 30_000);
 api.on('offline', () => offlineBar(true));
 api.on('online', () => offlineBar(false));
 
-// His name, top left: the one his owner gave him, with its first letter as the mark. Until the window has learned it
-// (the first start, before he has ever been online) it says "Your assistant". When the name comes in or changes,
+// The assistant's name, top left: the one their owner gave them, with its first letter as the mark. Until the window has learned it
+// (the first start, before they have ever been online) it says "Your assistant". When the name comes in or changes,
 // everything showing it is drawn again: the top left, the window's title, the offline bar and the page.
 function drawName() {
   $('brand-name').textContent = api.Assistant;
@@ -192,7 +192,7 @@ drawName();
 api.start();
 render();
 
-// Mic and speaker, top right: what he's doing with your voice and his.
+// Mic and speaker, top right: what the assistant is doing with your voice and theirs.
 const VSTATE = { off: 'Mic off', listening: 'Listening', hearing: 'Hearing you…', sending: 'Working out what you said…', talking: 'Talking', call: 'Hearing you in the Discord call', error: 'The mic didn\'t open' };
 voiceio.on((v) => {
   const s = $('vstate');

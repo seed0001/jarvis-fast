@@ -2,8 +2,8 @@
 // next new process. So "every process whose parent id is X" can include processes X never started.
 // Found 2026-12-17 (twice that day): Explorer's parent (id 1500) had ended long ago. When a Claude worker's script got
 // id 1500, Explorer looked like that script's child. Jarvis's exit sweep then ended Explorer and everything under it:
-// the taskbar, the Claude app, Chrome, his own start window. The rule here: a child is only a child if it was started
-// after its parent. Nothing older than the root is ever taken, so his window, Explorer and the desktop stay.
+// the taskbar, the Claude app, Chrome, the bot's own start window. The rule here: a child is only a child if it was started
+// after its parent. Nothing older than the root is ever taken, so the window, Explorer and the desktop stay.
 // taskkill /T is not used for this: it walks parent ids the same way.
 import { execFile, execFileSync } from 'node:child_process';
 
@@ -48,7 +48,7 @@ export function list() {
     { windowsHide: true, timeout: 20_000, maxBuffer: 8 << 20 }, (err, out) => err ? reject(err) : resolve(parseList(out))));
 }
 
-// Never ended, whatever a list says: this process and the ones above it (his start window and what opened it).
+// Never ended, whatever a list says: this process and the ones above it (the start window and what opened it).
 function protectedPids(rows) {
   const keep = new Set([process.pid]);
   for (let p = rows.get(process.pid); p && !keep.has(p.ppid) && rows.get(p.ppid)?.ticks <= p.ticks; p = rows.get(p.ppid)) keep.add(p.ppid);

@@ -9,35 +9,35 @@ import { log } from './log.js';
 import * as audit from './audit.js';
 
 // Jarvis's research desk (Travis's order, 2026-12-01). Two ways in:
-//   on his own   He follows the conversation (every line in the call, every turn). Every few lines he asks himself
+//   on their own The assistant follows the conversation (every line in the call, every turn). Every few lines they ask themselves
 //                whether the room is circling a subject it doesn't really know: one that keeps coming up while people
-//                guess, wonder or say they don't know. When it is, he researches it in the background, compiles a
+//                guess, wonder or say they don't know. When it is, they research it in the background, compile a
 //                detailed report, and speaks up when the room goes quiet: "Hey guys, I compiled this for you about...".
-//   on command   Travis names a subject (the research_report tool); the same research runs in the background and he
+//   on command   Travis names a subject (the research_report tool); the same research runs in the background and the assistant
 //                says when it's ready, where Travis asked.
 // The research: the model plans the searches; the web (Tavily), the papers (arXiv, OpenAlex, Semantic Scholar) and
 // the best pages read in full; then the report, written only from what was found, with its sources. Every report is
-// kept in data/reports (a .md file each, and index.json), posted in the channel as a file, and noted in his memory.
+// kept in data/reports (a .md file each, and index.json), posted in the channel as a file, and noted in the assistant's memory.
 
 export const REPORTS = path.join(DATA_DIR, 'reports');
 mkdirSync(REPORTS, { recursive: true });
 const INDEX = path.join(REPORTS, 'index.json');
 
 const WATCH = {
-  everyLines: 8,             // he looks at the conversation after this many new lines
+  everyLines: 8,             // the conversation is looked at after this many new lines
   minGapMs: 90_000,          // and no more often than this
-  window: 60,                // lines he looks at
-  cooldownMs: 8 * 60_000,    // between reports he starts on his own
-  repeatHours: 24,           // a subject isn't researched again on his own within this
+  window: 60,                // lines looked at
+  cooldownMs: 8 * 60_000,    // between reports started on their own
+  repeatHours: 24,           // a subject isn't researched again on their own within this
 };
 const PAGES = 4;               // pages read in full per report
 const MATERIAL_MAX = 80_000;   // characters of material the report is written from
 
 // 2026-12-08, Travis ("Jarvis, dude, knock it off, bro ... you don't have any control over it. It's a framework
-// change"): in one DayZ session he researched the same subject three times under new names and spoke each one up,
+// change"): in one DayZ session the assistant researched the same subject three times under new names and spoke each one up,
 // after the room said "I don't need that again". Two fixes: a subject that shares its key words with one researched
-// in the last day counts as the same subject (code decides, not the watcher's say-so), and the watch has a switch he
-// controls (research_watch): told to stop, he turns it off, drops what he started on his own, and says nothing more.
+// in the last day counts as the same subject (code decides, not the watcher's say-so), and the watch has a switch the assistant
+// controls (research_watch): told to stop, they turn it off, drop what they started on their own, and say nothing more.
 const WATCH_FILE = path.join(REPORTS, 'watch.json');
 let watch = (() => { try { return existsSync(WATCH_FILE) ? JSON.parse(readFileSync(WATCH_FILE, 'utf8')) : {}; } catch { return {}; } })();
 const saveWatch = () => writeFileSync(WATCH_FILE, JSON.stringify(watch, null, 1));
@@ -80,7 +80,7 @@ Structure:
 ## Sources: numbered, title and address of each source you used; cite them in the text as [1], [2].
 No preamble, no closing remarks.`;
 
-const SPEAK = (topic, asked) => `Write what ${NAME} says out loud to bring this report up${asked ? ` to ${OWNER}, who asked for it` : ' to the room, on his own'}. ${asked ? `Start with "Sir, the report on ${topic} is ready."` : `Start with "Hey guys, I compiled this for you about ${topic}."`} Then the three or four findings that matter most, in plain spoken sentences: no lists, no markdown, no addresses, numbers said plainly. End by saying the full report is in the channel. About 80 to 120 words. Reply with only what he says.`;
+const SPEAK = (topic, asked) => `Write what ${NAME} says out loud to bring this report up${asked ? ` to ${OWNER}, who asked for it` : ' to the room, on their own'}. ${asked ? `Start with "Sir, the report on ${topic} is ready."` : `Start with "Hey guys, I compiled this for you about ${topic}."`} Then the three or four findings that matter most, in plain spoken sentences: no lists, no markdown, no addresses, numbers said plainly. End by saying the full report is in the channel. About 80 to 120 words. Reply with only what ${NAME} says.`;
 
 async function compile({ topic, questions = [], why = '', asked = false }) {
   const started = Date.now();
@@ -125,19 +125,19 @@ async function compile({ topic, questions = [], why = '', asked = false }) {
   const stamp = at.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
   const name = `${stamp}-${slug(topic)}.md`;
   const file = path.join(REPORTS, name);
-  const header = `<!-- ${asked ? `asked for by ${OWNER}` : 'compiled on his own from the conversation'}, ${clock(at.toISOString())}; ${web.length} web searches${papers ? ', papers' : ''}, ${pages.filter((p) => p.status === 'fulfilled').length} pages read in full -->\n\n`;
+  const header = `<!-- ${asked ? `asked for by ${OWNER}` : 'compiled on their own from the conversation'}, ${clock(at.toISOString())}; ${web.length} web searches${papers ? ', papers' : ''}, ${pages.filter((p) => p.status === 'fulfilled').length} pages read in full -->\n\n`;
   writeFileSync(file, header + report + '\n');
   const short = (/\*\*In short:?\*\*:?\s*([\s\S]*?)(\n#|\n\n)/.exec(report)?.[1] ?? report.slice(0, 600)).trim();
   saveIndex([...index(), { topic, file, name, at: at.toISOString(), by: asked ? 'asked' : 'auto', why, questions, short }]);
 
-  // In his memory as what he said, in order with the room, so "tell me more about that" finds it.
+  // In the assistant's memory as what they said, in order with the room, so "tell me more about that" finds it.
   db.sessions.touch(memory.session);
-  db.episodic.insert({ session: memory.session, role: 'room', who: `${NAME} (his research report, said aloud)`, content: `${spoken}\n[Report "${topic}" saved at ${file}. In short: ${short}]`, source: 'research', importance: 0.8, metadata: { report: file } });
+  db.episodic.insert({ session: memory.session, role: 'room', who: `${NAME} (their research report, said aloud)`, content: `${spoken}\n[Report "${topic}" saved at ${file}. In short: ${short}]`, source: 'research', importance: 0.8, metadata: { report: file } });
   log('research', { topic, by: asked ? 'asked' : 'auto', file, ms: Date.now() - started, searches: web.length, papers: Boolean(papers), pagesRead: pages.filter((p) => p.status === 'fulfilled').length });
   return { topic, file, name, report, spoken, short };
 }
 
-// One at a time; what Travis asks for goes ahead of what Jarvis starts on his own.
+// One at a time; what Travis asks for goes ahead of what the assistant starts on their own.
 const queue = [];
 let running = null;
 function enqueue(job) {
@@ -178,7 +178,7 @@ export function reportsTool({ action = 'list', find = '' }) {
     try { return readFileSync(hit.file, 'utf8'); } catch (err) { return `Error: ${err.message}`; }
   }
   const working = [running, ...queue].filter(Boolean).map((j) => `- working on: ${j.topic}${j.asked ? ' (asked)' : ''}`);
-  return [...working, ...list.slice(-20).reverse().map((r) => `- ${clock(r.at)} ${r.topic} (${r.by === 'asked' ? 'asked for' : 'on his own'}): ${r.short.slice(0, 200)}`)].join('\n') || 'No reports yet.';
+  return [...working, ...list.slice(-20).reverse().map((r) => `- ${clock(r.at)} ${r.topic} (${r.by === 'asked' ? 'asked for' : 'on their own'}): ${r.short.slice(0, 200)}`)].join('\n') || 'No reports yet.';
 }
 
 // For Jarvis's window (gui-link.js): every report, newest first, what's being worked on, and one report whole.
@@ -195,7 +195,7 @@ export function reportText(name) {
   try { return readFileSync(hit.file, 'utf8').replace(/^<!--[\s\S]*?-->\s*/, ''); } catch { return null; }
 }
 
-// ---- On his own: following the conversation ----
+// ---- On their own: following the conversation ----
 
 const WATCHER = `You follow a conversation: ${OWNER}, their assistant ${NAME}, and anyone else in the voice call. Decide whether the people are circling a subject they don't really know about: one that has come up across several lines while they guess, wonder, ask each other, half-remember or say they don't know, and that outside sources can answer (science, history, technology, health, nature, news, how something works, a product, a public figure, a method or a field of research).
 Not: plans, personal matters, banter, opinions and feelings, their own projects or files on this PC, something already settled in the conversation, or something ${NAME} already answered in full.
@@ -233,13 +233,13 @@ async function look() {
     if (!watching()) return;
     lastAuto = Date.now();
     log('research-watch', { message: 'circling a subject; researching it', topic, why: got.why, questions: got.questions });
-    audit.event({ who: `${NAME} (on his own: the room kept circling it)`, action: 'research_report', what: `started a research report on his own: ${topic}`, outcome: 'started', result: String(got.why ?? '') });
+    audit.event({ who: `${NAME} (on their own: the room kept circling it)`, action: 'research_report', what: `started a research report on their own: ${topic}`, outcome: 'started', result: String(got.why ?? '') });
     enqueue({ topic, why: String(got.why ?? ''), questions: (Array.isArray(got.questions) ? got.questions : []).map(String).slice(0, 5), asked: false });
   } finally { looking = false; }
 }
 
-// His switch for following the room (research_watch). Off: no more reports on his own, and the ones he started on
-// his own and hasn't brought up are dropped (one already being written is posted in the channel only, never said).
+// The switch for following the room (research_watch). Off: no more reports on their own, and the ones started on
+// their own and not yet brought up are dropped (one already being written is posted in the channel only, never said).
 // What Travis asks for (research_report) is never affected.
 export function researchWatchTool({ action = 'status', hours } = {}) {
   if (action === 'off') {
@@ -250,7 +250,7 @@ export function researchWatchTool({ action = 'status', hours } = {}) {
     for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].asked) queue.splice(i, 1);
     if (running && !running.asked) running.quiet = true;
     log('research-watch', { message: 'turned off', hours: h || null, dropped });
-    audit.event({ who: NAME, action: 'research_watch', what: `stopped researching on his own${h ? ` for ${h} hours` : ' until turned back on'}`, outcome: 'done', result: dropped.length ? `dropped: ${dropped.join('; ')}` : '' });
+    audit.event({ who: NAME, action: 'research_watch', what: `stopped researching on their own${h ? ` for ${h} hours` : ' until turned back on'}`, outcome: 'done', result: dropped.length ? `dropped: ${dropped.join('; ')}` : '' });
     return `Off${h ? ` for ${h} hours` : ` until ${OWNER} turns it back on`}: no more reports on your own and nothing said about them.${dropped.length ? ` Dropped: ${dropped.join('; ')}.` : ''}${running && !running.asked ? ` The one being written now (${running.topic}) goes to the channel only, not out loud.` : ''} Reports ${OWNER} asks for still work.`;
   }
   if (action === 'on') {

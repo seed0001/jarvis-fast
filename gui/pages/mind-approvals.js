@@ -1,7 +1,7 @@
-// Mind / Approvals: his reflex gate (reflex.js). Every question he's waiting on, wherever he asked it (the call, a
-// channel, a DM, this window), answered from here: go ahead, no, or do this instead. What he's learned from your
+// Mind / Approvals: the reflex gate (reflex.js). Every question they're waiting on, wherever they asked it (the call, a
+// channel, a DM, this window), answered from here: go ahead, no, or do this instead. What they've learned from your
 // answers, each kind of call with its yeses and noes (and forgetting one, so it asks from the start again). Every
-// decision at the gate, and his audit log (audit.js): everything he did, who let it run and how it ended.
+// decision at the gate, and the audit log (audit.js): everything they did, who let it run and how it ended.
 (() => {
   const { el, time, ago, toast, action } = ui;
   const TIER = { standard: 'Asks', high: 'Risky', safe: 'Safe' };
@@ -22,16 +22,16 @@
       const patFind = el('input.field', { type: 'search', placeholder: 'Find a kind of call…', 'aria-label': 'Find a pattern', oninput: () => drawPatterns() });
       const patBox = el('div.wfs.scroll-list');
       const patCount = el('span.count');
-      const patCard = el('section.card', {}, el('h2', {}, 'What he\'s learned from your answers ', patCount), patFind, patBox);
+      const patCard = el('section.card', {}, el('h2', {}, 'What they\'ve learned from your answers ', patCount), patFind, patBox);
 
       const decBox = el('div.jobs');
       const decCard = el('section.card', {}, el('h2', { text: 'Decisions at the gate' }), decBox);
 
-      const auditFind = el('input.field', { type: 'search', placeholder: 'Find in what he did…', 'aria-label': 'Find in the audit log', oninput: () => drawAudit() });
+      const auditFind = el('input.field', { type: 'search', placeholder: 'Find in what they did…', 'aria-label': 'Find in the audit log', oninput: () => drawAudit() });
       const chips = ['changes', 'all'].map((k) => el('button.chip', { type: 'button', text: k === 'changes' ? 'Changes only' : 'Everything, looks too', 'aria-pressed': String((k === 'changes') === changesOnly),
         onclick: () => { changesOnly = k === 'changes'; localStorage.setItem('jarvis-audit-changes', changesOnly ? 'yes' : 'no'); chips.forEach((c, i) => c.setAttribute('aria-pressed', String((i === 0) === changesOnly))); drawAudit(); } }));
       const auditBox = el('div.jobs.tall');
-      const auditCard = el('section.card.wide', {}, el('h2', { text: 'Everything he did' }), el('p.hint', { text: 'Every action as it started and how it ended, who let it run, and the line of yours it was for.' }),
+      const auditCard = el('section.card.wide', {}, el('h2', { text: 'Everything they did' }), el('p.hint', { text: 'Every action as it started and how it ended, who let it run, and the line of yours it was for.' }),
         el('div.inline.mem-search', {}, auditFind, ...chips), auditBox);
 
       // What you turned down (reflex.js refusals): not asked again until you bring it up yourself, lift it here, or
@@ -39,7 +39,7 @@
       const refBox = el('div.wfs');
       const refCount = el('span.count');
       const refCard = el('section.card.wide', {}, el('h2', {}, 'What you said no to ', refCount),
-        el('p.hint', { text: 'He won\'t ask about these again or try them another way, until you bring one up yourself, lift it here, or 12 hours pass.' }), refBox);
+        el('p.hint', { text: 'They won\'t ask about these again or try them another way, until you bring one up yourself, lift it here, or 12 hours pass.' }), refBox);
 
       root.append(el('div.grid', {}, waitCard, refCard, rulesCard, patCard, decCard, auditCard));
 
@@ -68,7 +68,7 @@
               action('Yes, go ahead', async () => { toast((await api.post('/api/approvals/answer', { place: q.place, decision: 'approve' })).text); await load(); }, 'primary'),
               action('No', async () => { toast((await api.post('/api/approvals/answer', { place: q.place, decision: 'deny' })).text); await load(); }, 'danger'),
               action('No, do this instead…', async () => {
-                const t = await ui.ask('What should he do instead?', '');
+                const t = await ui.ask('What should they do instead?', '');
                 if (!t) return;
                 toast((await api.post('/api/approvals/answer', { place: q.place, decision: 'redirect', redirect: t })).text); await load();
               })));
@@ -95,7 +95,7 @@
             el('div.wf-main', {},
               el('div.wf-name', {}, el('span.mono', { text: p.pattern.replace(/\|/g, ' · ') }), el(`span.tag${p.tier === 'high' ? '.bad' : '.window'}`, { text: TIER[p.tier] ?? p.tier }), el(`span.tag${p.auto_approved ? '.voice' : p.soft_blocked ? '.bad' : ''}`, { text: state })),
               el('div.wf-meta', { text: `${p.approvals} yes · ${p.denials} no · ${p.redirects} instead${p.last_redirect ? ` (last: "${p.last_redirect}")` : ''} · last ${DEC[p.last_decision] ?? p.last_decision ?? '?'} ${ago(Date.parse(p.updated_at))}` })),
-            action('Forget', async () => { if (!confirm(`Forget what he learned about ${p.pattern}? It asks again from the start.`)) return; toast((await api.post('/api/approvals/forget', { key: p.key })).text); await load(); }, 'small')));
+            action('Forget', async () => { if (!confirm(`Forget what they learned about ${p.pattern}? It asks again from the start.`)) return; toast((await api.post('/api/approvals/forget', { key: p.key })).text); await load(); }, 'small')));
         }) : [el('p.empty', { text: d.patterns.length ? 'Nothing matches.' : 'Nothing learned yet.' })]));
       }
       function drawDecisions() {

@@ -1,6 +1,6 @@
-// Settings / Voice: how Jarvis sounds and listens. The voice he speaks in now, every Microsoft neural voice to switch
-// to (Fish Audio voices are searched on Talk / Voice), his Fish Audio model and language, and how he listens in the
-// call: when a line is over, what's too short to count, how long talking over him cuts him off, and the transcript.
+// Settings / Voice: how the assistant sounds and listens. The voice they speak in now, every Microsoft neural voice to switch
+// to (Fish Audio voices are searched on Talk / Voice), their Fish Audio model and language, and how they listen in the
+// call: when a line is over, what's too short to count, how long talking over them cuts them off, and the transcript.
 (() => {
   const { el, time, toast, action } = ui;
 
@@ -13,20 +13,20 @@
 
       const nowLine = el('div.stat-line');
       const nowSub = el('div.stat-sub');
-      const voiceCard = el('section.card.wide', {}, el('h2', { text: 'His voice' }), nowLine, nowSub,
+      const voiceCard = el('section.card.wide', {}, el('h2', { text: 'Their voice' }), nowLine, nowSub,
         el('div.btn-row', {}, action('Search Fish Audio voices', async () => ui.go('Talk/Voice'))));
 
       const find = el('input.field', { type: 'search', placeholder: 'Find a neural voice: Ryan, female, Australian…', 'aria-label': 'Find a neural voice' });
       const locales = el('select.field.small', { 'aria-label': 'Language' });
       const neuralBox = el('div.wfs.scroll-list');
       const neuralCard = el('section.card.wide', {}, el('h2', { text: 'Microsoft neural voices' }),
-        el('p.hint', { text: 'Free, and always there: a Fish Audio voice falls back to one when Fish can\'t speak. He speaks a test line before switching, so a voice that can\'t speak is never used.' }),
+        el('p.hint', { text: 'Free, and always there: a Fish Audio voice falls back to one when Fish can\'t speak. A test line is spoken before switching, so a voice that can\'t speak is never used.' }),
         el('div.inline.mem-search', {}, find, locales), neuralBox);
       find.addEventListener('input', () => drawNeural());
       locales.addEventListener('change', () => { locale = locales.value; localStorage.setItem('jarvis-neural-locale', locale); drawNeural(); });
 
       async function use(id) {
-        toast('He\'s trying the voice first…');
+        toast('Trying the voice first…');
         const r = await api.post('/api/voice/set', { voice: id });
         if (/^Error/.test(r.text)) throw new Error(r.text.replace(/^Error:\s*/, ''));
         toast(r.text.split('.')[0]);

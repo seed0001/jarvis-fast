@@ -946,7 +946,7 @@ export class Fauna {
       },
     });
   }
-  // Fish swimming under clear water (koi, rays, sharks, trout): wandering slowly, rising to his rings.
+  // Fish swimming under clear water (koi, rays, sharks, trout): wandering slowly, rising to the assistant's rings.
   school(name, { n = 8, area, depth = [0.4, 1.5], speed = 0.5, when = 'always', scale = 1 } = {}) {
     const k = this.kind('swim', name, n);
     const r = rng(n * 13 + name.length);

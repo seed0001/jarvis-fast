@@ -2,7 +2,7 @@
 //  1. ask() with Claude Code tried first: when it's signed out it's passed over and Codex answers.
 //  2. work(): a real agent step in a scratch folder, its file checked on disk and its JSON report read.
 //  3. Background thinking over the real conversation in memory.db (thinking.js, forced pass).
-// Run: node scripts/check-subscriptions.mjs   (data/thinking is written: topics, thoughts, what's on his mind)
+// Run: node scripts/check-subscriptions.mjs   (data/thinking is written: topics, thoughts, what's on their mind)
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -31,5 +31,5 @@ const thinking = await import('../src/thinking.js');
 t = Date.now();
 const out = await thinking.thinkingTool({ action: 'now' });
 ok(/^Thought it over now/.test(out), `background thinking in ${((Date.now() - t) / 1000).toFixed(0)} s:\n${out}`);
-console.log(`\nOn his mind for the next reply:\n${thinking.head() || '(nothing)'}`);
+console.log(`\nOn their mind for the next reply:\n${thinking.head() || '(nothing)'}`);
 process.exit(0);

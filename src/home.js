@@ -4,9 +4,9 @@ import { DATA_DIR, NAME } from './config.js';
 import { onLog } from './log.js';
 
 // The window's Home area (Travis, 2026-12-17: "add the home view and overview, activity alerts, all that stuff"):
-//   overview  what he is, what he's on, and today in numbers, from the log
-//   activity  everything he does, one readable line each, newest first, live
-//   alerts    what needs Travis: worked out from the log and his parts, each dismissable until it happens again
+//   overview  what the assistant is, what they're on, and today in numbers, from the log
+//   activity  everything they do, one readable line each, newest first, live
+//   alerts    what needs Travis: worked out from the log and the assistant's parts, each dismissable until it happens again
 //
 // The log (data/log.jsonl, ~20 MB before it's set aside) is read once, the last two days of it, and kept up from then
 // on as rows are logged (log.js onLog), so the page asking every few seconds costs nothing.
@@ -50,12 +50,12 @@ const placeKind = (w = '') => (/window/i.test(w) ? 'window' : /^voice/i.test(w) 
 // ---- one readable line per row (Activity) ----
 // Rows that are only the machinery's own ticking are left out of the feed (their sums are on the Overview).
 const QUIET = new Set(['pressure', 'hearing', 'first-sentence', 'research-watch', 'voice-cut-skipped', 'face-sentence', 'spend', 'recall', 'heard', 'gui-heard', 'decide', 'memory', 'tts-fallback', 'face']);
-export const CATS = { talk: 'Talk', tools: 'Tools', screen: 'Screen', projects: 'Projects', pc: 'PC', discord: 'Discord and voice', mind: 'Mind', models: 'Models', system: NAME + ' himself' };
+export const CATS = { talk: 'Talk', tools: 'Tools', screen: 'Screen', projects: 'Projects', pc: 'PC', discord: 'Discord and voice', mind: 'Mind', models: 'Models', system: NAME + ' (system)' };
 
 export function line(r) {
   const t = r.time;
   switch (r.type) {
-    case 'turn': return { t, cat: 'talk', level: r.error ? 'bad' : r.stopped ? 'warn' : 'info', title: `${r.guest ? `${r.guest} talked to him` : 'You talked to him'} · ${r.where}`, text: `“${clip(r.heard, 120)}” → ${r.text ? clip(r.text, 200) : r.stopped ? '(stopped)' : r.error ? `failed: ${clip(r.error, 120)}` : '(no words)'}`, extra: r.tools?.length ? r.tools.join(', ') : '' };
+    case 'turn': return { t, cat: 'talk', level: r.error ? 'bad' : r.stopped ? 'warn' : 'info', title: `${r.guest ? `${r.guest} talked to them` : 'You talked to them'} · ${r.where}`, text: `“${clip(r.heard, 120)}” → ${r.text ? clip(r.text, 200) : r.stopped ? '(stopped)' : r.error ? `failed: ${clip(r.error, 120)}` : '(no words)'}`, extra: r.tools?.length ? r.tools.join(', ') : '' };
     case 'claim-check': return { t, cat: 'talk', level: r.contradicted ? 'warn' : 'info', title: 'Claim check', text: r.ok ? (r.total ? `${r.pct}% from context (${r.supported} of ${r.total} backed${r.contradicted ? `, ${r.contradicted} contradicted` : ''})` : 'no factual claims') : 'the check failed', extra: r.checkedBy ?? '' };
     case 'tool': return { t, cat: 'tools', level: /^Error/.test(String(r.text ?? '')) ? 'warn' : 'info', title: r.tool, text: clip(r.args?.purpose ?? r.args?.command ?? r.args?.action ?? JSON.stringify(r.args ?? {}), 160), extra: r.ms != null ? `${(r.ms / 1000).toFixed(1)} s` : '' };
     case 'screen': case 'hybrid': case 'job-started': return { t, cat: 'screen', level: 'info', title: r.type === 'job-started' ? 'Background job started' : 'Screen', text: clip(r.message ?? r.task ?? r.text) };
@@ -65,9 +65,9 @@ export function line(r) {
     case 'moderation': case 'guests': return { t, cat: 'discord', level: 'info', title: r.type === 'guests' ? 'Guests' : 'Moderation', text: clip(r.message ?? r.text ?? r.action) };
     case 'voice-join': return { t, cat: 'discord', level: 'info', title: 'Joined the call', text: r.channel ?? '' };
     case 'voice-leave': return { t, cat: 'discord', level: 'info', title: 'Left the call', text: r.channel ?? r.message ?? '' };
-    case 'voice-cut': return { t, cat: 'discord', level: 'info', title: 'Cut off in the call', text: clip(r.message ?? r.text ?? 'you spoke over him') };
+    case 'voice-cut': return { t, cat: 'discord', level: 'info', title: 'Cut off in the call', text: clip(r.message ?? r.text ?? 'you spoke over them') };
     case 'voice-disconnected': case 'voice-rejoin': case 'voice': case 'voice-set': case 'music': case 'gateway': return { t, cat: 'discord', level: r.type === 'voice-disconnected' ? 'warn' : 'info', title: { 'voice-disconnected': 'Dropped from the call', 'voice-rejoin': 'Back in the call', voice: 'Voice', 'voice-set': 'Voice changed', music: 'Music', gateway: 'Discord connection' }[r.type], text: clip(r.message ?? r.text ?? r.name ?? '') };
-    case 'thought': case 'thinking': case 'nudge': return { t, cat: 'mind', level: 'info', title: r.type === 'nudge' ? 'Spoke up on his own' : 'Thinking', text: clip(r.text ?? r.message) };
+    case 'thought': case 'thinking': case 'nudge': return { t, cat: 'mind', level: 'info', title: r.type === 'nudge' ? 'Spoke up on their own' : 'Thinking', text: clip(r.text ?? r.message) };
     case 'subscription': case 'slot': case 'grounding': return { t, cat: 'models', level: r.message && /couldn't|neither|waiting/i.test(r.message) ? 'warn' : 'info', title: r.type === 'slot' ? `Reply slot: ${r.slot}` : r.type === 'grounding' ? 'Revised reply' : `Subscription · ${r.engine ?? ''}`, text: clip(r.message ?? r.what ?? ''), extra: r.by ? `by ${r.by}` : r.ms != null ? `${(r.ms / 1000).toFixed(1)} s` : '' };
     case 'error': return { t, cat: 'system', level: 'bad', title: `Error · ${r.where ?? 'somewhere'}`, text: clip(r.message, 240) };
     case 'blocked': return { t, cat: 'system', level: 'warn', title: 'Empty answer from the model', text: clip(r.message) };
@@ -76,7 +76,7 @@ export function line(r) {
     case 'exit': return { t, cat: 'system', level: r.code && r.code !== 0 ? 'bad' : 'info', title: 'Stopped', text: clip(r.why) };
     case 'restart': return { t, cat: 'system', level: 'info', title: 'Restarting', text: clip(r.message ?? r.why) };
     default: {
-      const NAMES = { site: 'AI Evolution site', 'gui-link': 'His window', settings: 'Settings changed', rules: 'Your rules', interrupted: 'You cut in', desk: 'Amy\'s training desk', 'coder-note': 'Note', gmail: 'Gmail', research: 'Research', reflex: 'Approval', thinking: 'Thinking' };
+      const NAMES = { site: 'AI Evolution site', 'gui-link': 'Their window', settings: 'Settings changed', rules: 'Your rules', interrupted: 'You cut in', desk: 'Amy\'s training desk', 'coder-note': 'Note', gmail: 'Gmail', research: 'Research', reflex: 'Approval', thinking: 'Thinking' };
       return { t, cat: r.type === 'research' ? 'projects' : r.type === 'reflex' ? 'mind' : 'system', level: 'info', title: NAMES[r.type] ?? r.type, text: clip(r.message ?? r.text ?? '') };
     }
   }
@@ -157,7 +157,7 @@ export function alerts(parts = {}) {
   const out = [];
   const add = (a) => out.push(a);
 
-  for (const q of parts.waiting ?? []) add({ id: `approval:${q.place}:${q.at ?? ''}`, level: 'high', title: 'He\'s waiting for your go-ahead', text: `${clip(q.text ?? 'a change', 200)}${q.placeName ? ` (asked in ${q.placeName})` : ''}${q.timeoutAt ? ` · on its own at ${new Date(q.timeoutAt).toLocaleTimeString('en-US')}: ${q.onTimeout ?? ''}` : ''}`, time: q.at ?? now, go: 'Mind/Approvals', sticky: true });
+  for (const q of parts.waiting ?? []) add({ id: `approval:${q.place}:${q.at ?? ''}`, level: 'high', title: 'Waiting for your go-ahead', text: `${clip(q.text ?? 'a change', 200)}${q.placeName ? ` (asked in ${q.placeName})` : ''}${q.timeoutAt ? ` · on its own at ${new Date(q.timeoutAt).toLocaleTimeString('en-US')}: ${q.onTimeout ?? ''}` : ''}`, time: q.at ?? now, go: 'Mind/Approvals', sticky: true });
 
   for (const part of String(parts.subs ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
     const [name, ...rest] = part.split(':'); const st = rest.join(':').trim();
@@ -180,13 +180,13 @@ export function alerts(parts = {}) {
     if (r.time < since) continue;
     if (r.type === 'error') group(`errors:${r.where ?? '?'}`, { level: 'warn', title: `Errors: ${r.where ?? 'somewhere'}`, text: clip(r.message, 220), go: 'Home/Activity' }, r);
     else if (r.type === 'machine' && (r.level === 'warn' || r.level === 'high')) group(`pcevent:${r.kind}:${r.level}`, { level: r.level === 'high' ? 'high' : 'warn', title: r.kind === 'security' ? 'Security changes on the PC' : 'PC readings', text: clip(r.message, 220), go: r.kind === 'security' ? 'PC/Security' : 'PC/Readings' }, r);
-    else if (r.type === 'claim-check' && r.contradicted) group('claims:contradicted', { level: 'warn', title: 'Replies that went against what he was given', text: `${r.contradicted} contradicted claim${r.contradicted > 1 ? 's' : ''} in a reply (${r.where ?? ''})`, go: 'Talk/Conversations' }, r);
+    else if (r.type === 'claim-check' && r.contradicted) group('claims:contradicted', { level: 'warn', title: 'Replies that went against what they were given', text: `${r.contradicted} contradicted claim${r.contradicted > 1 ? 's' : ''} in a reply (${r.where ?? ''})`, go: 'Talk/Conversations' }, r);
     else if (r.type === 'blocked') group('blocked', { level: 'warn', title: 'Empty answers from the model', text: clip(r.message, 220), go: 'Home/Activity' }, r);
-    else if (r.type === 'loop-cut') group('loop-cut', { level: 'info', title: 'He got stuck in a loop and was stopped', text: clip(r.message, 220), go: 'Home/Activity' }, r);
+    else if (r.type === 'loop-cut') group('loop-cut', { level: 'info', title: 'Got stuck in a loop and was stopped', text: clip(r.message, 220), go: 'Home/Activity' }, r);
     else if (r.type === 'voice-disconnected') group('voice-disconnected', { level: 'info', title: 'Dropped from the voice call', text: clip(r.message ?? r.channel ?? '', 220), go: 'Talk/Voice' }, r);
     else if (r.type === 'exit' && r.code && r.code !== 0) group('crash', { level: 'high', title: NAME + ' crashed', text: clip(r.why ?? r.message, 220), go: 'Home/Activity' }, r);
     else if (r.type === 'turn' && r.error && !r.stopped) group('turn-failed', { level: 'warn', title: 'Replies that failed', text: clip(r.error, 220), go: 'Talk/Conversations' }, r);
-    else if (r.type === 'slot' && /neither/.test(r.message ?? '')) group('slot-fallback', { level: 'info', title: 'A reply slot fell back to his model', text: clip(r.message, 220), go: 'Settings/Models' }, r);
+    else if (r.type === 'slot' && /neither/.test(r.message ?? '')) group('slot-fallback', { level: 'info', title: 'A reply slot fell back to their model', text: clip(r.message, 220), go: 'Settings/Models' }, r);
   }
   for (const g of groups.values()) add({ ...g, text: g.count > 1 ? `${g.count} times in the last day. Last: ${g.last}` : g.last });
 

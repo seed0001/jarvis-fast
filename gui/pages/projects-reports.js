@@ -1,5 +1,5 @@
-// Projects / Reports: every research report Jarvis compiled (scholar.js), the ones you asked for and the ones he did on
-// his own when the room kept circling a subject, newest first; any one read whole, and the final report of every
+// Projects / Reports: every research report the assistant compiled (scholar.js), the ones you asked for and the ones they did on
+// their own when the room kept circling a subject, newest first; any one read whole, and the final report of every
 // finished project.
 (() => {
   const { el, time, md, view } = ui;
@@ -22,7 +22,7 @@
         try {
           const r = await api.get(`/api/reports/one?name=${encodeURIComponent(name)}`);
           const meta = data.reports.find((x) => x.name === name);
-          reader.replaceChildren(el('div.reader-meta', { text: meta ? `${time(Date.parse(meta.at))} · ${meta.by === 'asked' ? 'you asked for it' : 'he compiled it on his own'}${meta.why ? ` · ${meta.why}` : ''}` : '' }), el('div.mdview', { html: md(r.text) }));
+          reader.replaceChildren(el('div.reader-meta', { text: meta ? `${time(Date.parse(meta.at))} · ${meta.by === 'asked' ? 'you asked for it' : 'compiled on their own'}${meta.why ? ` · ${meta.why}` : ''}` : '' }), el('div.mdview', { html: md(r.text) }));
         } catch (err) { reader.replaceChildren(el('p.empty', { text: err.message })); }
       }
       function draw() {
@@ -30,9 +30,9 @@
         const shown = data.reports.filter((r) => words.every((w) => `${r.topic} ${r.short}`.toLowerCase().includes(w)));
         count.textContent = data.reports.length || '';
         listBox.replaceChildren(
-          ...data.working.map((j) => el('div.wf', {}, el('div.wf-name', {}, j.topic, ' ', el('span.tag.window', { text: j.now ? 'Being written' : 'Waiting its turn' })), el('div.wf-meta', { text: j.asked ? 'You asked for it' : 'On his own' }))),
+          ...data.working.map((j) => el('div.wf', {}, el('div.wf-name', {}, j.topic, ' ', el('span.tag.window', { text: j.now ? 'Being written' : 'Waiting its turn' })), el('div.wf-meta', { text: j.asked ? 'You asked for it' : 'On their own' }))),
           ...(shown.length ? shown.map((r) => el(`button.wf.pick-row${r.name === openName ? '.on' : ''}`, { type: 'button', onclick: () => read(r.name) },
-            el('div.wf-name', {}, r.topic, ' ', el(`span.tag${r.by === 'asked' ? '.voice' : '.discord'}`, { text: r.by === 'asked' ? 'Asked' : 'On his own' })),
+            el('div.wf-name', {}, r.topic, ' ', el(`span.tag${r.by === 'asked' ? '.voice' : '.discord'}`, { text: r.by === 'asked' ? 'Asked' : 'On their own' })),
             el('div.wf-meta', { text: `${time(Date.parse(r.at))} · ${r.short.replace(/\*\*|__|`/g, '').slice(0, 180)}${r.short.length > 180 ? '…' : ''}` })))
             : [el('p.empty', { text: data.reports.length ? 'No report matches.' : 'No reports yet.' })]));
         const done = projects.filter((p) => p.status === 'done');

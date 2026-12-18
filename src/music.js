@@ -17,12 +17,12 @@ import { ask as complete } from './subscriptions.js'; // Travis's subscriptions,
 // when a song or the library is wanted and stopped after IDLE_MS with nothing made or played, so the card is free for
 // everything else.
 //
-// What he does with it (the music tool):
-//   make       a song from a description, with lyrics he writes or none (instrumental). In a call it starts playing
+// What the assistant does with it (the music tool):
+//   make       a song from a description, with lyrics they write or none (instrumental). In a call it starts playing
 //              while it is still being written; done, the mp3 is posted in the channel where Travis asked.
 //   play       songs from the library or whole playlists into the voice call, as a queue: skip, stop, pause, resume,
-//              volume (down to a few percent, for music low in the background). The music keeps playing while he
-//              talks: his speech is laid over it (voice/mixer.js). A volume change is heard at once.
+//              volume (down to a few percent, for music low in the background). The music keeps playing while they
+//              talk: the speech is laid over it (voice/mixer.js). A volume change is heard at once.
 //              A finished song is kept as raw audio in data/music (<id>.s16) and played from there, so playing
 //              doesn't need the music model on the card; only a song still being written streams from the service.
 //   radio      the library (or one playlist) played nonstop in the background, shuffled, round and round; songs made
@@ -32,7 +32,7 @@ import { ask as complete } from './subscriptions.js'; // Travis's subscriptions,
 //              title, caption and lyrics written for it, kept in the library, until stopped or a count is reached
 //              ("generating them continuously and saving them ... until we've got a nice fat library that we can
 //              cycle through"). Survives a restart.
-//   playlists  made, filled, renamed, deleted and played; songs he makes can go straight into one.
+//   playlists  made, filled, renamed, deleted and played; songs they make can go straight into one.
 //   library    every song made, searched by words; rated, renamed, posted as a file.
 
 const ACE = path.join(ROOT, 'tools', 'ace-music');
@@ -511,7 +511,7 @@ function generate() {
   return generating;
 }
 
-// ---- For his window (gui-link.js): the library, what's playing in the call, each song's sound ----
+// ---- For the window (gui-link.js): the library, what's playing in the call, each song's sound ----
 // Travis, 2026-12-17: "a nice music library for all the songs we've done, along with a player in there that ... it's
 // animated whenever we're listening to music". The library is the kept songs (their audio is in data/music, so none
 // of this needs the music service on the card); plays are counted from here on, in the call and in the window.
@@ -809,7 +809,7 @@ export const MUSIC_TOOL = {
   function: {
     name: 'music',
     description: 'Your music: songs made on this PC by the music model (ACE Music, whole songs with singing in 30 languages or instrumental, up to 10 minutes), played in the voice call, kept in a library with playlists. Requests come from ' + OWNER + '. '
-      + 'make: a new song (caption: what it sounds like, as a list of genre, mood, instruments, voice, tempo, e.g. "dark synthwave, driving bass, breathy female vocal, 100 BPM"; lyrics: the words, which you write yourself when he wants singing, with section tags [Verse] [Chorus] [Bridge] [Outro] on their own lines; leave lyrics out or instrumental: true for no singing; duration in seconds (leave out to let the model decide); title; playlist: put it in this playlist when done (made if missing); count: up to 4 takes at once; play: false to not play it in the call). It runs in the background: in a call it starts playing while still being written; when done it is posted in the channel as an mp3. '
+      + 'make: a new song (caption: what it sounds like, as a list of genre, mood, instruments, voice, tempo, e.g. "dark synthwave, driving bass, breathy female vocal, 100 BPM"; lyrics: the words, which you write yourself when they want singing, with section tags [Verse] [Chorus] [Bridge] [Outro] on their own lines; leave lyrics out or instrumental: true for no singing; duration in seconds (leave out to let the model decide); title; playlist: put it in this playlist when done (made if missing); count: up to 4 takes at once; play: false to not play it in the call). It runs in the background: in a call it starts playing while still being written; when done it is posted in the channel as an mp3. '
       + 'making: songs being made now. songs: the library (find: words; sort newest, oldest or liked). '
       + 'play: into the voice call (song: words of its title or its id; or playlist; or liked: true; shuffle; next: true to put it next; now: true to play it right away). The music keeps playing while you talk: your voice goes over it. queue, skip, stop (stop the music, the radio and the queue), pause, resume, shuffle (the queue), clear_queue, volume (0 to 150, percent; heard at once; 5 to 10 is quiet background music under the talk). '
       + 'radio: the library played nonstop in the background, shuffled, round and round, until stop (playlist: just that playlist; volume: set it at the same time, e.g. 8; now: true to start right away instead of after the song playing). Songs made while it\'s on join it as they finish. '

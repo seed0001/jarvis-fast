@@ -1,4 +1,4 @@
-// Check that Jarvis can't get stuck on one failing tool call (2026-12-09), with the real model, on a copy of his
+// Check that Jarvis can't get stuck on one failing tool call (2026-12-09), with the real model, on a copy of the
 // memory. Nothing is changed on the site: every write to it is caught here and answered with a made-up page.
 //   node scripts/check-stuck.mjs
 import { mkdtempSync, copyFileSync, existsSync, rmSync } from 'node:fs';
@@ -47,7 +47,7 @@ must(!w.blocked('site', { action: 'x' }), 'a success clears it');
 const w2 = stuckWatch();
 must(![1, 2, 3, 4, 5].some((i) => w2.saw('read_page', { url: `u${i}` }, 'Error: 403', 0)), 'five parallel failures in one step are not a loop');
 
-// What Travis says over him.
+// What Travis says over them.
 for (const t of ["What the fuck is the problem, dude? What's going on here? You've been circling now.", 'Dude, stop.', 'You’re stuck in a loop', 'What are you doing?', "You're going in circles."]) must(isProtest(t), `interrupts: ${t}`);
 for (const t of ['Thanks.', 'So please meet.', 'Like, what are these guys doing?', 'How big is it?', 'We should stop by the store.', 'I am so far ahead of the curve.', 'That bus stop is broken.']) must(!isProtest(t), `does not interrupt: ${t}`);
 
@@ -57,27 +57,27 @@ must(draftPage({ body: 'text' }).fields.title === 'Page A', 'a body with no titl
 draftPage({ title: 'Page B' });
 must(draftPage({ body: 'text' }).key === '', 'with two being started it is not guessed');
 
-// His memory of the stuck turn.
+// The memory of the stuck turn.
 const past = memory.conversation().messages;
 const same = past.flatMap((m) => m.tool_calls ?? []).filter((c) => c.function.arguments.includes('"title":"Making a Movie with AI"') && !c.function.arguments.includes('"body"')).length;
-must(same <= 1, `the stuck turn is shown back to him with that failing call ${same} time(s)`);
+must(same <= 1, `the stuck turn is shown back to them with that failing call ${same} time(s)`);
 
-// The real model, his real conversation, Travis asking again. Then a tool that can only fail.
-const ask = (line) => [{ role: 'system', content: `${persona()}\nYou answer Travis and work through your tools. Do what he says at once, with the tools.` }, ...past, { role: 'user', content: `Travis: ${line}` }];
+// The real model, the real conversation, Travis asking again. Then a tool that can only fail.
+const ask = (line) => [{ role: 'system', content: `${persona()}\nYou answer Travis and work through your tools. Do what they say at once, with the tools.` }, ...past, { role: 'user', content: `Travis: ${line}` }];
 let calls = 0;
 const real = await reply(ask('Jarvis, make that movie wiki page, how to make a movie with AI. Just that one page.'), {
   tools: TOOLS, runTool: async (name, args) => { calls++; return name === 'site' ? siteTool(args) : 'Error: not in this check.'; },
 });
 console.log(`     real request: ${calls} calls (${real.actions.map((a) => `${a.tool} ${a.args.action ?? ''}: ${Object.keys(a.args).join('+')}`).join('; ')})`);
 must(written.length >= 1 && written.every((p) => p.title && p.body && p.category && p.summary), `the page goes through whole (${written.map((p) => `${p.title}, ${p.body?.length} characters, ${p.category}`).join('; ') || 'never sent'})`);
-console.log(`     he said: ${real.text.slice(0, 400)}`);
+console.log(`     they said: ${real.text.slice(0, 400)}`);
 
 calls = 0;
 const fail = await reply(ask('Jarvis, make that movie wiki page, how to make a movie with AI. Just that one page.'), {
   tools: TOOLS, runTool: async () => { calls++; return 'Error: the site refused it (500).'; },
 });
 must(calls <= 12, `a tool that always fails is given up on after ${calls} calls`);
-console.log(`     he said: ${fail.text.slice(-400)}`);
+console.log(`     they said: ${fail.text.slice(-400)}`);
 
 (await import('../src/memory-db.js')).close();
 try { rmSync(tmp, { recursive: true, force: true }); } catch (err) { console.log(`(left ${tmp}: ${err.message})`); }

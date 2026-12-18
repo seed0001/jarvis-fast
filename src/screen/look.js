@@ -1,5 +1,5 @@
-// Looking at the screen, and nothing else (Travis, 2026-12-17: "he's just been clicking around when I ask him to read
-// the screen or to look at something ... He's click happy. That's got to stop.").
+// Looking at the screen, and nothing else (Travis, 2026-12-17: "[they've] just been clicking around when I ask [them] to read
+// the screen or to look at something ... [They're] click happy. That's got to stop.").
 //
 // Found 2026-12-17: since the screen model became Mage (2026-12-16), every "look", "read" or "what's on the screen"
 // went to a model made only to work the screen, and it clicked, pressed keys and scrolled to "look": 6 of 14 such
@@ -10,7 +10,7 @@
 // this file can change the screen.
 //
 // Who reads the pictures: Travis's subscriptions (subscriptions.js: ChatGPT through Codex, Claude through Claude
-// Code), at his word the same day ("let's wire it into the subscription service to process the screenshots").
+// Code), at their word the same day ("let's wire it into the subscription service to process the screenshots").
 //
 // What is read: the whole screen at full size, in pieces no wider than 1920 px (the 5120-wide screen squeezed into one
 // picture is too small to read), plus the open windows' titles and the exact text Windows reports for the window in
@@ -28,7 +28,7 @@ const FRONT_TEXT_MAX = 8000;   // the front window's text, for the reader
 const FRONT_TEXT_BACK = 3000;  // the same, word for word in the answer to Jarvis
 const TIMEOUT_MS = 4 * 60_000;
 
-const SYSTEM = 'You are ' + NAME + '\'s eyes on ' + OWNER + '\'s Windows PC. You are given pictures of his whole screen, the list of open windows, and the text Windows reports for the window in front. Answer his question only from what is actually visible. When he asks you to read something, give the words as written. A window can show another computer\'s screen (a Discord stream or screen share, a video call, a remote desktop, a video): say so and whose it is when that shows, and describe what that other screen shows; it is only a picture of that computer. If something is too small or hidden to read, say so; never guess. Plain sentences, no markdown, no lists of headings.';
+const SYSTEM = 'You are ' + NAME + '\'s eyes on ' + OWNER + '\'s Windows PC. You are given pictures of their whole screen, the list of open windows, and the text Windows reports for the window in front. Answer their question only from what is actually visible. When they ask you to read something, give the words as written. A window can show another computer\'s screen (a Discord stream or screen share, a video call, a remote desktop, a video): say so and whose it is when that shows, and describe what that other screen shows; it is only a picture of that computer. If something is too small or hidden to read, say so; never guess. Plain sentences, no markdown, no lists of headings.';
 
 /** Reads the screen for a question. eh: eyes-hands (screen/eyes-hands.js). Returns the answer for Jarvis's brain. */
 export async function look(eh, question, { signal } = {}) {

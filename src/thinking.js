@@ -11,16 +11,16 @@ import { settledNote, touchesRefusal } from './reflex.js';
 // but seeing how you can assist, be it building, finding gaps that we're not seeing, stuff like that, really chasing
 // down some rabbit holes for when there's these long periods of silence when nobody's talking").
 //
-// Added on top of what he already does between turns (his journal, mind.js; research on a subject the room circles,
+// Added on top of what the assistant already does between turns (the journal, mind.js; research on a subject the room circles,
 // scholar.js). When the call and the chat have gone quiet (QUIET_MS since the last line) and enough new has been said
-// since he last thought (NEW_LINES), he takes the recent conversation, the topics he's tracking and his earlier
+// since the last thought (NEW_LINES), the assistant takes the recent conversation, the topics they're tracking and their earlier
 // thoughts, and works out:
 //   topics   what the room keeps coming back to, each with where it stands (kept in data/thinking/topics.json)
-//   thoughts ways he can help: something to build, a gap nobody's seeing, a loose end, a follow-up, a risk
+//   thoughts ways they can help: something to build, a gap nobody's seeing, a loose end, a follow-up, a risk
 //   bring_up the one thought worth telling Travis, if any
-// Thoughts go in data/thinking/thoughts.jsonl. bring_up goes on his mind: it rides into his next reply to Travis
-// (head(), read by brain.js), where he brings it up only if it fits, and once he's replied it's spent. He never speaks
-// up on his own with it. Runs on Travis's subscriptions (subscriptions.js), never OpenRouter. His `thinking` tool:
+// Thoughts go in data/thinking/thoughts.jsonl. bring_up goes on their mind: it rides into their next reply to Travis
+// (head(), read by brain.js), where they bring it up only if it fits, and once they've replied it's spent. They never speak
+// up on their own with it. Runs on Travis's subscriptions (subscriptions.js), never OpenRouter. The `thinking` tool:
 // show, now, off, on.
 
 const DIR = path.join(DATA_DIR, 'thinking');
@@ -30,12 +30,12 @@ const THOUGHTS = path.join(DIR, 'thoughts.jsonl');
 const STATE = path.join(DIR, 'state.json');
 
 const num = (v, d) => (Number.isFinite(Number(v)) && String(v ?? '').trim() !== '' ? Number(v) : d);
-const QUIET_MS = num(process.env.THINK_QUIET_MIN, 3) * 60_000;      // quiet this long before he thinks
+const QUIET_MS = num(process.env.THINK_QUIET_MIN, 3) * 60_000;      // quiet this long before thinking
 const NEW_LINES = num(process.env.THINK_NEW_LINES, 6);               // and at least this many new lines since last time
 const MIN_GAP_MS = num(process.env.THINK_GAP_MIN, 10) * 60_000;      // between two passes
-const WINDOW = 120;                                                  // lines of conversation he reads
+const WINDOW = 120;                                                  // lines of conversation read
 const CHECK_MS = 30_000;
-const BRING_UP_FOR_MS = 3 * 3600_000;                                // an unspent thought stays on his mind this long
+const BRING_UP_FOR_MS = 3 * 3600_000;                                // an unspent thought stays in mind this long
 
 const read = (f, d) => { try { return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : d; } catch { return d; } };
 let state = read(STATE, { off: false, lastAt: 0, lastLine: '', pending: null });
@@ -91,7 +91,7 @@ async function think({ forced = false } = {}) {
       name: String(t.name).trim().slice(0, 80), status: String(t.status ?? 'open').trim(), where: String(t.where ?? '').trim().slice(0, 600),
       since: firstSeen.get(String(t.name).trim().toLowerCase()) ?? now, updated: now,
     }));
-    // Topics he was tracking that this pass left out are kept (the window moved past them), marked as not seen lately.
+    // Topics the assistant was tracking that this pass left out are kept (the window moved past them), marked as not seen lately.
     for (const t of known) if (!merged.some((m) => m.name.toLowerCase() === t.name.toLowerCase())) merged.push({ ...t, status: t.status === 'open' || t.status === 'in progress' ? `${t.status} (not mentioned lately)` : t.status });
     writeFileSync(TOPICS, JSON.stringify(merged.slice(0, 60), null, 1));
     const thoughts = (Array.isArray(j.thoughts) ? j.thoughts : []).filter((t) => t?.text).slice(0, 4);
@@ -119,22 +119,22 @@ function parse(text) {
   return JSON.parse(t.slice(a, b + 1));
 }
 
-// ---- Into his reply ----
-// What he's been chewing over, for his next reply to Travis (brain.js adds it to how he is inside). Empty when nothing.
+// ---- Into the reply ----
+// What the assistant has been chewing over, for their next reply to Travis (brain.js adds it to how they are inside). Empty when nothing.
 export function head() {
   const p = state.pending;
   if (!p || Date.now() - Date.parse(p.at) > BRING_UP_FOR_MS) return '';
   if (touchesRefusal(p.text)) { state.pending = null; saveState(); return ''; } // turned down since it was thought
   return `Something you worked out while it was quiet (${Math.round((Date.now() - Date.parse(p.at)) / 60_000)} min ago), thinking over the conversation: "${p.text}"\nBring it up only if it fits what ${OWNER} just said or there's a natural moment, briefly and in your own words; never force it. If it doesn't fit now, leave it.`;
 }
-// He replied to Travis with it on his mind: it's spent either way (brought up or judged not to fit).
+// The assistant replied to Travis with it on their mind: it's spent either way (brought up or judged not to fit).
 export function delivered() {
   if (!state.pending) return;
   state.pending = null;
   saveState();
 }
 
-// ---- His tool ----
+// ---- The tool ----
 export async function thinkingTool(a = {}) {
   const action = a.action ?? 'show';
   if (action === 'off') { state.off = true; state.pending = null; saveState(); return 'Background thinking is off. Nothing more is thought over or brought up until it is turned back on.'; }
@@ -149,7 +149,7 @@ export async function thinkingTool(a = {}) {
   return `Background thinking is ${state.off ? 'OFF' : 'on'}${state.lastAt ? `; last pass ${Math.round((Date.now() - state.lastAt) / 60_000)} min ago` : ''}. Engines: ${subscriptions.status()}.\nTopics tracked (${t.length}):\n${t.slice(0, 20).map((x) => `- ${x.name} [${x.status}]: ${x.where}`).join('\n') || '(none yet)'}\nRecent thoughts:\n${th.map((x) => `- ${clock(x.at)} (${x.kind}${x.topic ? `, ${x.topic}` : ''}) ${x.text}`).join('\n') || '(none yet)'}${state.pending ? `\nOn my mind to bring up: ${state.pending.text}` : ''}`;
 }
 
-// ---- As data, for his window (Mind / Thinking) ----
+// ---- As data, for the window (Mind / Thinking) ----
 export function thinkingData() {
   return {
     off: Boolean(state.off), busy, lastAt: state.lastAt || null, pending: state.pending && Date.now() - Date.parse(state.pending.at) <= BRING_UP_FOR_MS ? state.pending : null,

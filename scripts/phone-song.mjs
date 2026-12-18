@@ -1,17 +1,17 @@
-// A song made for the phone (Travis, 2026-12-15: the assistant on his phone "is pretty much going to call this
+// A song made for the phone (Travis, 2026-12-15: the assistant on their phone "is pretty much going to call this
 // computer, make my song, and then stream it back over my phone"). The phone's assistant writes the request (caption,
 // lyrics, title, duration) into data/phone-songs/<id>.json through Bridge Node and starts this as a Bridge Node job:
 //
 //   node scripts\phone-song.mjs data\phone-songs\<id>.json
 //
 // It makes the song on the same ACE music service Jarvis uses (tools/ace-music, port 23771, the 9070 XT), so it lands in
-// his library too and he can play it in the call. The mp3 is saved in data/music beside his, named the way he names
+// the assistant's library too and they can play it in the call. The mp3 is saved in data/music beside theirs, named the way they name
 // them (<Title>-<first 8 of the id>.mp3), and the phone streams it from there. Progress goes to stdout (the job's log);
 // the last line is the result as JSON: {"song":{...}} or {"error":"..."}. The request file gets the result written
 // into it too ({..., "result": {...}}), so the phone can read it after a restart.
 //
 // If this started the music service and nothing else is using it when the song is done, it is stopped again, so it
-// doesn't hold the card's memory with nobody around (Jarvis starts it again himself when he needs it).
+// doesn't hold the card's memory with nobody around (the assistant starts it again when they need it).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import path from 'node:path';

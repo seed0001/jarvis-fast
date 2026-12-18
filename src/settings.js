@@ -3,11 +3,11 @@ import path from 'node:path';
 import { NAME, ROOT } from './config.js';
 import { log } from './log.js';
 
-// His settings as the window shows and changes them (Settings / General, Models, Voice): the lines of his .env.
-// Every setting here is one he reads once, at start (config.js and the modules' own constants), so a change is written
-// to .env at once and is in effect from his next start; the window offers the restart. Keys and tokens are never sent
+// The settings as the window shows and changes them (Settings / General, Models, Voice): the lines of the .env.
+// Every setting here is one read once, at start (config.js and the modules' own constants), so a change is written
+// to .env at once and is in effect from the next start; the window offers the restart. Keys and tokens are never sent
 // out: the window only learns whether each one is set, and can put a new one in.
-// His persona, his rules and the voice he speaks in are not here: those change live (self.js).
+// The persona, the rules and the voice are not here: those change live (self.js).
 
 const FILE = path.join(ROOT, '.env');
 const BACKUP = path.join(ROOT, '.env.before-window');
@@ -15,31 +15,31 @@ const BACKUP = path.join(ROOT, '.env.before-window');
 const REASONING = ['none', 'minimal', 'low', 'medium', 'high'];
 const EFFORT = ['low', 'medium', 'high'];
 // area, key, label, kind (text, number, list, choice, switch, secret, model), the value used when it's blank, a hint.
-// also: older names he still reads in its place (config.js falls back to them), so what's in effect is shown right.
+// also: older names still read in its place (config.js falls back to them), so what's in effect is shown right.
 const DEFS = [
   // ---- General ----
-  { area: 'general', group: 'Who and where', key: 'OWNER_IDS', label: 'Who he listens to', kind: 'list', hint: 'Discord user ids, comma separated. Only these people can talk to him.' },
-  { area: 'general', group: 'Who and where', key: 'WORKSHOP_WAKE_WORD', label: 'Wake word', kind: 'list', fallback: NAME.toLowerCase(), hint: 'The words that wake him, comma separated for more than one. Blank: his name.' },
-  { area: 'general', group: 'Who and where', key: 'GUILD_ID', label: 'Home server id', kind: 'text', hint: 'The Discord server his slash commands are registered on.' },
-  { area: 'general', group: 'Conversation', key: 'JARVIS_HISTORY', label: 'Messages carried into each turn', kind: 'number', fallback: '30', hint: 'Older ones fold into his memory.' },
-  { area: 'general', group: 'Conversation', key: 'JARVIS_REVISED_REPLY', label: 'Revised reply', kind: 'switch', fallback: 'false', hint: 'On: his first answer is held back, fact-checked against what he was given, and he writes one combined answer from both. Only that one is shown and said. Slower.' },
+  { area: 'general', group: 'Who and where', key: 'OWNER_IDS', label: 'Who they listen to', kind: 'list', hint: 'Discord user ids, comma separated. Only these people can talk to them.' },
+  { area: 'general', group: 'Who and where', key: 'WORKSHOP_WAKE_WORD', label: 'Wake word', kind: 'list', fallback: NAME.toLowerCase(), hint: 'The words that wake them, comma separated for more than one. Blank: their name.' },
+  { area: 'general', group: 'Who and where', key: 'GUILD_ID', label: 'Home server id', kind: 'text', hint: 'The Discord server their slash commands are registered on.' },
+  { area: 'general', group: 'Conversation', key: 'JARVIS_HISTORY', label: 'Messages carried into each turn', kind: 'number', fallback: '30', hint: 'Older ones fold into their memory.' },
+  { area: 'general', group: 'Conversation', key: 'JARVIS_REVISED_REPLY', label: 'Revised reply', kind: 'switch', fallback: 'false', hint: 'On: their first answer is held back, fact-checked against what they were given, and they write one combined answer from both. Only that one is shown and said. Slower.' },
   { area: 'general', group: 'Conversation', key: 'JARVIS_TOOL_ROUNDS', label: 'Tool rounds in one reply', kind: 'number', fallback: '40', hint: 'How many rounds of tool calls one answer may take.' },
-  { area: 'general', group: 'Background thinking', key: 'THINK_QUIET_MIN', label: 'Quiet before he thinks (minutes)', kind: 'number', fallback: '3' },
+  { area: 'general', group: 'Background thinking', key: 'THINK_QUIET_MIN', label: 'Quiet before they think (minutes)', kind: 'number', fallback: '3' },
   { area: 'general', group: 'Background thinking', key: 'THINK_NEW_LINES', label: 'New lines needed first', kind: 'number', fallback: '6' },
   { area: 'general', group: 'Background thinking', key: 'THINK_GAP_MIN', label: 'At most every (minutes)', kind: 'number', fallback: '10' },
   { area: 'general', group: 'Projects', key: 'JARVIS_PROJECT_WORKERS', label: 'Workers at once, all projects', kind: 'number', fallback: '4' },
   { area: 'general', group: 'Projects', key: 'JARVIS_PROJECT_ATTEMPTS', label: 'Tries of a step before it is replanned', kind: 'number', fallback: '3' },
   { area: 'general', group: 'Projects', key: 'JARVIS_PROJECT_DIGEST_MIN', label: 'Progress updates every (minutes)', kind: 'number', fallback: '15' },
-  { area: 'general', group: 'Links', key: 'SITE_URL', label: 'AI Evolution site', kind: 'text', hint: 'Blank: he isn\'t on the site.' },
+  { area: 'general', group: 'Links', key: 'SITE_URL', label: 'AI Evolution site', kind: 'text', hint: 'Blank: they aren\'t on the site.' },
   { area: 'general', group: 'Links', key: 'FACE_URL', label: 'Face server', kind: 'text', hint: 'The avatar project\'s face server. Blank: no face.' },
   // ---- Models ----
-  { area: 'models', group: 'His conversation (OpenRouter)', key: 'JARVIS_MODEL', also: ['WORKSHOP_MODEL', 'OPENROUTER_MODEL'], label: 'Model', kind: 'model', fallback: '~deepseek/deepseek-v4-flash-latest', hint: 'Every reply, his talk on the site and his journal.' },
-  { area: 'models', group: 'His conversation (OpenRouter)', key: 'JARVIS_REASONING', also: ['WORKSHOP_REASONING'], label: 'Thinking before his first words', kind: 'choice', choices: REASONING, fallback: 'none' },
-  { area: 'models', group: 'His conversation (OpenRouter)', key: 'JARVIS_TASK_REASONING', label: 'Thinking between tool steps', kind: 'choice', choices: REASONING, fallback: 'low' },
-  { area: 'models', group: 'His conversation (OpenRouter)', key: 'JARVIS_AVOID_PROVIDERS', label: 'Providers never used', kind: 'list', fallback: 'Relace', hint: 'Comma separated. OpenRouter never sends his tool-using replies to these.' },
-  { area: 'models', group: 'Each reply: first reply, fact check, combined reply', key: 'JARVIS_DRAFT_MODEL', label: 'First reply', kind: 'engine', fallback: '', hint: 'Blank: his conversation model above. An OpenRouter model, or codex / claude for your ChatGPT or Claude plan. On a plan he answers in words only: no tools (the plans\' command-line tools give back text, not tool calls), and nothing is said until the answer is whole.' },
-  { area: 'models', group: 'Each reply: first reply, fact check, combined reply', key: 'JARVIS_CHECK_MODEL', label: 'Fact check', kind: 'engine', fallback: '', hint: 'Checks every reply\'s claims against what he was given (the % under each reply). Blank: his conversation model.' },
-  { area: 'models', group: 'Each reply: first reply, fact check, combined reply', key: 'JARVIS_REVISE_MODEL', label: 'Combined reply', kind: 'engine', fallback: '', hint: 'Writes the one answer from his first reply and its check, when Revised reply is on (Settings / General). Blank: his conversation model.' },
+  { area: 'models', group: 'Their conversation (OpenRouter)', key: 'JARVIS_MODEL', also: ['WORKSHOP_MODEL', 'OPENROUTER_MODEL'], label: 'Model', kind: 'model', fallback: '~deepseek/deepseek-v4-flash-latest', hint: 'Every reply, their talk on the site and their journal.' },
+  { area: 'models', group: 'Their conversation (OpenRouter)', key: 'JARVIS_REASONING', also: ['WORKSHOP_REASONING'], label: 'Thinking before their first words', kind: 'choice', choices: REASONING, fallback: 'none' },
+  { area: 'models', group: 'Their conversation (OpenRouter)', key: 'JARVIS_TASK_REASONING', label: 'Thinking between tool steps', kind: 'choice', choices: REASONING, fallback: 'low' },
+  { area: 'models', group: 'Their conversation (OpenRouter)', key: 'JARVIS_AVOID_PROVIDERS', label: 'Providers never used', kind: 'list', fallback: 'Relace', hint: 'Comma separated. OpenRouter never sends their tool-using replies to these.' },
+  { area: 'models', group: 'Each reply: first reply, fact check, combined reply', key: 'JARVIS_DRAFT_MODEL', label: 'First reply', kind: 'engine', fallback: '', hint: 'Blank: their conversation model above. An OpenRouter model, or codex / claude for your ChatGPT or Claude plan. On a plan they answer in words only: no tools (the plans\' command-line tools give back text, not tool calls), and nothing is said until the answer is whole.' },
+  { area: 'models', group: 'Each reply: first reply, fact check, combined reply', key: 'JARVIS_CHECK_MODEL', label: 'Fact check', kind: 'engine', fallback: '', hint: 'Checks every reply\'s claims against what they were given (the % under each reply). Blank: their conversation model.' },
+  { area: 'models', group: 'Each reply: first reply, fact check, combined reply', key: 'JARVIS_REVISE_MODEL', label: 'Combined reply', kind: 'engine', fallback: '', hint: 'Writes the one answer from their first reply and its check, when Revised reply is on (Settings / General). Blank: their conversation model.' },
   { area: 'models', group: 'Subscriptions (Codex and Claude)', key: 'SUB_ORDER', label: 'Order tried', kind: 'choice', choices: ['codex,claude', 'claude,codex', 'codex', 'claude'], fallback: 'codex,claude', hint: 'Project steps, planning, research write-ups, memory filing and background thinking run on these.' },
   { area: 'models', group: 'Subscriptions (Codex and Claude)', key: 'SUB_QUICK_EFFORT', label: 'Effort for written answers', kind: 'choice', choices: EFFORT, fallback: 'low' },
   { area: 'models', group: 'Subscriptions (Codex and Claude)', key: 'SUB_WORK_EFFORT', label: 'Effort for project steps', kind: 'choice', choices: EFFORT, fallback: 'medium' },
@@ -65,7 +65,7 @@ const DEFS = [
   { area: 'voice', group: 'Speaking', key: 'FISH_LANGUAGE', label: 'Language', kind: 'text', fallback: 'en' },
   { area: 'voice', group: 'Listening in the call', key: 'VOICE_SILENCE_MS', label: 'A line is over after this much silence (ms)', kind: 'number', fallback: '900' },
   { area: 'voice', group: 'Listening in the call', key: 'VOICE_MIN_UTTERANCE_MS', label: 'Shorter than this is noise (ms)', kind: 'number', fallback: '700' },
-  { area: 'voice', group: 'Listening in the call', key: 'INTERRUPT_MIN_MS', label: 'Talking over him this long cuts him off (ms)', kind: 'number', fallback: '1500' },
+  { area: 'voice', group: 'Listening in the call', key: 'INTERRUPT_MIN_MS', label: 'Talking over them this long cuts them off (ms)', kind: 'number', fallback: '1500' },
   { area: 'voice', group: 'Listening in the call', key: 'VOICE_POST_TRANSCRIPTS', label: 'Post the call\'s transcript in its text channel', kind: 'switch', fallback: 'true' },
 ];
 const BY_KEY = new Map(DEFS.map((d) => [d.key, d]));
@@ -84,7 +84,7 @@ function values() {
   return out;
 }
 const startedWith = { ...process.env };
-// Keys changed since he started, so the window can say a restart is needed.
+// Keys changed since the last start, so the window can say a restart is needed.
 const changed = new Set();
 
 function effective(d, env) {
@@ -141,7 +141,7 @@ export function set(key, raw) {
   writeFileSync(FILE, `${all.join('\n').replace(/\n+$/, '')}\n`);
   changed.add(d.key);
   log('settings', { message: `${d.key} changed from the window`, ...(d.kind !== 'secret' && { value: v }) });
-  return d.kind === 'secret' ? `${d.label} key saved. It is used from his next start.` : `${d.label} is now ${v === '' ? `back to the default (${d.fallback || 'blank'})` : v}. In effect from his next start.`;
+  return d.kind === 'secret' ? `${d.label} key saved. It is used from the next start.` : `${d.label} is now ${v === '' ? `back to the default (${d.fallback || 'blank'})` : v}. In effect from the next start.`;
 }
 
 export const pending = () => [...changed];

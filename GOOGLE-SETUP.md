@@ -7,10 +7,10 @@ project and Desktop client, takes the client file, and runs the sign-in. One con
   Google still shows its "hasn't verified this app" warning at sign-in: it is your own app.
 
 How it works:
-- One sign-in token (`data/gmail/token.json`, client file `data/gmail/client.json`) covers every service. Your password never touches him.
+- One sign-in token (`data/gmail/token.json`, client file `data/gmail/client.json`) covers every service. Your password never touches your assistant.
 - `src/gmail.js` holds the sign-in and the `email` tool. `src/google.js` is the `google` tool, for everything else.
 
-## What he can do
+## What they can do
 - **Gmail** (email tool):
   - read your inbox, search, read threads, labels, drafts, save attachments;
   - label, archive, mark read or unread, star, trash;
@@ -40,13 +40,13 @@ How it works:
   - make playlists, add to and remove from them;
   - like, subscribe, comment.
 - **Forms:** read, see responses, make, add questions.
-- **Photos:** you pick photos in Google's picker, and he saves them to `Downloads\google\photos`.
+- **Photos:** you pick photos in Google's picker, and they are saved to `Downloads\google\photos`.
 - **Blogger:** your blogs, posts, publish or keep drafts.
 - **Google Cloud:** your projects.
 - **Any other Google API** (`request`): any call with your sign-in, such as Meet, Search Console, Analytics or Cloud services.
 
 **Google's own limits:**
-- Since 2025-03-31 no outside app can read your whole Photos library, so he can only get the photos you pick.
+- Since 2025-03-31 no outside app can read your whole Photos library, so your assistant can only get the photos you pick.
 - Keep has no API for personal accounts.
 
 ## The gate

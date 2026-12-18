@@ -5,7 +5,7 @@ import { DATA_DIR, OWNER, NAME } from './config.js';
 import { log } from './log.js';
 import * as audit from './audit.js';
 
-// Amy's training desk (Travis, 2026-12-02: "He needs to orchestrate the whole training process... coming up with new
+// Amy's training desk (Travis, 2026-12-02: "[They need] to orchestrate the whole training process... coming up with new
 // training data sets... downloading some... compile it all, feed it into her training, start the training, let me know
 // when it's done, check on all the progress, all of it"). The desk itself is AI Evolution's brain/amy_desk.py, which
 // does the work and keeps the state (her sets, the runs, a live status file per run); this is Jarvis's hands on it:
@@ -28,7 +28,7 @@ const readJson = (f, d = null) => { try { return JSON.parse(readFileSync(f, 'utf
 // The desk is waited on until it EXITS, never until its output pipe closes. Found 2026-12-03: use, wipe and restart
 // start Amy's windows (start-amy.bat), which inherit that pipe and hold it open for as long as she runs, so the call
 // never came back: put on the base model at 07:25, Amy switched and restarted, and Jarvis never heard, never logged it,
-// and told Travis two minutes later he hadn't touched her. AMY_DESK_BY: the desk's own audit log says Jarvis did it.
+// and told Travis two minutes later they hadn't touched her. AMY_DESK_BY: the desk's own audit log says Jarvis did it.
 const BY = { AMY_DESK_BY: NAME };
 function desk(args, timeoutS = 600) {
   return new Promise((resolve) => {
@@ -72,7 +72,7 @@ export async function statusTool({ action = 'status', set, run, n }) {
   }
 }
 
-// startJob comes from tools.js (his background jobs: they outlive his restarts).
+// startJob comes from tools.js (the background jobs: they outlive restarts).
 export async function trainingTool(a, startJob) {
   const job = async (name, args) => {
     const started = await startJob({ name, cwd: AIEVO, command: `$env:AMY_DESK_BY = ${q(NAME)}; &${q(PY)} ${q(DESK)} ${args.map((x) => q(x)).join(' ')}` });
@@ -199,7 +199,7 @@ function tick(silent = false) {
 }
 
 export function watch() {
-  // First time, or the list is unreadable (a power cut blanked it on 2026-12-04 and he read out every old run and
+  // First time, or the list is unreadable (a power cut blanked it on 2026-12-04 and the assistant read out every old run and
   // set as new): what's already there is old news.
   if (readJson(SEEN) == null) tick(true);
   tick();

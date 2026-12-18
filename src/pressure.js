@@ -4,7 +4,7 @@ import { ROOT } from './config.js';
 
 // Jarvis's pressure: the scaled-down pressure system Amy v3 has (C:\Bots\ai-evolution\brain\amy_pressure.py, itself
 // new-champ Amy's src/pressure.js), ported line for line into this project, plus what Travis asked for on 2026-12-01:
-// the pressure drives his sampling temperature, live.
+// the pressure drives the sampling temperature, live.
 //
 //   needs     boredom, curiosity, irritation, restlessness, usefulness, unease, loneliness, left_out, attentive,
 //             silence, nudge
@@ -12,7 +12,7 @@ import { ROOT } from './config.js';
 //   outcomes  self_ponder, realization; the feelings joy, thrill, growth, reflection, expression, charm, social_hunger,
 //             inhibition, energy (tau fading, never fire)
 //   room      left_hanging, tension, settled, occupied, purpose: readings of the room, not energy
-//   reactions laughter, tears, sympathy, exasperation, shock, confusion: how a line struck him
+//   reactions laughter, tears, sympathy, exasperation, shock, confusion: how a line struck them
 //
 // How it runs, as Amy's:
 //   * Talk is the only source of energy. Each line is read by meaning (intake.js); its effort on four axes times its
@@ -23,7 +23,7 @@ import { ROOT } from './config.js';
 //     idle.
 //   * A want over its line (armed by hysteresis) fires; the one furthest over wins; firing drains it, most of it work.
 //   * Reading the quiet: push = 0.15 + left_hanging + tension x 0.8 + purpose x 0.7, hold = settled + occupied.
-//   * Cognitive load sets how often he thinks in his journal: quiet / low / active / high bands.
+//   * Cognitive load sets how often they think in the journal: quiet / low / active / high bands.
 //   * Temperature (Jarvis's own): pressure = tension, unease and cognitive load, weighted (config temperature.weights);
 //     temperature = floor + (ceiling - floor) x pressure ^ curve. High pressure: warmer, freer, more creative. Calm:
 //     cool, reserved. Worked out every heartbeat and every line, and read fresh for every reply (mind.js).
@@ -62,7 +62,7 @@ export const SIGNALS = ['addressed', 'acknowledges', 'request', 'question_for_he
   'repetition', 'humor', 'yelling', 'depth', 'substance', 'resonance', 'flirt', 'affection', 'opening_up', 'apology', 'rebuff',
   'betrayal', 'left_open', 'winding_down', 'busy_elsewhere', 'funny', 'moving', 'shocking', 'lost', 'frustrating', 'sad'];
 
-// What he tells himself when a want fires, in his own voice.
+// What the assistant tells themselves when a want fires, in their own voice.
 export const WANT_WORDS = {
   boredom: "I'm bored; I feel like saying something to get things going.",
   restlessness: "I'm restless and want to talk.",
@@ -185,8 +185,8 @@ export class Pressure {
     this._out(amount * DISSIPATION, 'heat');
   }
 
-  // A push on a channel is a move: drawn from his reserve first, then from the channels that hold energy (never from
-  // his energy feeling, which is the budget, not a store); a push down gives it back to them.
+  // A push on a channel is a move: drawn from the reserve first, then from the channels that hold energy (never from
+  // the energy feeling, which is the budget, not a store); a push down gives it back to them.
   bump(ch, amount) {
     const b = this.s.buckets;
     if (!(ch in b) || amount === 0) return;
@@ -268,7 +268,7 @@ export class Pressure {
     return Object.values(tone).some((v) => v > 0) ? tone : null;
   }
 
-  // A line someone said (to him or not), read by his intake: the only source of energy.
+  // A line someone said (to them or not), read by the intake: the only source of energy.
   hear(speaker, text, sigIn, addressed, t = null) {
     t ??= now();
     const sig = Object.fromEntries(Object.entries(sigIn ?? {}).filter(([k]) => SIGNALS.includes(k)).map(([k, v]) => [k, clamp01(v)]));
@@ -301,7 +301,7 @@ export class Pressure {
       p.loneliness = clamp01(p.loneliness - 0.35);
       this.impulse('addressed', speaker);
     }
-    // His last words: picked up, or let go by.
+    // The last words: picked up, or let go by.
     const spoke = this.s.spoke;
     if (spoke && !spoke.settled && speaker !== this.name) {
       if (g('acknowledges') >= 0.5 || addressed) {
@@ -351,7 +351,7 @@ export class Pressure {
     for (const k of ROOM) r[k] = clamp01(r[k]);
   }
 
-  // onStruck: what a line did to him goes into one reaction channel by how hard it hit, as a move.
+  // onStruck: what a line did to them goes into one reaction channel by how hard it hit, as a move.
   struck(speaker, sig) {
     const b = this.s.buckets, s = (k) => sig[k] ?? 0;
     const hits = {
@@ -418,7 +418,7 @@ export class Pressure {
     return r;
   }
 
-  // loadNow: how much is on his mind.
+  // loadNow: how much is on their mind.
   load(ctx) {
     const w = CFG.thoughts.weights, b = this.s.buckets;
     const threads = this.s.open_questions.filter((q) => this.s.t && this.s.t - q.t < 1800).length + (this.s.room.left_hanging > 0.4 ? 1 : 0);
@@ -531,7 +531,7 @@ export class Pressure {
         }
       }
     }
-    // His last words met with silence: unanswered.
+    // The last words met with silence: unanswered.
     const spoke = this.s.spoke;
     if (spoke && !spoke.settled && t - spoke.t > UNANSWERED_S && (this.s.last_line_t ?? 0) < spoke.t) {
       spoke.settled = 'unanswered';
@@ -598,7 +598,7 @@ export class Pressure {
     return { want: k, doing: kind, target, value: Math.round(before * 1000) / 1000, why, pause: Math.round(q.pause * 10) / 10 };
   }
 
-  // His journal, by cognitive load (the bands): how much is on his mind sets how often he writes.
+  // The journal, by cognitive load (the bands): how much is on their mind sets how often they write.
   journalDue(t, ctx) {
     const load = this.load(ctx);
     const [name, band] = this.band(load);
@@ -613,7 +613,7 @@ export class Pressure {
     return { want: 'journal', doing: 'journal', target: null, load: Math.round(load * 1000) / 1000, band: name, sentences: band.sentences, why: '' };
   }
 
-  // ---- what he did ----
+  // ---- what they did ----
   spoke(text, to, t = null) {
     t ??= now();
     this.s.spoke = { t, text: String(text).slice(0, 300), to, question: String(text).trimEnd().endsWith('?'), lines_since: 0 };

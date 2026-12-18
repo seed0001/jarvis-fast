@@ -1,5 +1,5 @@
 // Jarvis-Setup.exe: the one file a new owner downloads. It asks where Jarvis should live, installs Node.js if the PC
-// doesn't have it, downloads the latest release of Jarvis, installs his parts (npm install) and opens the guided
+// doesn't have it, downloads the latest release of OpenSteward, installs its parts (npm install) and opens the guided
 // setup (setup/server.mjs), which does everything else.
 //
 // Plain C# 5 on the .NET Framework that every Windows 10/11 already has, so the exe needs nothing installed.
@@ -90,7 +90,7 @@ namespace JarvisSetup
             Controls.Add(head);
 
             Controls.Add(MakeLabel("Where should your assistant live?", M, 172, W - 2 * M, 30, 13F, FontStyle.Bold, Ink));
-            Controls.Add(MakeLabel("A folder of his own. He keeps everything in it: his memory, his settings and the models you pick.", M, 206, W - 2 * M, 48, 10F, FontStyle.Regular, Soft));
+            Controls.Add(MakeLabel("A folder of their own. They keep everything in it: their memory, their settings and the models you pick.", M, 206, W - 2 * M, 48, 10F, FontStyle.Regular, Soft));
 
             folder = new TextBox();
             folder.Font = new Font("Segoe UI", 11F);
@@ -112,9 +112,9 @@ namespace JarvisSetup
             Controls.Add(rule);
 
             string[] names = {
-                "Node.js, the engine he runs on",
+                "Node.js, the engine they run on",
                 "Download the latest OpenSteward",
-                "Install his parts",
+                "Install their parts",
                 "Open the guided setup"
             };
             rows = new StepRow[names.Length];
@@ -230,7 +230,7 @@ namespace JarvisSetup
             using (SolidBrush w = new SolidBrush(Color.White)) g.DrawString("OpenSteward", f, w, (M + 96) * s, 26 * s);
             using (Font f = new Font("Segoe UI", 10.5F))
             using (SolidBrush w = new SolidBrush(Color.FromArgb(236, 255, 255, 255)))
-                g.DrawString("Your own assistant, on your own PC. This puts him here and opens his setup, where you name him.", f, w, new RectangleF((M + 98) * s, 76 * s, (W - 2 * M - 98) * s, 54 * s));
+                g.DrawString("Your own assistant, on your own PC. This puts them here and opens their setup, where you name them.", f, w, new RectangleF((M + 98) * s, 76 * s, (W - 2 * M - 98) * s, 54 * s));
         }
 
         void PickFolder()
@@ -301,7 +301,7 @@ namespace JarvisSetup
                 Log("node: " + nodeExe + " " + have);
                 Mark(0, "ok", "version " + have.ToString(3));
 
-                // 2. Jarvis himself
+                // 2. OpenSteward itself
                 step = 1;
                 Mark(1, "run", "");
                 bool already = File.Exists(Path.Combine(target, "package.json")) && File.Exists(Path.Combine(target, "setup", "server.mjs"));
@@ -328,18 +328,18 @@ namespace JarvisSetup
                     Mark(1, "ok", tag);
                 }
 
-                // 3. His parts
+                // 3. Its parts
                 step = 2;
                 Mark(2, "run", "a few minutes");
                 Busy();
                 if (Directory.Exists(Path.Combine(target, "node_modules", "discord.js")) && already) { Mark(2, "ok", "already installed"); }
                 else
                 {
-                    Say("Installing the parts he is built from. This is the long step.");
+                    Say("Installing the parts they are built from. This is the long step.");
                     string npm = Path.Combine(Path.GetDirectoryName(nodeExe), "npm.cmd");
                     if (!File.Exists(npm)) throw new Failure("Node.js is here but npm isn't beside it (" + npm + "). Reinstall Node.js from nodejs.org, then run this again.");
                     int code = RunTool("cmd.exe", "/d /c \"\"" + npm + "\" install --no-audit --no-fund\"", target, true, 30 * 60);
-                    if (code != 0) throw new Failure("Installing his parts failed (npm ended with " + code + "). The log has the reason; running this again carries on from here.");
+                    if (code != 0) throw new Failure("Installing their parts failed (npm ended with " + code + "). The log has the reason; running this again carries on from here.");
                     Mark(2, "ok", "done");
                 }
 
@@ -354,7 +354,7 @@ namespace JarvisSetup
                 Thread.Sleep(2500);
                 Mark(3, "ok", "open");
                 Progress(1);
-                Say("OpenSteward's setup is open in its own window. Name him there, and it takes you through the rest. You can close this one.");
+                Say("OpenSteward's setup is open in its own window. Name them there, and it takes you through the rest. You can close this one.");
                 Ui(delegate
                 {
                     go.Text = "Close"; go.Enabled = true; go.BackColor = Blue;

@@ -5,8 +5,8 @@ import path from 'node:path';
 import { config, DATA_DIR } from './config.js';
 import { log } from './log.js';
 
-// Looking things up: the web through Tavily (his key), research papers (arXiv, OpenAlex and Semantic Scholar, read in
-// full from their PDFs), and GitHub (his gh login). Long things (a page, a paper, a file) are kept in data/cache and
+// Looking things up: the web through Tavily (the owner's key), research papers (arXiv, OpenAlex and Semantic Scholar, read in
+// full from their PDFs), and GitHub (the owner's gh login). Long things (a page, a paper, a file) are kept in data/cache and
 // handed back in parts, so nothing is cut off: the next part is asked for with `part`.
 
 const PART = 12_000; // characters per part handed to the model

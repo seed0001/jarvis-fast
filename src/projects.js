@@ -11,8 +11,8 @@ import { rulesBlock } from './self.js';
 const withRules = (text) => (rulesBlock() ? `${rulesBlock()}\n\n${text}` : text);
 
 // Projects (Travis, 2026-12-06: "I want my fast Jarvis here to be able to do projects and manage them with the DAG
-// system. Really, really big projects he needs to be able to manage and break them down into pieces and then
-// orchestrate all the pieces. If sub-agents need to be involved, so be it. But he needs to be able to accept the
+// system. Really, really big projects [they need] to be able to manage and break them down into pieces and then
+// orchestrate all the pieces. If sub-agents need to be involved, so be it. But [they need] to be able to accept the
 // project and then keep us posted in side channels in Discord, whichever ones I say, about how the project is going.")
 //
 // The DAG is the Framework's (C:\Bots\Framework\src\agent\dag.py: steps with depends_on, a step runs once everything
@@ -31,13 +31,13 @@ const withRules = (text) => (rulesBlock() ? `${rulesBlock()}\n\n${text}` : text)
 //   - Failure: a failed step is tried again with why it failed (3 tries); then the doctor replans it as new steps
 //     (once); then it is stuck and Travis is asked in the project's channels. Other branches carry on meanwhile.
 //   - Accepting: Travis starting it is the go-ahead for the whole project: its workers' ordinary calls (commands, files,
-//     jobs) run without asking him again. Workers have no tools that stop jobs, kill processes, restart Jarvis, or touch
+//     jobs) run without asking them again. Workers have no tools that stop jobs, kill processes, restart Jarvis, or touch
 //     Amy, the server or the site.
 //   - Posting: the plan when it starts, every step done, every failure, a step broken down or replanned, a step that
-//     needs him, a progress note every 15 minutes while it works, and the report at the end, in the Discord channels
-//     he names (a DM when he names none). The start, the end and a step that needs him are also said in a call he's in.
+//     needs them, a progress note every 15 minutes while it works, and the report at the end, in the Discord channels
+//     they name (a DM when they name none). The start, the end and a step that needs them are also said in a call the assistant is in.
 // Everything is kept in data/projects/<id>/project.json (and each step's full report in steps/), and a project that was
-// running when Jarvis stopped carries on when he's back (a step cut off by the restart is done again).
+// running when Jarvis stopped carries on when the assistant is back (a step cut off by the restart is done again).
 
 const DIR = path.join(DATA_DIR, 'projects');
 mkdirSync(DIR, { recursive: true });
@@ -209,7 +209,7 @@ const whereThings = () => `Where things are on this PC (${OWNER}'s notes):\n${me
 
 async function planProject({ goal, name, folder, notes }) {
   const messages = [
-    { role: 'system', content: `You are the planner for ${NAME}, who runs ${OWNER}'s Windows PC with full control (any command, any file, background jobs; an AMD RX 9070 XT for training, which never runs on the CPU). ${OWNER} hands him a project; you break it into a DAG of steps that ${NAME}'s workers carry out on the PC.\n\n${PLAN_RULES}\n\n${whereThings()}\n\n${PLAN_FORMAT}` },
+    { role: 'system', content: `You are the planner for ${NAME}, who runs ${OWNER}'s Windows PC with full control (any command, any file, background jobs; an AMD RX 9070 XT for training, which never runs on the CPU). ${OWNER} hands ${NAME} a project; you break it into a DAG of steps that ${NAME}'s workers carry out on the PC.\n\n${PLAN_RULES}\n\n${whereThings()}\n\n${PLAN_FORMAT}` },
     { role: 'user', content: `The project, in ${OWNER}'s words:\n${goal}${name ? `\n\nName: ${name}` : ''}${folder ? `\n\nFolder: ${folder}` : ''}${notes ? `\n\n${OWNER}'s notes:\n${notes}` : ''}` },
   ];
   return plan(messages, (j) => ({ name: one(j.name || name || 'project', 60), summary: String(j.summary ?? '').trim(), folder: String(folder || j.folder || '').trim(), steps: checkSteps(j.steps) }), 'the project');
@@ -237,11 +237,11 @@ async function planPiece(p, s) {
 }
 
 // The doctor: a step failed every try. Either new steps that get the same thing done another way, or a question for
-// Travis when it can't go on without him.
+// Travis when it can't go on without them.
 async function doctor(p, s) {
   const tries = s.attempts.map((a, i) => `Try ${i + 1}: ${a.outcome}. ${one(a.summary, 1500)}`).join('\n\n');
   const messages = [
-    { role: 'system', content: `You are the doctor for ${NAME}'s projects on ${OWNER}'s Windows PC. ONE step of a project failed every time it was tried. Work out why from the reports, then do one of two things:\n1. Replace that one step with new steps that reach the same result another way (smaller pieces, a different method, a missing step first). The new steps replace ONLY the failed step and must get done exactly what it was for, nothing more. The rest of the project is already planned or done (listed below): never redo, rebuild or re-check any of it.\n2. Ask ${OWNER} one short question, when it can't go on without him: a decision only he can make, a login, money, something only he has, or when what the step asks for can't be had any other way (the thing it needs doesn't exist or can't be reached, its brief demands something impossible). Don't invent a substitute for it.\n\n${PLAN_RULES}\n- These steps may depend on each other, or on steps of the project that are already done (by their ids below).\n\n${whereThings()}\n\nAnswer with ONLY a JSON object, no other text: either {"steps": [{"id": "...", "title": "...", "brief": "...", "depends_on": ["..."], "split": false}]} or {"ask": "the question for ${OWNER}"}.` },
+    { role: 'system', content: `You are the doctor for ${NAME}'s projects on ${OWNER}'s Windows PC. ONE step of a project failed every time it was tried. Work out why from the reports, then do one of two things:\n1. Replace that one step with new steps that reach the same result another way (smaller pieces, a different method, a missing step first). The new steps replace ONLY the failed step and must get done exactly what it was for, nothing more. The rest of the project is already planned or done (listed below): never redo, rebuild or re-check any of it.\n2. Ask ${OWNER} one short question, when it can't go on without them: a decision only they can make, a login, money, something only they have, or when what the step asks for can't be had any other way (the thing it needs doesn't exist or can't be reached, its brief demands something impossible). Don't invent a substitute for it.\n\n${PLAN_RULES}\n- These steps may depend on each other, or on steps of the project that are already done (by their ids below).\n\n${whereThings()}\n\nAnswer with ONLY a JSON object, no other text: either {"steps": [{"id": "...", "title": "...", "brief": "...", "depends_on": ["..."], "split": false}]} or {"ask": "the question for ${OWNER}"}.` },
     { role: 'user', content: `Project: ${p.name}\nGoal: ${p.goal}\nFolder: ${p.folder || '(none set)'}\n${notesOf(p) ? `${OWNER}'s notes:\n${notesOf(p)}\n` : ''}\nThe whole plan, top level (not yours to redo):\n${outline(p)}\n\nThe step that failed: ${s.id} (${s.title})\n${s.brief}\n\nWhat each try reported:\n${tries}\n\nWhat the steps done so far reported:\n${doneSoFar(p, s, 6000)}` },
   ];
   return plan(messages, (j) => (j.ask && !j.steps ? { ask: String(j.ask) } : { steps: checkSteps(j.steps, settledIds(p)) }), `doctor for ${s.id}`);
@@ -254,8 +254,8 @@ async function doctor(p, s) {
 function workerSystem(p) {
   return withRules([
     'You are one of ' + NAME + '\'s workers on ' + OWNER + '\'s Windows 11 PC, with full control of it: commands, files, the web. ' + NAME + ' is running a project for ' + OWNER + ' as a DAG of steps, and you do exactly ONE step: the one below. Do only that step. Don\'t start on other parts of the project, and don\'t change things outside what your step needs.',
-    'Nobody will answer you: ' + OWNER + ' already said go ahead to this project, and nothing you do asks him first. If the step truly cannot go on without ' + OWNER + ' (a decision only he can make, a login, money, something only he has), end with outcome blocked and your question. Otherwise work it out yourself: read the files, look around the PC, search the web.',
-    'Work in the project folder (your starting folder) unless your brief says where. Training runs on the RX 9070 XT (it is cuda:1; the iGPU is cuda:0 and broken), never the CPU. Read a project\'s CLAUDE.md or README before running its training or changing it. Never spend money, never use ' + OWNER + '\'s API keys for paid searches in tests, and never touch Amy, his Discord bots\' running processes, or ' + NAME + ' himself.',
+    'Nobody will answer you: ' + OWNER + ' already said go ahead to this project, and nothing you do asks them first. If the step truly cannot go on without ' + OWNER + ' (a decision only they can make, a login, money, something only they have), end with outcome blocked and your question. Otherwise work it out yourself: read the files, look around the PC, search the web.',
+    'Work in the project folder (your starting folder) unless your brief says where. Training runs on the RX 9070 XT (it is cuda:1; the iGPU is cuda:0 and broken), never the CPU. Read a project\'s CLAUDE.md or README before running its training or changing it. Never spend money, never use ' + OWNER + '\'s API keys for paid searches in tests, and never touch Amy, their Discord bots\' running processes, or ' + NAME + ' itself.',
     'Before you report done, check your work for real: run it, test it, look at the output or the file. Never report done for something you didn\'t do or didn\'t check.',
     'Stop everything you start before you finish. Never leave the app you are building running: to test a program that runs forever (a monitor, a server, a tray app), run it with a time limit, read its output, and stop it. Nothing you test may block, firewall or cut off this PC\'s own addresses or ' + OWNER + '\'s other machines (Tailscale 100.x addresses, the local network).',
     `The full reports of the project's finished steps are files in ${path.join(projectDir(p.id), 'steps')} (one .md per step): read one when what you're given about a step you depend on isn't enough.`,
@@ -508,7 +508,7 @@ function statusText(p) {
   ].filter(Boolean).join('\n');
 }
 
-// Every project in a few lines (what it is, how far along), for where he needs to know them without the tool: the site.
+// Every project in a few lines (what it is, how far along), for where the assistant needs to know them without the tool: the site.
 export function brief() {
   if (!projects.size) loadAll(); // only reads the project files
   return [...projects.values()].sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0)).slice(0, 12)
@@ -582,7 +582,7 @@ export async function projectTool(a = {}) {
     switch (action) {
       case 'plan': {
         const { p, warn } = await create(a);
-        return `${warn}Planned "${p.name}" [${p.id}], not started yet: ${p.summary}\nFolder: ${p.folder}\nUpdates will go to: ${p.channels.length ? p.channels.map((c) => `#${c.name}`).join(', ') : `${OWNER} by DM`}.\n\n${tree(p, { brief: true })}\n\nShow ${OWNER} the plan in a few lines; start it (project start) when he accepts.`;
+        return `${warn}Planned "${p.name}" [${p.id}], not started yet: ${p.summary}\nFolder: ${p.folder}\nUpdates will go to: ${p.channels.length ? p.channels.map((c) => `#${c.name}`).join(', ') : `${OWNER} by DM`}.\n\n${tree(p, { brief: true })}\n\nShow ${OWNER} the plan in a few lines; start it (project start) when they accept.`;
       }
       case 'start': {
         if (a.goal && !a.project) { const { p, warn } = await create(a); return `${warn}${await begin(p)}\n\nPlan:\n${tree(p)}`; }

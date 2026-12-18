@@ -1,7 +1,7 @@
-// Mind / Thinking: what goes on in Jarvis between turns. His pressure (mind.js, pressure.js): the mood it gives him,
-// the temperature he answers at and how it moved, every want against the point where it fires, his feelings and the
-// room as he reads it, and what's on his mind for his next reply; his journal; and his background thinking
-// (thinking.js): the topics he tracks, the ways he's worked out to help, what he means to bring up, switched on or off
+// Mind / Thinking: what goes on in the assistant between turns. Their pressure (mind.js, pressure.js): the mood it gives them,
+// the temperature they answer at and how it moved, every want against the point where it fires, their feelings and the
+// room as they read it, and what's on their mind for their next reply; their journal; and their background thinking
+// (thinking.js): the topics they track, the ways they've worked out to help, what they mean to bring up, switched on or off
 // or run now.
 (() => {
   const { el, time, ago, toast, action, chart } = ui;
@@ -17,12 +17,12 @@
       const moodLine = el('div.stat-line');
       const moodSub = el('div.stat-sub');
       const facts = el('div.mind-facts');
-      const nowCard = el('section.card.wide', {}, el('h2', { text: 'How he is right now' }), moodLine, moodSub, facts);
+      const nowCard = el('section.card.wide', {}, el('h2', { text: 'How they are right now' }), moodLine, moodSub, facts);
 
-      const canvas = el('canvas.chart', { 'aria-label': 'His temperature over time' });
+      const canvas = el('canvas.chart', { 'aria-label': 'Their temperature over time' });
       const tempSub = el('div.stat-sub');
-      const tempCard = el('section.card.wide', {}, el('h2', { text: 'His temperature' }),
-        el('p.hint', { text: 'How warm and loose he answers. High pressure (tension, unease, a heavy load) runs warm; calm runs cool. Read fresh for every reply.' }), tempSub, canvas);
+      const tempCard = el('section.card.wide', {}, el('h2', { text: 'Their temperature' }),
+        el('p.hint', { text: 'How warm and loose they answer. High pressure (tension, unease, a heavy load) runs warm; calm runs cool. Read fresh for every reply.' }), tempSub, canvas);
 
       const wantBox = el('div.meters');
       const wantCard = el('section.card', {}, el('h2', { text: 'Wants' }), el('p.hint', { text: 'Each one fires when it reaches its mark (the line).' }), wantBox);
@@ -34,16 +34,16 @@
       const bringBox = el('div');
       const thinkBtns = el('div.btn-row');
       const thinkCard = el('section.card.wide', {}, el('h2', { text: 'Thinking in the quiet' }),
-        el('p.hint', { text: 'When the call and the chat go quiet, he chews over the conversation: the topics you keep circling, gaps nobody\'s seeing, loose ends, things worth building. He only brings a thought up in his next reply to you, and only if it fits.' }),
+        el('p.hint', { text: 'When the call and the chat go quiet, they chew over the conversation: the topics you keep circling, gaps nobody\'s seeing, loose ends, things worth building. They only bring a thought up in their next reply to you, and only if it fits.' }),
         thinkLine, thinkSub, bringBox, thinkBtns);
 
       const topicBox = el('div.wfs.scroll-list');
       const topicCount = el('span.count');
-      const topicCard = el('section.card', {}, el('h2', {}, 'Topics he\'s tracking ', topicCount), topicBox);
+      const topicCard = el('section.card', {}, el('h2', {}, 'Topics they\'re tracking ', topicCount), topicBox);
       const thoughtBox = el('div.jobs');
-      const thoughtCard = el('section.card', {}, el('h2', { text: 'What he\'s worked out' }), thoughtBox);
+      const thoughtCard = el('section.card', {}, el('h2', { text: 'What they\'ve worked out' }), thoughtBox);
       const journalBox = el('div.jobs');
-      const journalCard = el('section.card.wide', {}, el('h2', { text: 'His journal' }), el('p.hint', { text: 'Written privately, for himself, when a want to think fires or his load runs high.' }), journalBox);
+      const journalCard = el('section.card.wide', {}, el('h2', { text: 'Their journal' }), el('p.hint', { text: 'Written privately, for themselves, when a want to think fires or their load runs high.' }), journalBox);
 
       root.append(el('div.grid', {}, nowCard, tempCard, wantCard, feelCard, thinkCard, topicCard, thoughtCard, journalCard));
 
@@ -58,8 +58,8 @@
 
       function draw() {
         const m = d.mind, th = d.thinking, r = m.temperature;
-        moodLine.textContent = m.mood ? m.mood.replace(/^Right now I feel /, 'He feels ') : 'Nothing strong right now';
-        moodSub.textContent = m.around?.length ? `Around him in the last 10 minutes: ${m.around.join(', ')}.` : 'Nobody around in the last 10 minutes.';
+        moodLine.textContent = m.mood ? m.mood.replace(/^Right now I feel /, 'They feel ') : 'Nothing strong right now';
+        moodSub.textContent = m.around?.length ? `Around them in the last 10 minutes: ${m.around.join(', ')}.` : 'Nobody around in the last 10 minutes.';
         const la = m.last_action;
         const om = m.onMind && Date.now() / 1000 - m.onMind.at < m.onMindMinutes * 60 ? m.onMind : null;
         facts.replaceChildren(
@@ -70,7 +70,7 @@
           fact('Energy in / out', `${m.energy_in} / ${m.energy_out}`),
           fact('Quiet read', `push ${m.quiet.push} · hold ${m.quiet.hold} · pause ${m.quiet.pause} s`),
           fact('Last want', la ? `${words(la.bucket)} (${la.doing}${la.target ? `, ${la.target}` : ''}) ${ago(la.at)}` : 'none yet'),
-          fact('On his mind', om ? `${om.why} (${ago(om.at * 1000)})` : 'nothing'));
+          fact('On their mind', om ? `${om.why} (${ago(om.at * 1000)})` : 'nothing'));
         const T = m.temperatureCfg;
         tempSub.textContent = `Now ${r.temperature} (range ${T.floor} to ${T.ceiling}), from pressure ${r.pressure.toFixed(3)}: tension ${f2(r.tension)} × ${T.weights.tension}, unease ${f2(r.unease)} × ${T.weights.unease}, load ${f2(r.load)} × ${T.weights.load}. A heartbeat every ${m.tick} s.`;
         chart(canvas, m.temps.map(([t, temp]) => [t * 1000, temp, temp, temp]), (v) => v.toFixed(2));
@@ -83,7 +83,7 @@
 
         thinkLine.textContent = th.off ? 'Off' : th.busy ? 'Thinking now…' : 'On';
         thinkLine.className = `stat-line ${th.off ? 'warn' : 'good'}`;
-        thinkSub.textContent = `${th.lastAt ? `Last thought it over ${ago(th.lastAt)}. ` : 'Hasn\'t thought anything over yet. '}He waits for ${th.rules.quietMin} min of quiet and ${th.rules.newLines} new lines, at most every ${th.rules.gapMin} min. Runs on your subscriptions (${th.engines}).`;
+        thinkSub.textContent = `${th.lastAt ? `Last thought it over ${ago(th.lastAt)}. ` : 'Hasn\'t thought anything over yet. '}They wait for ${th.rules.quietMin} min of quiet and ${th.rules.newLines} new lines, at most every ${th.rules.gapMin} min. Runs on your subscriptions (${th.engines}).`;
         bringBox.replaceChildren(...(th.pending ? [el('div.needs.note-box', {}, el('div.needs-head', { text: `To bring up with you (${ago(Date.parse(th.pending.at))})` }), el('div', { text: th.pending.text }))] : []));
         thinkBtns.replaceChildren(
           action('Think it over now', async () => { toast('Thinking it over…'); const r2 = await api.post('/api/thinking', { action: 'now' }); toast(r2.text.split('\n')[0]); await load(); }, 'primary'),

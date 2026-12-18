@@ -10,9 +10,9 @@
   const emit = (kind, data) => { for (const fn of listeners[kind]) { try { fn(data); } catch (err) { console.error(err); } } };
   function setOnline(v) { if (online === v) return; online = v; emit(v ? 'online' : 'offline'); if (v) learnOwner(); }
 
-  // The owner's name (OWNER_NAME in Jarvis's .env), as the pages show it. Kept from the last time he was online.
+  // The owner's name (OWNER_NAME in Jarvis's .env), as the pages show it. Kept from the last time the assistant was online.
   let owner = localStorage.getItem('jarvis-owner') || 'You';
-  // The assistant's name (the one his owner gave him in setup), from the same answer. Kept from the last time he was
+  // The assistant's name (the one their owner gave them in setup), from the same answer. Kept from the last time they were
   // online; until it's known there is no name, only "your assistant". on('name') tells what's drawn to draw again.
   let assistant = localStorage.getItem('assistant-name') || '';
   const called = () => assistant || 'Your assistant';
@@ -22,7 +22,7 @@
       if (r.name && r.name !== owner) { owner = r.name; localStorage.setItem('jarvis-owner', owner); }
       const a = String(r.assistant ?? '').trim();
       if (a && a !== assistant) { assistant = a; localStorage.setItem('assistant-name', a); emit('name', a); }
-    } catch { /* next time he's online */ }
+    } catch { /* next time they're online */ }
   }
 
   async function freshToken() { token = await window.jarvisHost.token(); return token; }
@@ -37,7 +37,7 @@
         setOnline(false);
         throw new Error(`${called()} isn't running`);
       }
-      if (res.status === 403 && attempt === 0) { await freshToken(); continue; } // he restarted: a new token
+      if (res.status === 403 && attempt === 0) { await freshToken(); continue; } // a restart: a new token
       setOnline(true);
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || `${called()} answered ${res.status}`);
@@ -55,7 +55,7 @@
     source.onerror = () => { source.close(); source = null; setOnline(false); setTimeout(connect, 3000); };
   }
 
-  // Raw requests for sound: send bytes (the mic) or get bytes back (his voice).
+  // Raw requests for sound: send bytes (the mic) or get bytes back (the assistant's voice).
   async function rawRequest(path, { bytes, data, want = 'json' }) {
     if (!token) await freshToken();
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -79,7 +79,7 @@
     on: (kind, fn) => { listeners[kind].add(fn); return () => listeners[kind].delete(fn); },
     isOnline: () => online,
     get owner() { return owner; },
-    // His name as the pages show it: assistant inside a sentence, Assistant at the start of one or on its own.
+    // The assistant's name as the pages show it: assistant inside a sentence, Assistant at the start of one or on its own.
     get assistant() { return assistant || 'your assistant'; },
     get Assistant() { return called(); },
     get named() { return Boolean(assistant); },

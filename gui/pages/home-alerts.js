@@ -1,6 +1,6 @@
-// Home / Alerts: what needs you, worked out by Jarvis from his log and his parts (home.js alerts): go-aheads he's
+// Home / Alerts: what needs you, worked out by the assistant from their log and their parts (home.js alerts): go-aheads they're
 // waiting for, a plan that isn't taking work, the PC past a limit, security changes, stuck projects, errors grouped by
-// where, replies that went against what he was given, empty answers, loops, a crash, dropping out of the call. Each one
+// where, replies that went against what they were given, empty answers, loops, a crash, dropping out of the call. Each one
 // opens the page it's about; "Put away" hides it until it happens again. Desktop notices for new serious ones can be
 // turned on here (app.js sends them while the window is open).
 (() => {

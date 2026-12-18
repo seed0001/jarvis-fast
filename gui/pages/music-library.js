@@ -1,4 +1,4 @@
-// Music / Library: every song he and Travis have made, kept in data/music. A banner with the totals and the two ways to
+// Music / Library: every song the assistant and the owner have made, kept in data/music. A banner with the totals and the two ways to
 // listen (shuffle it all here, or the radio in the call), then the songs as covers or as a list: find by words, sort,
 // pick a style. Each song plays here, in the call, next in the call, or goes into a playlist. The song playing (here
 // or in the call) glows and its bars move.

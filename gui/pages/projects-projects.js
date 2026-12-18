@@ -29,9 +29,9 @@
       }
 
       // ---- a new one ----
-      const goal = el('textarea.field.area', { rows: 4, placeholder: 'What should he build or get done? In your words, as much as you want.', 'aria-label': 'The project' });
-      const name = el('input.field', { type: 'text', placeholder: 'Name (he picks one if you don\'t)', 'aria-label': 'Name' });
-      const folder = el('input.field', { type: 'text', placeholder: 'Folder, e.g. C:\\Bots\\something (he picks one if you don\'t)', 'aria-label': 'Folder' });
+      const goal = el('textarea.field.area', { rows: 4, placeholder: 'What should they build or get done? In your words, as much as you want.', 'aria-label': 'The project' });
+      const name = el('input.field', { type: 'text', placeholder: 'Name (they pick one if you don\'t)', 'aria-label': 'Name' });
+      const folder = el('input.field', { type: 'text', placeholder: 'Folder, e.g. C:\\Bots\\something (they pick one if you don\'t)', 'aria-label': 'Folder' });
       const channels = el('input.field', { type: 'text', placeholder: 'Discord channels for updates, e.g. projects-and-progress (a DM if none)', 'aria-label': 'Channels' });
       const parallel = el('input.field.small', { type: 'number', min: 1, max: 8, value: 3, 'aria-label': 'Steps at once' });
       const planning = el('div.stat-sub');

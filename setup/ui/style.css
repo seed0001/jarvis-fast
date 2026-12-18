@@ -42,7 +42,7 @@ code { background: #eef2f9; padding: 1px 6px; border-radius: 6px; }
   font: 700 20px 'Space Grotesk', sans-serif; background: var(--grad); background-size: 200% 200%;
   box-shadow: 0 6px 18px -6px rgba(21, 87, 214, 0.6); animation: shimmer 8s ease-in-out infinite;
 }
-/* Before he is named the mark holds no letter, only a white dot. */
+/* Before the assistant is named the mark holds no letter: it shows the OpenSteward key. */
 .brand-mark:empty { background: url(/ui/icon.svg) center / cover no-repeat; box-shadow: none; animation: none; }
 @keyframes shimmer { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 .brand-name { font: 700 19px 'Space Grotesk', sans-serif; overflow-wrap: anywhere; line-height: 1.2; }
@@ -62,7 +62,7 @@ code { background: #eef2f9; padding: 1px 6px; border-radius: 6px; }
 .step-link.done .dot span { display: none; }
 .step-link.active { background: linear-gradient(90deg, rgba(37, 99, 235, 0.09), rgba(21, 87, 214, 0.05)); color: var(--ink); font-weight: 600; }
 .step-link.active .dot { background: var(--grad); color: #fff; box-shadow: 0 4px 12px -3px rgba(21, 87, 214, 0.55); }
-/* Until he has a name, only Welcome opens: the other steps are shown dimmed. */
+/* Until the assistant has a name, only Welcome opens: the other steps are shown dimmed. */
 .step-link.locked { opacity: 0.45; cursor: not-allowed; }
 .step-link.locked:hover { background: none; color: var(--ink-2); }
 .step-link .opt { margin-left: auto; font-size: 11px; color: var(--ink-3); font-weight: 500; }
@@ -178,7 +178,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
 .fact { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .fact b { display: block; font: 650 20px 'Space Grotesk', sans-serif; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-/* naming him: one box and one button */
+/* naming the assistant: one box and one button */
 .name-card { border-color: var(--line-2); box-shadow: var(--shadow-2); }
 .name-form { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
 .name-form input[type=text] { flex: 1 1 220px; width: auto; height: 52px; padding: 0 16px; border-radius: 12px; font: 600 20px 'Space Grotesk', Inter, sans-serif; }
@@ -201,7 +201,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .req-found { font-size: 13px; color: var(--ink-2); }
 .req-why { font-size: 13.5px; color: var(--ink-3); }
 
-/* how he works (how.js) */
+/* how they work (how.js) */
 .how-icon { display: grid; place-items: center; flex: none; }
 .how-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .how-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -379,7 +379,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* Smaller windows: nothing is cut off or pushed sideways. The page stacks, the rail narrows, his words keep a
+/* Smaller windows: nothing is cut off or pushed sideways. The page stacks, the rail narrows, the top line keeps a
    full line and the three buttons sit under them. */
 @media (max-width: 1240px) {
   .grid.three, .grid.four, .voice-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }

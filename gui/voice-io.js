@@ -1,16 +1,16 @@
 // The window's ears and mouth. Hands-free: the mic is always listening (on any page), a line ends after a short
-// pause, and it goes to Jarvis (/api/hear). He answers only a line with his name in it, as in the call (the rest is
-// kept in his room memory); every reply he gives in the window comes out of the speakers in his own voice
-// (/api/speak), sentence by sentence as he says them.
+// pause, and it goes to the assistant (/api/hear). They answer only a line with their name in it, as in the call (the rest is
+// kept in their room memory); every reply they give in the window comes out of the speakers in their own voice
+// (/api/speak), sentence by sentence as they say them.
 //
-// While he talks, only his name or "stop" cuts him (the line is still sent; louder than the room is needed to count,
-// so his own voice from the speakers doesn't — the browser's echo cancelling takes most of that out first).
+// While they talk, only their name or "stop" cuts them (the line is still sent; louder than the room is needed to count,
+// so their own voice from the speakers doesn't — the browser's echo cancelling takes most of that out first).
 // window.voiceio.on(fn) gets { state, level, mic, speaker, text? }: state is off | listening | hearing | sending |
-// talking | call (standing by: he hears Travis in the Discord call) | error.
+// talking | call (standing by: they hear the owner in the Discord call) | error.
 (() => {
   const RATE = 48000;
   const START_RMS = 0.018;      // above this a line starts
-  const OVER_HIM_RMS = 0.06;    // above this while he talks, Travis is talking over him
+  const OVER_THEM_RMS = 0.06;    // above this while the assistant talks, the owner is talking over them
   const QUIET_MS = 900;         // this much quiet ends a line
   const MIN_SPEECH_MS = 250;    // shorter than this is a knock or a click, not a line
   const PRE_MS = 300;           // kept from before the line started, so the first word isn't cut
@@ -27,7 +27,7 @@
   const tell = () => { for (const fn of listeners) { try { fn({ state, level, mic: micOn, speaker: speakerOn, text: lastText }); } catch (e) { console.error(e); } } };
   const setState = (s) => { if (state !== s) { state = s; tell(); } };
 
-  // ---- his voice ----
+  // ---- their voice ----
   const queue = [];   // { id, clip: Promise<Blob|null> }
   let playing = null; // HTMLAudioElement
   let playLoop = null;
@@ -37,9 +37,9 @@
   function sayLine(id, text) {
     if (!speakerOn || !text?.trim()) return;
     spokenTurns.add(id);
-    // In the Discord call with Travis: said in the call, never out of this PC's speakers. Found 2026-12-17: his
-    // question "…Go ahead?" came out of the speakers, Travis's Discord mic picked it up, and the call heard it as
-    // Travis talking: his own voice could answer his own question.
+    // In the Discord call with the owner: said in the call, never out of this PC's speakers. Found 2026-12-17: the
+    // assistant's question "…Go ahead?" came out of the speakers, the owner's Discord mic picked it up, and the call
+    // heard it as the owner talking: the assistant's own voice could answer their own question.
     if (inCallWithTravis) { api.post('/api/voice/say', { text, quiet: true }).catch((e) => console.error('say in call', e)); return; }
     queue.push({ id, clip: api.postForBlob('/api/speak', { text }).catch((e) => { console.error('speak', e); return null; }) });
     if (!playLoop) playLoop = drain().finally(() => { playLoop = null; if (state === 'talking') setState(micOn ? 'listening' : 'off'); });
@@ -65,7 +65,7 @@
       URL.revokeObjectURL(url);
     }
   }
-  // How loud his voice is right now, for the water view (water.js): his clip goes through an analyser on its way to
+  // How loud their voice is right now, for the water view (water.js): the clip goes through an analyser on its way to
   // the speakers. Only once the analyser's audio is running, so a clip is never routed into a context that is still
   // paused (it would play silent).
   let outCtx = null, analyser = null, abuf = null;
@@ -99,7 +99,7 @@
     if (e.phase === 'done' || e.phase === 'error') setTimeout(() => spokenTurns.delete(e.id), 60_000);
   });
 
-  // ---- the call: while he's in a Discord call with Travis he hears him there, so the window mic stands by (one
+  // ---- the call: while the assistant is in a Discord call with the owner they hear the owner there, so the window mic stands by (one
   // sentence must not get two answers) ----
   let inCallWithTravis = false;
   async function checkCall() {
@@ -131,7 +131,7 @@
     if (!inLine) {
       pre.push(copy); preLen += ms;
       while (preLen > PRE_MS && pre.length > 1) { preLen -= (pre.shift().length / RATE) * 1000; }
-      const threshold = talking() ? OVER_HIM_RMS : START_RMS;
+      const threshold = talking() ? OVER_THEM_RMS : START_RMS;
       if (rms > threshold) {
         inLine = true; chunks = [...pre]; pre = []; preLen = 0; speechMs = ms; quietMs = 0; lineMs = 0;
         if (!talking()) setState('hearing');
@@ -155,7 +155,7 @@
     if (!talking()) setState('sending');
     try {
       const r = await api.postBytes('/api/hear', pcm.buffer);
-      // Only his name (or "stop", or the answer to his question) cuts what he's saying, as in the call.
+      // Only their name (or "stop", or the answer to their question) cuts what they're saying, as in the call.
       if (r.stop || r.started || r.answered) hush();
       if (r.text) lastText = r.text;
     } catch (err) { ui.toast(`Couldn't hear that: ${err.message}`, true); }
@@ -192,7 +192,7 @@
     setMic(on) { micOn = on; localStorage.setItem('jarvis-mic', on ? 'on' : 'off'); on ? startMic() : stopMic(); tell(); },
     setSpeaker(on) { speakerOn = on; localStorage.setItem('jarvis-speaker', on ? 'on' : 'off'); if (!on) hush(); tell(); },
     hush,
-    // How loud right now: his voice from the speakers, and the mic while it hears you (both RMS, 0 to about 0.3).
+    // How loud right now: their voice from the speakers, and the mic while it hears you (both RMS, 0 to about 0.3).
     levels: () => ({ voice: voiceLevel(), mic: state === 'hearing' ? level : 0, state, playingHere: !!playing }),
     start() { if (micOn) startMic(); else tell(); },
   };

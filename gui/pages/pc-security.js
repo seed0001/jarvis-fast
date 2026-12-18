@@ -1,5 +1,5 @@
 // PC / Security: Jarvis's security look at this PC (every 10 minutes): what needs a look, the firewall, Defender and
-// threats, remote access, updates, accounts and sign-ins, drives, what starts with Windows, and every change he caught.
+// threats, remote access, updates, accounts and sign-ins, drives, what starts with Windows, and every change the assistant caught.
 (() => {
   const { el, time, action } = ui;
   const on = (v, yes = 'On', no = 'Off') => el(`span.tag${v ? '.voice' : '.bad'}`, { text: v ? yes : no });
@@ -22,7 +22,7 @@
       const driveCard = el('section.card', {}, el('h2', { text: 'Drives' }));
       const startCard = el('section.card.wide', {}, el('h2', { text: 'What starts with Windows' }));
       const changeBox = el('div.jobs');
-      const changeCard = el('section.card.wide', {}, el('h2', { text: 'Changes he caught' }), el('p.hint', { text: 'Anything new or switched off since the look before. The serious ones come to you in a DM.' }), changeBox);
+      const changeCard = el('section.card.wide', {}, el('h2', { text: 'Changes they caught' }), el('p.hint', { text: 'Anything new or switched off since the look before. The serious ones come to you in a DM.' }), changeBox);
       const fill = (card, ...kids) => card.replaceChildren(card.firstChild, ...kids);
 
       function draw() {

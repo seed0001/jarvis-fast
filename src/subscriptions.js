@@ -12,19 +12,19 @@ import { list as listProcs, descendantsOf, killTreeSync } from './proc-tree.js';
 // subscription service. It's not coming through OpenRouter. The only thing I want to come through OpenRouter is your
 // conversation.")
 //
-// Two engines, both the official command-line tools, signed in with his own accounts (never an API key):
+// Two engines, both the official command-line tools, signed in with the owner's own accounts (never an API key):
 //   codex   the Codex CLI that ships inside the Codex app (ChatGPT plan; `codex exec`)
 //   claude  Claude Code (Claude plan; `claude -p`)
 // SUB_ORDER (.env, default "codex,claude") is the order they're tried. One at its plan's limit, signed out or failing is
 // passed over until it's back, and the other takes the job. Both at their limit: the job waits for the first one back
-// (never OpenRouter). API keys are taken out of their environment so they can only use his sign-in.
+// (never OpenRouter). API keys are taken out of their environment so they can only use the owner's sign-in.
 //
 // ask(messages)  a written answer, no tools (planning, research write-ups, memory filing, song writing, background
 //                thinking). Effort SUB_QUICK_EFFORT (low).
 // work(...)      a full agent run in a folder with full control of the PC (a project step). Effort SUB_WORK_EFFORT
 //                (medium). It ends with a JSON report { outcome, summary, files }.
-// On OpenRouter still: his conversation (brain.js), his talk on the site (site-link.js) and his journal (mind.js:
-// its temperature comes from his pressure system, and neither CLI takes a temperature).
+// On OpenRouter still: the conversation (brain.js), the talk on the site (site-link.js) and the journal (mind.js:
+// its temperature comes from the pressure system, and neither CLI takes a temperature).
 
 const env = process.env;
 const ORDER = String(env.SUB_ORDER || 'codex,claude').split(',').map((s) => s.trim().toLowerCase()).filter((s) => s === 'codex' || s === 'claude');
@@ -58,7 +58,7 @@ function findClaude() {
   return existsSync(local) ? local : 'claude';
 }
 
-// The child gets no API keys: with one set, either tool would bill it instead of using his plan.
+// The child gets no API keys: with one set, either tool would bill it instead of using the owner's plan.
 function childEnv() {
   const e = { ...process.env };
   for (const k of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CODEX_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN']) delete e[k];
@@ -66,11 +66,11 @@ function childEnv() {
 }
 
 // ---- Running one ----
-// Every worker running now. When Jarvis stops (his window closed, a restart, a crash), killAll() takes each one down
-// with everything it started (its shell and the scripts it ran). Found 2026-12-17: his window closed mid-project and
-// two of the email-cleanup step's node scripts carried on alone, still working on his Gmail.
+// Every worker running now. When Jarvis stops (the window closed, a restart, a crash), killAll() takes each one down
+// with everything it started (its shell and the scripts it ran). Found 2026-12-17: the window closed mid-project and
+// two of the email-cleanup step's node scripts carried on alone, still working on the owner's Gmail.
 // A worker's scripts can outlive the worker: found 2026-12-17, a worker started a looping shell and ended, so the
-// shell was no longer under anything of Jarvis's and taskkill /T missed it; it kept working on his Gmail. So while
+// shell was no longer under anything of Jarvis's and taskkill /T missed it; it kept working on the owner's Gmail. So while
 // workers run, everything under them is noted every 10 s (pid and start time), and killAll ends every noted one still
 // alive (the start time makes sure it is the same process, not a new one with a reused pid).
 const live = new Set();
@@ -227,7 +227,7 @@ async function withEngine(job, what, { order = ORDER, wait = true } = {}) {
   }
 }
 
-// A written answer from his subscriptions: no tools. messages as for OpenRouter. images: picture files (absolute
+// A written answer from the subscriptions: no tools. messages as for OpenRouter. images: picture files (absolute
 // paths) the answer is about; both plans read pictures.
 // engine: 'codex' or 'claude' to go to that plan first (the other one takes it when it can't); wait: as withEngine.
 export async function ask(messages, opts = {}) {

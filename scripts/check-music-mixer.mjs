@@ -1,4 +1,4 @@
-// Live check of the music mixer (src/voice/mixer.js): a real kept song, a real spoken sentence (speech.js, his real
+// Live check of the music mixer (src/voice/mixer.js): a real kept song, a real spoken sentence (speech.js, the real
 // voice service), and the sound that would go to the call, decoded back and measured. No Discord: the mixer's player
 // has no call, so this reads its sound itself. Also asks the real song writer (music.js generate) for one song.
 // node scripts/check-music-mixer.mjs
@@ -57,16 +57,16 @@ const saying = mx.say(sentence.body, sentence.type, item).then(() => { said = tr
 await listen(400);
 const over = await listen(1500);
 console.log(`  speech (${sentence.type}) over the song at 8%: rms ${over.rms}`);
-check(over.rms > low.rms * 2, 'his voice is heard over the background song');
-check(!songOver && mx.song, 'the song keeps playing while he talks (not paused, not ended)');
+check(over.rms > low.rms * 2, 'the voice is heard over the background song');
+check(!songOver && mx.song, 'the song keeps playing while they talk (not paused, not ended)');
 for (let i = 0; i < 300 && !said; i++) await listen(100);
 check(said, `the sentence finishes (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 await listen(600);
 const after = await listen(1500);
-console.log(`  song at 8% after he's done: rms ${after.rms}`);
-check(after.rms > 0 && after.rms < full.rms * 0.25 && !songOver, 'the background song carries on after he speaks');
+console.log(`  song at 8% after they're done: rms ${after.rms}`);
+check(after.rms > 0 && after.rms < full.rms * 0.25 && !songOver, 'the background song carries on after they speak');
 
-// Cut off mid-sentence (Travis says stop / talks over him).
+// Cut off mid-sentence (Travis says stop / talks over them).
 const s2 = speak('This sentence gets cut off before it is done, so it should stop at once and leave the music alone.');
 await s2.ready;
 const item2 = { text: 'cut sentence' };
@@ -101,7 +101,7 @@ await sleep(50);
 check(songOver, 'skip/stop ends the song and the queue moves on');
 mx.close();
 await listen(200);
-check(!mx.live && !mx.out, 'with the queue done the mixer ends and his speech goes straight to the call again');
+check(!mx.live && !mx.out, 'with the queue done the mixer ends and the speech goes straight to the call again');
 mx.stop();
 
 // The song writer for generate: one real song written for a style.

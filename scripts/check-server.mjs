@@ -109,7 +109,7 @@ await Promise.all([
     const owner = await run({ action: 'kick', user: config.ownerIds[0] });
     const self = await run({ action: 'ban', user: client.user.id });
     must(/^Error: couldn't find/.test(none) && /owns the server/.test(owner) && /the bot itself/.test(self), [none, owner, self].join(' / '));
-    return 'unknown name refused; the owner refused; himself refused';
+    return 'unknown name refused; the owner refused; the bot itself refused';
   }),
   check('the gate: orders go straight through, the five that cannot be taken back ask first', async () => {
     const tiers = Object.fromEntries(ACTIONS.map((a) => [a, reflex.tierOf('moderate', { action: a })]));
@@ -132,7 +132,7 @@ await Promise.all([
 ]);
 
 // One real model turn, with the tool wired the way index.js wires it.
-await check('model turn: asked what was posted in a channel, he reads it with moderate', async () => {
+await check('model turn: asked what was posted in a channel, they read it with moderate', async () => {
   const { turn, setDiscordTools } = await import('../src/brain.js');
   setDiscordTools({ moderate: (args) => run(args) });
   const busiest = [...guild.channels.cache.values()].filter((c) => c.messages?.fetch && c.lastMessageId && c.isTextBased() && !c.isVoiceBased()).sort((a, b) => (BigInt(b.lastMessageId) > BigInt(a.lastMessageId) ? 1 : -1))[0];

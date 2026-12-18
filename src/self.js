@@ -3,8 +3,8 @@ import { readFileSync, writeFileSync, statSync, mkdirSync } from 'node:fs';
 import { config, CONFIG_DIR, NAME, OWNER } from './config.js';
 import { log } from './log.js';
 
-// Who Jarvis is and how he sounds, both changed live (no restart):
-//   config/persona.md  his persona, the first thing in his system prompt, read fresh every turn
+// Who the assistant is and how they sound, both changed live (no restart):
+//   config/persona.md  the persona, the first thing in the system prompt, read fresh every turn
 //   config/voice.json  { voiceId, name }: a Fish Audio voice id (32 characters) or edge:<name>, read for every sentence
 // Travis changes them by telling Jarvis (the persona and my_voice tools) or by editing the files.
 
@@ -13,7 +13,7 @@ const PERSONA_BEFORE = path.join(CONFIG_DIR, 'persona-before.md');
 const VOICE_FILE = path.join(CONFIG_DIR, 'voice.json');
 const text = (file) => readFileSync(file, 'utf8').replace(/^﻿/, '').trim();
 
-export const DEFAULT_PERSONA = 'You are ' + NAME + ', ' + OWNER + '\'s assistant.\n\nNo opinions, recommendations or suggestions he didn\'t ask for. Call him sir.';
+export const DEFAULT_PERSONA = 'You are ' + NAME + ', ' + OWNER + '\'s assistant.\n\nNo opinions, recommendations or suggestions they didn\'t ask for. Call them sir.';
 
 export function persona() {
   try { const t = text(PERSONA_FILE); if (t) return t; } catch { /* no file yet */ }
@@ -46,8 +46,8 @@ export function personaTool({ action = 'show', text: next } = {}) {
 
 // ---- Travis's rules ----
 // config/rules.md: one rule per line, saved by Travis (the rules tool, or by editing the file). Read fresh every turn
-// and put in every prompt Jarvis works from: his replies, project planners, workers and doctor, and the site. They
-// stand above everything else in his instructions, the persona included. Only Travis changes them.
+// and put in every prompt Jarvis works from: the replies, project planners, workers and doctor, and the site. They
+// stand above everything else in the instructions, the persona included. Only Travis changes them.
 const RULES_FILE = path.join(CONFIG_DIR, 'rules.md');
 const RULES_HEAD = '# ' + OWNER + '\'s rules for ' + NAME + ': one per line, followed always.';
 
@@ -112,7 +112,7 @@ function voiceFile() {
     return cache.value;
   } catch { return null; }
 }
-// The voice he speaks in right now: config/voice.json, else JARVIS_VOICE_ID, else Ryan.
+// The voice in use right now: config/voice.json, else JARVIS_VOICE_ID, else Ryan.
 export function voiceId() {
   const v = String(voiceFile()?.voiceId ?? '').trim();
   return valid(v) ? v : config.voiceId;
@@ -167,7 +167,7 @@ export function voiceInfo() {
 export async function voiceList({ query = '', mine = false, n = 12 } = {}) {
   const r = mine ? await fishGet('/model', { self: true, page_size: 50 })
     : await fishGet('/model', { title: String(query).trim(), page_size: 40, page_number: 1, sort_by: 'score' });
-  // The same order as the my_voice tool's search: the most of his words in name, tags and description first.
+  // The same order as the my_voice tool's search: the most of the owner's words in name, tags and description first.
   const words = String(query).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const fits = (m) => { const hay = `${m.title} ${(m.tags ?? []).join(' ')} ${m.description ?? ''}`.toLowerCase(); return words.filter((w) => hay.includes(w)).length + ((m.languages ?? []).includes(config.language) ? 0.5 : 0); };
   const items = (r.items ?? []).filter((m) => mine || (m.type === 'tts' && m.state === 'trained'));
@@ -184,9 +184,9 @@ export async function voiceTool({ action = 'show', voice, query, n = 8 } = {}) {
   }
   if (action === 'search') {
     if (!String(query ?? '').trim()) return 'Error: no query: the name or the kind of voice to look for among Fish Audio\'s voices.';
-    // A name ("Paddington") or a kind of voice ("deep British male", "old wizard") (Travis, 2026-12-05: "give him a
-    // voice type to search for, and he can switch it"). Fish matches the words; of its top 40, the ones whose name,
-    // tags and description hold the most of his words come first, his language before others, Fish's order after that.
+    // A name ("Paddington") or a kind of voice ("deep British male", "old wizard") (Travis, 2026-12-05: "give [them] a
+    // voice type to search for, and [they] can switch it"). Fish matches the words; of its top 40, the ones whose name,
+    // tags and description hold the most of the owner's words come first, their language before others, Fish's order after that.
     const want = Math.min(20, Math.max(1, Number(n) || 8));
     const words = String(query).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
     const r = await fishGet('/model', { title: String(query).trim(), page_size: 40, page_number: 1, sort_by: 'score' });

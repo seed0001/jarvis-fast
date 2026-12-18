@@ -8,20 +8,20 @@ import * as memory from './memory.js';
 import * as db from './memory-db.js';
 import { Pressure, CFG, WANTS, FEELINGS, ROOM, REACTIONS } from './pressure.js';
 
-// Jarvis's mind: his pressure (pressure.js) wired into the bot (Travis, 2026-12-01: "implement the pressure system
+// The assistant's mind: their pressure (pressure.js) wired into the bot (Travis, 2026-12-01: "implement the pressure system
 // tied to temperature dynamics").
-//   heard      every line he hears (Travis's turns, everyone in the call, Travis's lines without his name) goes to the
-//              intake (intake.js, NVIDIA) in the background, in order, and into his pressure. Never in front of a reply.
-//   heartbeat  every tick_seconds (15 s) his pressure moves on (fading, flows, silence, load) and a want may fire.
-//   temperature  read fresh off his pressure for every round of every reply and every journal entry (temperature()):
+//   heard      every line they hear (Travis's turns, everyone in the call, Travis's lines without the name) goes to the
+//              intake (intake.js, NVIDIA) in the background, in order, and into their pressure. Never in front of a reply.
+//   heartbeat  every tick_seconds (15 s) the pressure moves on (fading, flows, silence, load) and a want may fire.
+//   temperature  read fresh off the pressure for every round of every reply and every journal entry (temperature()):
 //              high pressure (tension, unease, cognitive load) runs warm and creative, calm runs cool and reserved.
-//   wants      journal wants (self_ponder, realization, curiosity) and his load-band journaling: he thinks in the
-//              background, written in data/journal.jsonl. Spoken wants (asking, share, unease, nudge...): he only ever
-//              answers Travis, so a spoken want doesn't make him talk; it goes on his mind and rides into his next
-//              reply to Travis, where he brings it up only if it fits. Tone wants (irritation, the reactions) colour
-//              how he feels.
-//   what he says  each reply (and each report he speaks up with) is his pressure's "spoke": picked up, ignored or
-//              unanswered moves him.
+//   wants      journal wants (self_ponder, realization, curiosity) and the load-band journaling: they think in the
+//              background, written in data/journal.jsonl. Spoken wants (asking, share, unease, nudge...): they only ever
+//              answer Travis, so a spoken want doesn't make them talk; it goes on their mind and rides into their next
+//              reply to Travis, where they bring it up only if it fits. Tone wants (irritation, the reactions) colour
+//              how they feel.
+//   what they say  each reply (and each report they speak up with) is the pressure's "spoke": picked up, ignored or
+//              unanswered moves them.
 
 const JOURNAL_FILE = path.join(DATA_DIR, 'journal.jsonl');
 const RECENT = 12; // lines of the conversation a journal entry is written from
@@ -33,7 +33,7 @@ export const PRESS = new Pressure(DATA_DIR, NAME, emit);
 export const temperature = () => PRESS.reading().temperature;
 export const reading = () => PRESS.reading();
 
-// ---- Lines in, in order: what's heard (read by the intake first) and what he said ----
+// ---- Lines in, in order: what's heard (read by the intake first) and what the assistant said ----
 const queue = [];
 const ring = []; // [who, text]: the lines before, for the intake to read each one against
 let pumping = false;
@@ -50,7 +50,7 @@ export function heard(who, text, addressed = false) {
   pump();
 }
 
-// What he said (a reply to Travis, or a report he spoke up with). onMind: what was on his mind for that reply.
+// What the assistant said (a reply to Travis, or a report they spoke up with). onMind: what was on their mind for that reply.
 export function said(text, to = OWNER, onMind = null) {
   text = String(text ?? '').trim();
   if (!text) return;
@@ -84,10 +84,10 @@ async function pump() {
   } finally { pumping = false; }
 }
 
-// Lines into the conversation (memory.js) come here too: the room's, and Travis's lines without his name.
+// Lines into the conversation (memory.js) come here too: the room's, and Travis's lines without the name.
 memory.onRoom((who, text) => heard(who, text, false));
 
-// ---- What goes into his reply: how he feels, what's on his mind, his last journal thought ----
+// ---- What goes into the reply: how they feel, what's on their mind, their last journal thought ----
 export function head() {
   const t = Date.now() / 1000;
   const parts = [];
@@ -139,7 +139,7 @@ export async function act(want) {
     if (want.want === 'share') entry = journal(10).filter((e) => e.text).at(-1) ?? null;
     PRESS.s.on_mind = { at: t, want: want.want, why: want.why || want.want, target: want.target ?? null, ...(entry && { journal: entry.text }) };
     PRESS.save();
-    log('pressure', { message: 'on his mind for his next reply', want: want.want, why: want.why });
+    log('pressure', { message: 'on their mind for their next reply', want: want.want, why: want.why });
     return { onMind: PRESS.s.on_mind };
   }
   const [lo, hi] = want.sentences ?? [2, 4];
@@ -166,16 +166,16 @@ export function journal(n = 20) {
   return readFileSync(JOURNAL_FILE, 'utf8').split('\n').filter((l) => l.trim()).slice(-n).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 }
 
-// Things he learned (facts drawn out by the consolidator, reports compiled) feed growth and reflection.
+// Things the assistant learned (facts drawn out by the consolidator, reports compiled) feed growth and reflection.
 export const learned = (n = 1) => { if (n > 0) PRESS.learned(n); };
 
-// ---- As data, for his window (Mind / Thinking) ----
+// ---- As data, for the window (Mind / Thinking) ----
 export function mindData(n = 40) {
   const s = PRESS.snapshot();
   return { ...s, groups: { wants: WANTS, feelings: FEELINGS, room: ROOM, reactions: REACTIONS }, temps: (PRESS.s.temps ?? []).slice(-240), onMind: PRESS.s.on_mind ?? null, onMindMinutes: CFG.on_mind_minutes ?? 15, journal: journal(n).reverse(), temperatureCfg: CFG.temperature, tick: CFG.tick_seconds ?? 15 };
 }
 
-// ---- The mind tool: his pressure, his temperature, his journal ----
+// ---- The mind tool: the pressure, the temperature, the journal ----
 export function mindTool({ action = 'state', n = 10 } = {}) {
   const clock = (t) => new Date(t * 1000).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'short', timeStyle: 'short' });
   if (action === 'journal') {
@@ -200,6 +200,6 @@ export function mindTool({ action = 'state', n = 10 } = {}) {
     `Around: ${s.around.join(', ') || 'nobody in the last 10 minutes'}.`,
     `Strongest channels (value/threshold): ${top.join(', ') || 'none'}.`,
     `Last want: ${s.last_action ? `${s.last_action.bucket} (${s.last_action.doing}${s.last_action.target ? `, ${s.last_action.target}` : ''}) at ${clock(s.last_action.at / 1000)}` : 'none yet'}.`,
-    `On his mind: ${m ? `${m.why} (${minutesAgo(m.at)})` : 'nothing'}.`,
+    `On their mind: ${m ? `${m.why} (${minutesAgo(m.at)})` : 'nothing'}.`,
   ].join('\n');
 }

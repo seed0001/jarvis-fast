@@ -1,6 +1,6 @@
 // Discord / Servers: the servers Jarvis is in. Each one's channels by category (who's in each voice channel; a text
 // channel opens in Messages), every member with their roles, voice channel, timeout and warning (Manage opens them in
-// Moderation), and the roles. A server you own he runs; anywhere else he only looks.
+// Moderation), and the roles. A server you own they run; anywhere else they only look.
 (() => {
   const { el, time, ago } = ui;
   const ICON = { text: '#', voice: '🔊', forum: '💬', thread: '↳', category: '' };

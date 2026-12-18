@@ -45,7 +45,7 @@ r = await musicTool({ action: 'stop' });
 await sleep(300);
 check(/Stopped/.test(r) && !playing() && !/radio is on/.test(await musicTool({ action: 'queue' })), 'stop ends the radio');
 await sleep(300);
-check(!mixer.live, 'the mixer ends with the music, so his speech goes straight to the call');
+check(!mixer.live, 'the mixer ends with the music, so the speech goes straight to the call');
 
 r = await musicTool({ action: 'generate' });
 check(/^Error: give styles/.test(r), 'generate wants styles');

@@ -94,7 +94,7 @@ await Promise.all([
     must(/part 1 of \d+/.test(p1) && /Pythia/.test(p1) && /part 2 of/.test(p2), p1.slice(0, 300));
     return p1.split('\n')[0];
   }),
-  check('github: repo, tree, file, code search (his gh login)', async () => {
+  check('github: repo, tree, file, code search (the gh login)', async () => {
     const repo = await r.github({ action: 'repo', repo: 'EleutherAI/pythia' });
     const tree = await r.github({ action: 'tree', repo: 'EleutherAI/pythia' });
     const file = await r.github({ action: 'file', repo: 'EleutherAI/pythia', path: 'README.md' });
@@ -107,11 +107,11 @@ await Promise.all([
     const memory = await import('../src/memory.js');
     memory.roomLine('Chris', 'My new GPU is an RTX 5080 and I paid nine hundred dollars for it.');
     memory.roomLine('Travis', 'Nice, that is a good deal.');
-    const res = await turn({ text: 'Jarvis, what card did Chris just say he bought, and what did he pay?', where: 'voice', voice: true, onSentence: () => {} });
+    const res = await turn({ text: 'Jarvis, what card did Chris just say they bought, and what did they pay?', where: 'voice', voice: true, onSentence: () => {} });
     must(/5080/.test(res.text) && /(900|nine hundred)/i.test(res.text), `said: ${res.text}`);
     return res.text;
   }),
-  check('answers a line without his name, then recalls it from memory (no file search)', async () => {
+  check('answers a line without their name, then recalls it from memory (no file search)', async () => {
     const memory = await import('../src/memory.js');
     memory.roomLine('Andrew', 'I think the laptop fan is broken again.');
     await turn({ text: 'My coder rewrote my whole training script without asking me first.', where: 'voice', voice: true, onSentence: () => {} });
@@ -119,7 +119,7 @@ await Promise.all([
     must(!res.actions.length, `went to tools: ${res.actions.map((a) => a.tool).join(', ')}`);
     must(/training script|rewrote|coder/i.test(res.text) && /fan|laptop/i.test(res.text), `said: ${res.text}`);
     const logs = await turn({ text: "It's in your chat logs. Look at your chat logs: what did I say about my coder?", where: 'voice', voice: true, onSentence: () => {} });
-    must(!logs.actions.length, `went to tools for his own chat log: ${logs.actions.map((a) => a.tool).join(', ')}`);
+    must(!logs.actions.length, `went to tools for their own chat log: ${logs.actions.map((a) => a.tool).join(', ')}`);
     must(/training script|rewrote|without asking/i.test(logs.text), `said: ${logs.text}`);
     return `${res.text.replace(/\s+/g, ' ').slice(0, 160)} | logs: ${logs.text.replace(/\s+/g, ' ').slice(0, 120)}`;
   }),
@@ -128,7 +128,7 @@ await Promise.all([
     must(res.actions.some((a) => a.tool === 'paper_search'), `tools: ${res.actions.map((a) => a.tool).join(', ') || 'none'}; said ${res.text}`);
     return `${res.actions.map((a) => a.tool).join(', ')} -> ${res.text.replace(/\s+/g, ' ').slice(0, 200)}`;
   }),
-  check('talking over him: only two or more real words cut him off', async () => {
+  check('talking over them: only two or more real words cut them off', async () => {
     const { wordCount } = await import('../src/voice/call.js');
     const { config: c } = await import('../src/config.js');
     must(c.voice.cutMs === 1500, `the cut waits ${c.voice.cutMs} ms`);
@@ -137,7 +137,7 @@ await Promise.all([
     must(wordCount(one) < 2 && wordCount(two) >= 2 && wordCount(silence) === 0, `"${one}" ${wordCount(one)} / "${two}" ${wordCount(two)} / silence "${silence}"`);
     return `after 1.5 s: "${one || '(nothing)'}" ${wordCount(one)} word(s), no cut; silence 0 words, no cut; "${two}" ${wordCount(two)} words, cut`;
   }),
-  check('backup ear: local Whisper hears him when Groq can\'t', async () => {
+  check('backup ear: local Whisper hears the owner when Groq can\'t', async () => {
     const { transcribeLocal, loadWhisper } = await import('../src/voice/whisper-local.js');
     const { clean } = await import('../src/voice/hearing.js');
     const t0 = Date.now();
@@ -153,9 +153,9 @@ await Promise.all([
   }),
 ]);
 
-// His pressure (mind.js), once the turns above are done, so its own turn doesn't land in their conversation.
+// The pressure (mind.js), once the turns above are done, so its own turn doesn't land in their conversation.
 await Promise.all([
-  check('pressure: lines read by meaning (intake: NVIDIA, Groq when NVIDIA throttles) move his pressure and his temperature', async () => {
+  check('pressure: lines read by meaning (intake: NVIDIA, Groq when NVIDIA throttles) move their pressure and their temperature', async () => {
     const mind = await import('../src/mind.js');
     const memory = await import('../src/memory.js');
     const before = mind.reading();
@@ -164,14 +164,14 @@ await Promise.all([
     memory.roomLine('Dale', 'Jarvis, you are completely useless, you never listen to a single thing I say, I am sick of you!');
     const until = Date.now() + 240_000; // behind every line the checks above sent, on free readers that throttle
     while (mind.PRESS.s.last_intake?.speaker !== 'Dale' && Date.now() < until) await new Promise((r) => setTimeout(r, 250));
-    must(mind.PRESS.s.last_intake?.speaker === 'Dale', `Dale's line never reached his pressure (${mind.PRESS.s.lines.length - n} lines in)`);
+    must(mind.PRESS.s.last_intake?.speaker === 'Dale', `Dale's line never reached the pressure (${mind.PRESS.s.lines.length - n} lines in)`);
     const sig = mind.PRESS.s.last_intake.sig;
     must(Object.keys(sig).length > 0, `the intake read nothing: ${JSON.stringify(mind.PRESS.s.last_intake)}`);
     const after = mind.reading();
     must(after.tension > before.tension && after.temperature > before.temperature, `tension ${before.tension} -> ${after.tension}, temperature ${before.temperature} -> ${after.temperature}; read as ${JSON.stringify(sig)}`);
     return `temperature ${before.temperature} -> ${after.temperature} (pressure ${before.pressure.toFixed(3)} -> ${after.pressure.toFixed(3)}, tension ${before.tension.toFixed(2)} -> ${after.tension.toFixed(2)}); read by ${reader()} as ${JSON.stringify(sig)}`;
   }),
-  check('pressure: heartbeat, and a journal entry written at his live temperature (OpenRouter)', async () => {
+  check('pressure: heartbeat, and a journal entry written at their live temperature (OpenRouter)', async () => {
     const mind = await import('../src/mind.js');
     const want = await mind.beat();
     must(mind.PRESS.s.temperature && mind.PRESS.s.temps.length > 0, 'the heartbeat kept no temperature');
@@ -180,7 +180,7 @@ await Promise.all([
     must(/About who I am/.test(mind.mindTool({ action: 'journal', n: 1 })) && /Temperature now/.test(mind.mindTool({ action: 'temperature' })), 'the mind tool');
     return `heartbeat ${want ? `fired ${want.want} (${want.doing})` : 'no want'}; journal at ${rec.temperature}: "${rec.text.slice(0, 140)}"`;
   }),
-  check('model turn written at his live temperature, his mood in the prompt', async () => {
+  check('model turn written at their live temperature, their mood in the prompt', async () => {
     const mind = await import('../src/mind.js');
     const res = await turn({ text: 'Jarvis, what is your sampling temperature right now? Check it.', where: 'text' });
     must(res.temps.length > 0 && res.temps.every((t) => t >= 0.35 && t <= 1), `temperatures sent: ${JSON.stringify(res.temps)}`);

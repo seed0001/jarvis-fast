@@ -4,9 +4,9 @@
 //   - motion, one of the theme's: signal network (points of light that link up), scanner sweep (a scan line passing
 //     down over a grid of nodes that light as it crosses), sparks (welding sparks rising and fading), slow drift (dust
 //     in the air), or still.
-// It reacts to Jarvis: calmer when he's idle; quicker and brighter while he hears you, thinks or works (tools, screen
-// tasks, projects); a ring goes out from his mark each time he says a sentence and from the mic when he hears a line;
-// each thing he does sends a spark, a pulse along the network or an extra sweep, by the motion in use. While music
+// It reacts to Jarvis: calmer when they're idle; quicker and brighter while they hear you, think or work (tools, screen
+// tasks, projects); a ring goes out from their mark each time they say a sentence and from the mic when they hear a line;
+// each thing they do sends a spark, a pulse along the network or an extra sweep, by the motion in use. While music
 // plays it moves with the song (music.energy()). Paused while the window is hidden; one still frame for reduced motion.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,7 +38,7 @@
   // the "hot" colour of sparks and pulses: the accent lifted toward white (in a light theme, toward the text)
   const hot = (k = 0.45) => mix(area, light ? [20, 24, 30] : [255, 255, 255], k);
 
-  // ---- state: how lively he is ----
+  // ---- state: how lively the assistant is ----
   const st = { excite: 0, target: 0, busyUntil: 0, hearUntil: 0, speakUntil: 0, beat: 0 };
   const now = () => performance.now();
   const busy = (ms = 6000) => { st.busyUntil = Math.max(st.busyUntil, now() + ms); };
@@ -199,7 +199,7 @@
         }
       }
     } else if (motion === 'sparks') {
-      // a steady trickle, more while he's busy or the music hits
+      // a steady trickle, more while they're busy or the music hits
       const rate = (0.15 + ex * 0.8 + st.beat * 2) * pace;
       if (Math.random() < rate) burst(W * Math.random(), H + 4, 1 + ((Math.random() * 3) | 0));
       nx.lineCap = 'round';
@@ -229,7 +229,7 @@
       }
     }
 
-    // rings: from the mic when he hears, from his mark when he speaks
+    // rings: from the mic when they hear, from their mark when they speak
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i];
       r.r += (3.2 + ex * 2) * dt; r.life -= 0.011 * dt;
@@ -239,7 +239,7 @@
       nx.beginPath(); nx.arc(r.x, r.y, r.r, 0, 6.283); nx.stroke();
     }
 
-    // on <html>: skin.css reads these (the aurora while busy, the glow while he speaks)
+    // on <html>: skin.css reads these (the aurora while busy, the glow while they speak)
     const e2 = ex.toFixed(2);
     if (e2 !== shownEx) { shownEx = e2; root.style.setProperty('--excite', e2); }
     const isBusy = t < st.busyUntil || t < st.speakUntil;
@@ -253,8 +253,8 @@
   new MutationObserver(() => { last = now(); schedule(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
   function still() { cancelAnimationFrame(raf); raf = 0; frame(now()); } // one frame (schedule() won't go on)
 
-  // ---- what he's doing (the events the window already gets) ----
-  // His name in a heard line (the name his owner gave him, once the window knows it), as a whole word, any case.
+  // ---- what the assistant is doing (the events the window already gets) ----
+  // Their name in a heard line (the name their owner gave them, once the window knows it), as a whole word, any case.
   const saysHisName = (text) => {
     if (!window.api?.named) return false;
     const name = window.api.assistant.toLowerCase();

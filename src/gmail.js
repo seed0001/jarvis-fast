@@ -5,9 +5,9 @@ import path from 'node:path';
 import { ROOT, OWNER, NAME } from './config.js';
 import { log } from './log.js';
 
-// Travis's Gmail (2026-12-16, his word: "go through it and send emails and all that stuff"), through Google's own
+// Travis's Gmail (2026-12-16, their word: "go through it and send emails and all that stuff"), through Google's own
 // Gmail API, plain fetch, no library. Sign-in is Google's installed-app flow (loopback + PKCE): run once with
-// google-signin.bat (one sign-in for his whole Google account, google.js), Travis clicks Allow in the browser, and the refresh token is kept in data/gmail/token.json. His
+// google-signin.bat (one sign-in for their whole Google account, google.js), Travis clicks Allow in the browser, and the refresh token is kept in data/gmail/token.json. Their
 // password never passes through here.
 //
 // Files (always in the real data folder, also under a check's throwaway JARVIS_DATA_DIR: the mailbox is the real one):
@@ -17,16 +17,16 @@ import { log } from './log.js';
 //
 // The gate (reflex.js): reading, searching, labels, archive, read/unread, star and drafts run at once (all can be put
 // back); trash asks; send, reply, forward and send_draft are 'high' and their pattern is per recipient, so every new
-// person he writes to asks Travis, no answer is a no.
+// person the assistant writes to asks Travis, no answer is a no.
 
 export const GMAIL_DIR = path.join(ROOT, 'data', 'gmail');
 const CLIENT_FILE = path.join(GMAIL_DIR, 'client.json');
 const TOKEN_FILE = path.join(GMAIL_DIR, 'token.json');
-// One sign-in for Travis's whole Google account (2026-12-17, his word: "access to the entire Google ecosystem that
+// One sign-in for Travis's whole Google account (2026-12-17, their word: "access to the entire Google ecosystem that
 // I'm connected to"). gmail.modify: read, send, drafts, labels, trash (deleting for good is never offered). The rest
 // is google.js: Calendar, Drive (and so every Docs/Sheets/Slides/Forms file), Docs, Sheets, Slides, Contacts (and
 // "other contacts"), Tasks, YouTube, Forms, Photos (the picker: Google closed whole-library reading to all outside
-// apps on 2025-03-31), Blogger, and cloud-platform (his Google Cloud projects; also how the sign-in turns these APIs
+// apps on 2025-03-31), Blogger, and cloud-platform (their Google Cloud projects; also how the sign-in turns these APIs
 // on in the Jarvis project). Google Keep has no API for personal accounts (only Workspace business domains).
 const G = 'https://www.googleapis.com/auth/';
 export const SCOPES = ['openid', 'email', 'profile', `${G}gmail.modify`, `${G}calendar`, `${G}drive`, `${G}documents`, `${G}spreadsheets`,
@@ -144,7 +144,7 @@ export async function accessToken() {
 }
 
 // Gmail allows each user a few concurrent requests and 15,000 "units" a minute (a message read is 5). Found
-// 2026-12-16, his first hour with it: three searches at once, each reading 50 messages side by side, hit "Too many
+// 2026-12-16, the first hour with it: three searches at once, each reading 50 messages side by side, hit "Too many
 // concurrent requests for user" and then the per-minute quota. So every call goes through one queue, at most
 // MAX_AT_ONCE at a time, and a refusal for rate or quota waits and tries again (1 s, 2 s, 4 s, 8 s, 16 s).
 const MAX_AT_ONCE = 4;
@@ -288,7 +288,7 @@ async function replyParts(m, all) {
   const me = await myAddress();
   const from = header(m, 'Reply-To') || header(m, 'From');
   const fromMe = addr(header(m, 'From')) === me;
-  // Replying to his own sent mail goes to whom it was sent to.
+  // Replying to the owner's own sent mail goes to whom it was sent to.
   const to = fromMe ? asList(header(m, 'To')) : [from];
   const cc = all ? [...asList(header(m, 'To')), ...asList(header(m, 'Cc'))].filter((a) => addr(a) !== me && !to.some((t) => addr(t) === addr(a))) : [];
   const subj = header(m, 'Subject');
@@ -306,7 +306,7 @@ export const EMAIL_TOOL = {
   type: 'function',
   function: {
     name: 'email',
-    description: '' + OWNER + '\'s Gmail (his own account). Reading: inbox (newest in the inbox; unread only with unread), search (Gmail search words: from:, to:, subject:, is:unread, has:attachment, newer_than:2d, label:, older_than:, "exact words"), read (one message in full, by id), thread (the whole conversation, by id of any message in it or the thread), labels (his labels), drafts (his drafts), attachment (save a message\'s attachments to a folder on this PC, then read_file can open them), status (signed-in address and inbox counts). Writing: send (to, subject, body; cc, bcc, attachments as file paths), reply (id, body; all to reply to everyone), forward (id, to, body), draft (the same fields as send, or id + body for a draft reply; kept as a draft, not sent), send_draft (draft id), label / unlabel (ids, label: made if new), archive, mark_read, mark_unread, star, unstar, trash, untrash (ids: one or many). Write emails in ' + OWNER + '\'s voice as him, signed the way he signs, plain text. Going through his mail: inbox or search first, then read what matters. Every id comes from inbox, search, read or drafts. Never send, reply or forward anything ' + OWNER + ' didn\'t ask for; the gate asks him before each new person.',
+    description: '' + OWNER + '\'s Gmail (their own account). Reading: inbox (newest in the inbox; unread only with unread), search (Gmail search words: from:, to:, subject:, is:unread, has:attachment, newer_than:2d, label:, older_than:, "exact words"), read (one message in full, by id), thread (the whole conversation, by id of any message in it or the thread), labels (their labels), drafts (their drafts), attachment (save a message\'s attachments to a folder on this PC, then read_file can open them), status (signed-in address and inbox counts). Writing: send (to, subject, body; cc, bcc, attachments as file paths), reply (id, body; all to reply to everyone), forward (id, to, body), draft (the same fields as send, or id + body for a draft reply; kept as a draft, not sent), send_draft (draft id), label / unlabel (ids, label: made if new), archive, mark_read, mark_unread, star, unstar, trash, untrash (ids: one or many). Write emails in ' + OWNER + '\'s voice as them, signed the way they sign, plain text. Going through their mail: inbox or search first, then read what matters. Every id comes from inbox, search, read or drafts. Never send, reply or forward anything ' + OWNER + ' didn\'t ask for; the gate asks them before each new person.',
     parameters: {
       type: 'object',
       properties: {
@@ -347,8 +347,8 @@ export async function emailTool(a = {}) {
       return ms.length ? `${a.unread ? 'Unread in' : 'Newest in'} the inbox (${ms.length}):\n${ms.map(line).join('\n')}` : a.unread ? 'Nothing unread in the inbox.' : 'The inbox is empty.';
     }
     case 'search': {
-      // A sender or name given in the wrong field still searches (2026-12-16 he sent name: "Dave" with no query, and
-      // failed the same way until the loop guard cut him off).
+      // A sender or name given in the wrong field still searches (2026-12-16 the assistant sent name: "Dave" with no query, and
+      // failed the same way until the loop guard cut them off).
       if (!String(a.query ?? '').trim()) a.query = [a.name, a.to, a.subject, a.label && `label:${a.label}`].filter(Boolean).join(' ');
       if (!String(a.query ?? '').trim()) return 'Error: search needs query, the Gmail search words (e.g. "from:dave newer_than:7d").';
       const ms = await list(a.query, a.max);
@@ -371,7 +371,7 @@ export async function emailTool(a = {}) {
     case 'labels': {
       const all = await labels(true);
       const mine = all.filter((l) => l.type === 'user').map((l) => l.name).sort();
-      return `His labels: ${mine.join(', ') || '(none of his own)'}\nGmail's: ${all.filter((l) => l.type === 'system').map((l) => l.name).join(', ')}`;
+      return `Their labels: ${mine.join(', ') || '(none of their own)'}\nGmail's: ${all.filter((l) => l.type === 'system').map((l) => l.name).join(', ')}`;
     }
     case 'drafts': {
       const r = await api('GET', `/drafts?maxResults=${Math.min(Number(a.max) || 15, 50)}`);

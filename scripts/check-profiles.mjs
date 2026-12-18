@@ -1,4 +1,4 @@
-// Live check of per-person profiles (memory-db.js profiles, consolidator.js, memory.js context) on a copy of his real
+// Live check of per-person profiles (memory-db.js profiles, consolidator.js, memory.js context) on a copy of the real
 // memory, never the real one:
 //   1. The fact-drawer, run for real (OpenRouter) on the two conversations that put other people's facts into Travis's
 //      profile on 2026-12-16: ultrahal's prison talk (ab0479e0...) and Michael Lynn's "smart and fast" (7a638d8e...).
@@ -58,8 +58,8 @@ await check('a turn\'s memory: Travis\'s profile and the others\' kept in separa
   const others = ctx.split('What you know about the other people here')[1] ?? '';
   must(mine, 'no Travis block');
   must(!/prison|smart and fast/i.test(mine), 'Travis\'s block has another person\'s fact');
-  must(/ultrahal:\n[\s\S]*prison/i.test(others), 'ultrahal\'s profile not shown under his name');
-  must(/Michael Lynn:\n[\s\S]*smart and fast/i.test(others), 'Michael Lynn\'s profile not shown under his name');
+  must(/ultrahal:\n[\s\S]*prison/i.test(others), 'ultrahal\'s profile not shown under their name');
+  must(/Michael Lynn:\n[\s\S]*smart and fast/i.test(others), 'Michael Lynn\'s profile not shown under their name');
   return `${others.split('\n').filter((l) => /^\S.*:$/.test(l)).map((l) => l.slice(0, -1)).join(', ')} shown apart from Travis`;
 });
 

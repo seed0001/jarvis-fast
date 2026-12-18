@@ -50,7 +50,7 @@ export async function check(grounds, reply) {
   if (!grounds || !String(reply ?? '').trim()) return null;
   const started = Date.now();
   try {
-    // The fact-check slot (slots.js): his conversation model, another OpenRouter model, or one of his subscriptions.
+    // The fact-check slot (slots.js): the conversation model, another OpenRouter model, or one of the subscriptions.
     const { text: raw, by } = await writeWho('check', [
       { role: 'system', content: JUDGE },
       { role: 'user', content: `CONTEXT:\n${contextText(grounds)}\n\n----------\n\nREPLY:\n${reply}` },
@@ -80,7 +80,7 @@ export async function checkTurn(grounds, reply, { started, where, revised = null
   return r;
 }
 
-// Revised reply (config.revisedReply): his first answer and its claim check, looked over together, and one combined
+// Revised reply (config.revisedReply): the first answer and its claim check, looked over together, and one combined
 // answer written from both. The draft went out to no one. Same persona and context as the draft (the system prompt and
 // the conversation), with this turn's tool results and memory hits laid out, since the rewrite is a plain call with no
 // tools. Returns the combined answer, or the draft as it was when the check or the rewrite failed.

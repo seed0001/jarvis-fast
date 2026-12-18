@@ -1,5 +1,5 @@
-// Direct commands: the fast way to do a screen step (Travis, 2026-12-16: "He's got to know what is faster, for him to
-// try to navigate the screen or for him to just issue the command"). "Go to YouTube" took 37 s through the planner
+// Direct commands: the fast way to do a screen step (Travis, 2026-12-16: "[They've] got to know what is faster, for [them] to
+// try to navigate the screen or for [them] to just issue the command"). "Go to YouTube" took 37 s through the planner
 // (load, look, plan, click), plus the question first; opened directly it is under a second.
 //
 // A task is split into steps ("open YouTube and search for cats" is two). For each step the decision engine
@@ -127,7 +127,7 @@ const low = (s) => clean(s).toLowerCase().replace(/[.!?]+$/, '');
 const wordRe = (w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`, 'i');
 // "youtube dot com" -> "youtube.com"
 const spokenDots = (s) => s.replace(/\s+dot\s+(com|org|net|io|ai|dev|co|gg|app|tv|me|uk|us|edu|gov|info|xyz)\b/gi, '.$1');
-// His name at the front of a request, as it is said or heard (his name and every word that wakes him).
+// The assistant's name at the front of a request, as it is said or heard (the name and every word that wakes them).
 const CALLED = [...new Set([NAME_RE, ...config.wakeWords.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))])].join('|');
 const CALLED_FIRST = new RegExp(`^(hey\\s+)?(?:${CALLED})[\\s,]*`, 'i');
 // The asking words around a step: "Jarvis, can you please pull up ..." -> "pull up ..."

@@ -1,6 +1,6 @@
-// Settings / General: who Jarvis is (his persona, live) and your rules for him (live, above everything else he's told),
-// then his general settings from .env: who he listens to, his wake word, how much conversation he carries, background
-// thinking and projects, his links. A .env setting is written at once and is in effect from his next start; the
+// Settings / General: who the assistant is (their persona, live) and your rules for them (live, above everything else they're told),
+// then their general settings from .env: who they listen to, their wake word, how much conversation they carry, background
+// thinking and projects, their links. A .env setting is written at once and is in effect from their next start; the
 // banner offers the restart.
 //
 // Also the shared pieces the other two Settings pages use: ui.settingsCards (a card per group of settings, one row
@@ -13,7 +13,7 @@
     if (s.kind === 'choice') return el('select.field', { 'aria-label': s.label }, el('option', { value: '', text: s.from && s.from !== s.key ? `as ${s.from} says (${s.value})` : `default (${s.fallback || 'blank'})` }), ...s.choices.map((c) => el('option', { value: c, text: c, selected: c === s.value && s.from === s.key })));
     if (s.kind === 'switch') return el('select.field', { 'aria-label': s.label }, el('option', { value: 'true', text: 'On', selected: /^(1|true|yes|on)$/i.test(s.value) }), el('option', { value: 'false', text: 'Off', selected: !/^(1|true|yes|on)$/i.test(s.value) }));
     if (s.kind === 'secret') return el('input.field', { type: 'password', autocomplete: 'off', placeholder: s.set ? 'Paste a new key to replace it' : 'Paste the key', 'aria-label': `${s.label} key` });
-    return el('input.field', { type: s.kind === 'number' ? 'number' : 'text', min: s.kind === 'number' ? 0 : null, value: s.from === s.key ? s.value : '', placeholder: s.from && s.from !== s.key ? `${s.value} (from ${s.from})` : s.fallback ? `default: ${s.fallback}` : s.kind === 'engine' ? 'blank: his conversation model' : '', 'aria-label': s.label });
+    return el('input.field', { type: s.kind === 'number' ? 'number' : 'text', min: s.kind === 'number' ? 0 : null, value: s.from === s.key ? s.value : '', placeholder: s.from && s.from !== s.key ? `${s.value} (from ${s.from})` : s.fallback ? `default: ${s.fallback}` : s.kind === 'engine' ? 'blank: their conversation model' : '', 'aria-label': s.label });
   }
 
   function row(s, after, extra) {
@@ -40,14 +40,14 @@
     return [...groups].map(([g, items]) => el('section.card.wide', {}, el('h2', { text: g }), ...items.map((s) => row(s, after, extras[s.key]))));
   };
 
-  // Settings written since he started, and the button that restarts him to put them in effect.
+  // Settings written since the last start, and the button that restarts the assistant to put them in effect.
   ui.restartBanner = (d) => {
     if (!d.pending.length) return null;
     return el('section.card.wide.restart-card', {},
-      el('div', {}, el('strong', { text: 'Changed since he started: ' }), d.pending.join(', ')),
-      el('div.wf-meta', { text: 'These are read when he starts. Restart him to put them in effect; he\'s back in about ten seconds.' }),
+      el('div', {}, el('strong', { text: 'Changed since they started: ' }), d.pending.join(', ')),
+      el('div.wf-meta', { text: 'These are read when they start. Restart them to put them in effect; they\'re back in about ten seconds.' }),
       el('div.btn-row.top-gap', {}, action(`Restart ${api.assistant} now`, async () => {
-        if (!confirm(`Restart ${api.assistant} now? He leaves the call and comes back in about ten seconds.`)) return;
+        if (!confirm(`Restart ${api.assistant} now? They leave the call and come back in about ten seconds.`)) return;
         toast((await api.post('/api/settings/restart')).text);
       }, 'primary')));
   };
@@ -59,19 +59,19 @@
       const wrap = el('div.grid');
       root.append(wrap);
 
-      const persona = el('textarea.field.area', { rows: 8, 'aria-label': 'His persona' });
-      const personaCard = el('section.card', {}, el('h2', { text: 'Who he is' }),
-        el('p.hint', { text: 'His persona: the first thing in everything he\'s told. In effect from his next reply.' }), persona,
+      const persona = el('textarea.field.area', { rows: 8, 'aria-label': 'Their persona' });
+      const personaCard = el('section.card', {}, el('h2', { text: 'Who they are' }),
+        el('p.hint', { text: 'Their persona: the first thing in everything they\'re told. In effect from their next reply.' }), persona,
         el('div.btn-row', {},
           action('Save', async () => { const r = await api.post('/api/settings/persona', { text: persona.value }); toast(r.text); persona.value = r.persona; }, 'primary'),
-          action('Put back the one before', async () => { if (!confirm('Put back his persona from before the last change?')) return; const r = await api.post('/api/settings/persona', { undo: true }); toast(r.text); persona.value = r.persona; })));
+          action('Put back the one before', async () => { if (!confirm('Put back their persona from before the last change?')) return; const r = await api.post('/api/settings/persona', { undo: true }); toast(r.text); persona.value = r.persona; })));
 
       const ruleList = el('ol.rules');
-      const newRule = el('input.field', { type: 'text', placeholder: 'A new rule he always follows…', 'aria-label': 'New rule' });
+      const newRule = el('input.field', { type: 'text', placeholder: 'A new rule they always follow…', 'aria-label': 'New rule' });
       const addRule = action('Add', async () => { const r = await api.post('/api/settings/rules', { action: 'add', text: newRule.value }); toast(r.text); newRule.value = ''; drawRules(r.rules); }, 'primary');
       newRule.addEventListener('keydown', (e) => { if (e.key === 'Enter') addRule.click(); });
       const rulesCard = el('section.card', {}, el('h2', { text: 'Your rules' }),
-        el('p.hint', { text: 'He follows every one, always: replies, tools, project steps, background work. They stand above his persona. In effect from his next reply.' }),
+        el('p.hint', { text: 'Every rule is followed, always: replies, tools, project steps, background work. Rules stand above the persona. In effect from the next reply.' }),
         ruleList, el('div.inline', {}, newRule, addRule));
 
       function drawRules(rules) {

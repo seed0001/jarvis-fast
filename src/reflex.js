@@ -28,7 +28,7 @@ const ON_TIMEOUT = { standard: 'approve', high: 'deny' };
 // run at once (Travis, 2026-12-02: "it's got to be more streamlined than this"). train, stop and use take her offline
 // or change her version, so those still ask.
 const DESK_SAFE = new Set(['make', 'download', 'import', 'compile']);
-// A command that only reads (files, folders, text, processes) runs at once too. Found 2026-12-02: he waited on Travis's
+// A command that only reads (files, folders, text, processes) runs at once too. Found 2026-12-02: the assistant waited on Travis's
 // approval just to read a set file and to search a script, and it cost whole minutes of a call. Every part of the
 // command, split on ; | and new lines, has to start with a reading command, and nothing in it may write, delete, start,
 // stop or call a program.
@@ -39,12 +39,12 @@ export function readOnlyCommand(command) {
   if (!cmd || WRITES.test(cmd)) return false;
   return cmd.split(/[;|\n]/).map((s) => s.trim()).filter(Boolean).every((s) => READ_CMDS.test(s.split(/\s+/)[0]));
 }
-// The Discord server (moderation.js). Travis's order goes straight through, the moment he gives it (the workshop's
+// The Discord server (moderation.js). Travis's order goes straight through, the moment they give it (the workshop's
 // rule, kept): looking, reading and every ordinary change run at once. The five that can't be taken back (someone
-// thrown out, a channel or role and everything in it gone, messages wiped) ask him first, every time until he has said
+// thrown out, a channel or role and everything in it gone, messages wiped) ask the owner first, every time until they have said
 // yes to that kind five times, and no answer means it isn't done.
 export const MOD_ASK = new Set(['kick', 'ban', 'delete_channel', 'delete_role', 'clear', 'move_messages']);
-// The AI Evolution site (site-link.js): looking and reading run at once; writing there under his name (a chat line, a
+// The AI Evolution site (site-link.js): looking and reading run at once; writing there under the owner's name (a chat line, a
 // forum post, a task, listening to a call) asks like any other change.
 const SITE_READS = new Set(['status', 'rooms', 'read', 'forum', 'projects', 'files', 'transfers', 'store', 'sales', 'wiki', 'requests', 'page', 'members']);
 // Projects (projects.js): planning, looking and the workers' own wait / step_result / finish_step run at once; starting
@@ -53,13 +53,13 @@ const PROJECT_CHANGES = new Set(['start', 'resume', 'pause', 'cancel', 'retry_st
 const WORKER_OWN = new Set(['wait', 'step_result', 'finish_step']);
 // The screen (screen.js): doing a task on it and playing a workflow back act on the PC, so they ask like any other
 // change (each workflow by its name; a task until two yeses). Teaching (Travis's own hands do it), looking, recording
-// what he does, and saving, naming or scheduling workflows run at once; deleting one asks.
+// what the owner does, and saving, naming or scheduling workflows run at once; deleting one asks.
 const SCREEN_ASK = new Set(['do']);
 const WORKFLOW_ASK = new Set(['run', 'delete']);
-// His Gmail (gmail.js): looking, labels, archive, read/unread, stars and drafts run at once (all can be put back).
+// The owner's Gmail (gmail.js): looking, labels, archive, read/unread, stars and drafts run at once (all can be put back).
 // Trash asks like any change. Sending (send, reply, forward, a draft sent) is 'high': asked every time per recipient
 // set until Travis has said yes to those people five times, and no answer means it isn't sent.
-// The rest of his Google account (google.js): reading runs at once, making and changing things asks like any change,
+// The rest of their Google account (google.js): reading runs at once, making and changing things asks like any change,
 // and deleting, trashing, sharing, invites (Google emails the people), public posts and raw non-GET calls are 'high'.
 export const tierOf = (tool, args = {}) => (tool === 'email' ? (EMAIL_SENDS.has(args?.action) ? 'high' : EMAIL_READS.has(args?.action) ? 'safe' : 'standard')
   : tool === 'google' ? googleTier(args)
@@ -69,7 +69,7 @@ export const tierOf = (tool, args = {}) => (tool === 'email' ? (EMAIL_SENDS.has(
   : WORKER_OWN.has(tool) ? 'safe'
   : tool === 'site' ? (SITE_READS.has(args?.action ?? 'status') ? 'safe' : 'standard')
   : tool === 'moderate' ? (MOD_ASK.has(args?.action) ? 'high' : 'safe')
-  // Updating himself (updater.js) replaces his own code and restarts him: asked every time like a restart; looking runs at once.
+  // Updating itself (updater.js) replaces the assistant's own code and restarts them: asked every time like a restart; looking runs at once.
   : tool === 'update' ? (args?.action === 'apply' ? 'high' : 'safe')
   : SAFE.has(tool) || (tool === 'amy_training' && DESK_SAFE.has(args?.action)) || (tool === 'run_command' && readOnlyCommand(args?.command)) ? 'safe' : HIGH.has(tool) ? 'high' : 'standard');
 
@@ -111,7 +111,7 @@ export async function patternOf(tool, args = {}) {
   }
 }
 
-// ---- What Jarvis says when he asks ----
+// ---- What the assistant says when they ask ----
 // Commands are asked about by what they do (the call's purpose), never read out word for word.
 const clip = (s, n) => (String(s).length > n ? `${String(s).slice(0, n)}…` : String(s));
 const purposeOf = (args) => clip(String(args.purpose ?? '').trim().replace(/[.!?\s]+$/, '').replace(/^to\s+/i, '').replace(/^\w/, (c) => c.toLowerCase()), 160);
@@ -175,7 +175,7 @@ export function describe(tool, args = {}) {
     default: return `use ${tool}`;
   }
 }
-// The parts of his member page a change touches, for asking him: " (headline, theme, effects)".
+// The parts of the owner's member page a change touches, for asking them: " (headline, theme, effects)".
 function pageParts(a) {
   let p = a.page;
   if (typeof p === 'string') { try { p = JSON.parse(p); } catch { p = null; } }
@@ -248,8 +248,8 @@ function record({ tool, args = {}, pattern, reason, decision, redirect = '', aut
 }
 
 // ---- Refusals: a no sticks ----
-// Travis, 2026-12-17: "I told him multiple times, and this has happened before, not to do something, and I gave him a
-// reason why. Yet the tool call still pushes him to try to ask again and again and again." Found in the log: 16 of 50
+// Travis, 2026-12-17: "I told [them] multiple times, and this has happened before, not to do something, and I gave [them] a
+// reason why. Yet the tool call still pushes [them] to try to ask again and again and again." Found in the log: 16 of 50
 // no's and redirects since Nov 29 were followed by the same kind of question within 10 minutes, most within seconds
 // (the payday event: "No, Jarvis" at 2:23:07, the same $1,900 event asked again at 2:23:14; then, 13 minutes later
 // and unasked, the same event through a raw Google request). REDIRECT-POLICY.md has the whole of it. So:
@@ -257,9 +257,9 @@ function record({ tool, args = {}, pattern, reason, decision, redirect = '', aut
 //     thing (the event, the email, the page...), Travis's reason, and when.
 //   - In the request it was said in, the goal is closed: a call for it is turned down without asking, and the model is
 //     told the answer stands. A real redirect ("no, do it without the amount") gets one new try, asked only when it's
-//     really different from what he turned down. At most two questions about one goal in one request.
+//     really different from what they turned down. At most two questions about one goal in one request.
 //   - After that it stands across requests for the same thing, until Travis's own line brings the subject up again,
-//     he lifts it in his window, or 12 hours pass. A turn he didn't start for it (a side remark that woke Jarvis, a
+//     they lift it in the window, or 12 hours pass. A turn they didn't start for it (a side remark that woke Jarvis, a
 //     thought brought up, a project's worker) can't reopen it.
 //   - A hard no ("I already told you no", "stop asking", "drop it") closes the whole goal, whatever the thing.
 // Kept in data/refusals.json.
@@ -313,7 +313,7 @@ export function thingOf(tool, args = {}) {
   if (tool === 'write_file' || tool === 'edit_file') return String(a.path ?? '').trim();
   return describe(tool, a);
 }
-// His name as people say or type it: the name itself and every word that wakes him (config.wakeWords).
+// The assistant's name as people say or type it: the name itself and every word that wakes them (config.wakeWords).
 const CALLED_WORDS = [...new Set([NAME.toLowerCase(), ...config.wakeWords])];
 const CALLED = CALLED_WORDS.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 const CALLED_LEADS = new RegExp(`^\\s*(hey\\s+)?(?:${CALLED})[\\s,.!?-]*`, 'i');
@@ -322,7 +322,7 @@ const CALLED_IN = new RegExp(`\\b(?:${CALLED})\\b`, 'i');
 const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'your', 'you', 'from', 'into', 'about', 'what', 'when', 'just', 'have', 'will', 'would', 'could', 'should', 'there', 'them', 'they', ...CALLED_WORDS.flatMap((w) => w.match(/[a-z][a-z']{2,}/g) ?? []), 'put', 'make', 'want', 'need', 'please', 'okay', 'yeah', 'like', 'get', 'got', 'can', 'all', 'its', 'it\'s', 'are', 'was', 'not', 'don\'t', 'any', 'out', 'one', 'now', 'run', 'use']);
 const keyWords = (s) => [...new Set(String(s ?? '').toLowerCase().match(/[a-z][a-z']{2,}/g) ?? [])].filter((w) => !STOP.has(w));
 const overlap = (a, b) => { const B = new Set(b); return a.filter((w) => B.has(w)).length; };
-// The words Travis would use to bring a goal back up himself.
+// The words Travis would use to bring a goal back up themselves.
 const GOAL_WORDS = {
   calendar: /\b(calendar|event|appointment|schedul\w*|reminder|remind)\b/i,
   email: /\b(e-?mail|mail|send|reply|forward)\b/i,
@@ -365,11 +365,11 @@ function bringsUp(r, heard) {
   if (Date.now() - r.at < 10 * 60_000 && /\b(go ahead and|put|add|do|try|make|set|send)\b.*\b(it|that|this|them)\b/i.test(h) && !/\b(don'?t|no|not|never)\b/i.test(h)) return true;
   return false;
 }
-// A note for his replies and his thinking: what Travis has turned down and why. Settled, not unfinished.
+// A note for the assistant's replies and thinking: what Travis has turned down and why. Settled, not unfinished.
 export function settledNote() {
   const list = loadRefusals();
   if (!list.length) return '';
-  return `Settled: ${OWNER} said no to these. They are not unfinished work: don't bring them up again, retry them, or find another way to do them unless he asks for them himself.\n${list.slice(-8).map((r) => `- ${shortClock(r.at)}: ${r.what}${r.reason ? ` (his reason: "${clip(r.reason, 160)}")` : ''}${r.hard ? ' (he told you to stop asking about it)' : ''}`).join('\n')}`;
+  return `Settled: ${OWNER} said no to these. They are not unfinished work: don't bring them up again, retry them, or find another way to do them unless they ask for them themselves.\n${list.slice(-8).map((r) => `- ${shortClock(r.at)}: ${r.what}${r.reason ? ` (their reason: "${clip(r.reason, 160)}")` : ''}${r.hard ? ' (they told you to stop asking about it)' : ''}`).join('\n')}`;
 }
 export function refusalsData() { return loadRefusals().reverse(); }
 // Is this text about something Travis turned down? (Background thinking drops a thought to bring up that is.)
@@ -398,9 +398,9 @@ function refusedAlready(tool, args, pattern, what, task, heard, guest) {
     const asks = task.asks?.[goal] ?? 0;
     const retry = last.kind === 'redirect' && !last.retried && argsKey(args) !== last.argsKey;
     if (!retry || asks >= MAX_ASKS) {
-      return { goal, note: `[Not run, and not asked: ${OWNER} already said no to ${last.what} a moment ago${last.reason ? `, because: "${clip(last.reason, 300)}"` : ''}. That answer stands for this request. Don't ask again and don't try it another way (another tool, a raw request, a command or the screen). Tell him in one short line that you won't, then carry on with anything else he asked.]` };
+      return { goal, note: `[Not run, and not asked: ${OWNER} already said no to ${last.what} a moment ago${last.reason ? `, because: "${clip(last.reason, 300)}"` : ''}. That answer stands for this request. Don't ask again and don't try it another way (another tool, a raw request, a command or the screen). Tell them in one short line that you won't, then carry on with anything else they asked.]` };
     }
-    last.retried = true; // his redirect's one new try: asked below
+    last.retried = true; // the redirect's one new try: asked below
     return null;
   }
   // From an earlier request: stands until Travis's own line brings it up.
@@ -412,7 +412,7 @@ function refusedAlready(tool, args, pattern, what, task, heard, guest) {
     log('reflex', { message: `refusal lifted: the owner brought it up again ("${clip(heard, 120)}")`, goal, what: r.what });
     return null;
   }
-  return { goal, refusal: r, note: `[Not run, and not asked: ${OWNER} said no to ${r.what} at ${shortClock(r.at)}${r.reason ? `, because: "${clip(r.reason, 300)}"` : ''}${r.hard ? ', and told you to stop asking about it' : ''}. That stands until he brings it up himself. Don't ask about it, don't bring it up, and don't try it another way. If he asked for something else, carry on with that.]` };
+  return { goal, refusal: r, note: `[Not run, and not asked: ${OWNER} said no to ${r.what} at ${shortClock(r.at)}${r.reason ? `, because: "${clip(r.reason, 300)}"` : ''}${r.hard ? ', and told you to stop asking about it' : ''}. That stands until they bring it up themselves. Don't ask about it, don't bring it up, and don't try it another way. If they asked for something else, carry on with that.]` };
 }
 
 // ---- Asking ----
@@ -422,10 +422,10 @@ const YES = /^\s*(yes|yeah|yep|yup|mm-?hmm|uh-?huh|sure|ok(ay)?|go( ahead| for i
 const NO = /^\s*(no|nope|nah|don'?t|do not|deny|denied|cancel|stop|negative|hold off|never ?mind|not now)\b[\s,.!-]*/i;
 // "Stop asking": a no that closes the whole subject, not just this call.
 const HARD_NO = /\b(i (already |just )?(told|said)( you)?,? no|i said no|stop asking|quit asking|don'?t ask (me )?(that |about (it|that) )?again|leave it( alone)?|drop it|forget (about )?it|shut (the fuck |the hell )?up about|enough about)\b/i;
-// Not an answer: checking he heard, a thanks, a wait, or a question back. The question stays waiting (said again).
+// Not an answer: checking they heard, a thanks, a wait, or a question back. The question stays waiting (said again).
 const NOT_ANSWER = /^\s*(did you (hear|get|catch) (me|that)|are you (there|listening|still there)|can you hear me|you there|hello|thanks?( you)?|thank you|hold on|hang on|wait( a (sec|second|minute))?|one (sec|second|moment)|give me a (sec|second|minute)|what|huh|pardon|say (that|it) again|repeat that)\b[^]*$/i;
 const ASK_BACK = /^\s*(what|why|how|when|where|who|which|is|are|does|do you|did|will|would)\b[^]*\?\s*$/i;
-// After "no, ...": an instruction is a redirect; anything else is his reason for the no.
+// After "no, ...": an instruction is a redirect; anything else is their reason for the no.
 const DOING = /^(instead|just|only|do|put|use|make|try|set|add|change|send|move|open|write|play|start|run|call|name|keep|go|give|take|without|with|but|leave out|skip|drop the|remove)\b/i;
 export function parseAnswer(text) {
   const raw = String(text ?? '');
@@ -447,8 +447,8 @@ export function parseAnswer(text) {
 // In a voice call only a real answer counts: yes, no, "no, do this instead", or a line to Jarvis by name. Found
 // 2026-12-02: with a download waiting, Travis said "Thanks." to someone else in the room and it was taken as "do this
 // instead", so both downloads were dropped; "I'm checking with the coder" stopped another step. Any other line in the
-// call is just talk in the room, and the question stays waiting. (In text everything he writes there is to Jarvis.)
-// Every line of his while it waits is kept: said with the no, it's his reason (2026-12-17: "the price could change, so
+// call is just talk in the room, and the question stays waiting. (In text everything they write there is to the assistant.)
+// Every line of theirs while it waits is kept: said with the no, it's their reason (2026-12-17: "the price could change, so
 // I don't want to lock it in" was dropped as room talk, and "No, Jarvis." reached the model as a bare no).
 export function answer(place, text) {
   const q = waiting.get(place)?.[0];
@@ -465,7 +465,7 @@ export function answer(place, text) {
 }
 export const isWaiting = (place) => Boolean(waiting.get(place)?.[0]?.asked);
 
-// Every question waiting anywhere (the call, a channel, the window), for Mind / Approvals in his window.
+// Every question waiting anywhere (the call, a channel, the window), for Mind / Approvals in the window.
 export function pendingQuestions() {
   return [...waiting.entries()].filter(([, list]) => list[0]?.asked).map(([place, list]) => ({
     place, text: list[0].text, at: list[0].at, timeoutAt: list[0].timeoutAt, onTimeout: list[0].onTimeout, items: list[0].items, queued: list.length - 1,
@@ -503,7 +503,7 @@ function ask(items, { place, say, signal }) {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);
     done(place, entry);
-    // His lines while it waited go with a no or a redirect as his reason (the last three).
+    // Their lines while it waited go with a no or a redirect as their reason (the last three).
     if (r.decision === 'deny' || r.decision === 'redirect') {
       const reason = [...entry.heard.slice(-3), r.reason].filter(Boolean).join(' ').trim();
       if (reason) r = { ...r, reason };
@@ -535,7 +535,7 @@ function ask(items, { place, say, signal }) {
 }
 
 // Calls the model made together (one round) are asked about together: each call reports in, and once every call of
-// the round has, the ones that need Travis go to him as one question. round: { size } from llm.js, one per round.
+// the round has, the ones that need Travis go to them as one question. round: { size } from llm.js, one per round.
 const rounds = new WeakMap();
 function arrive(round, item, ctx) {
   let b = rounds.get(round);
@@ -549,9 +549,9 @@ export function skip(round) { if (round?.size > 1) arrive(round, null); }
 
 // gate(tool, args, { place, say, signal, round }) -> { allowed, note }: note goes back to the model when it isn't
 // allowed. say(text): how this place asks (spoken in the call, posted in text).
-// task: { approved } from brain.js, one per request of Travis's. Once he says go ahead to any step of a request, the
-// rest of that request's ordinary calls run without asking him again (stopping jobs, killing processes and restarting
-// still ask every time). Found 2026-12-02: 24 questions in a day, about 14 minutes of him waiting, 6 of them in one
+// task: { approved } from brain.js, one per request of Travis's. Once they say go ahead to any step of a request, the
+// rest of that request's ordinary calls run without asking them again (stopping jobs, killing processes and restarting
+// still ask every time). Found 2026-12-02: 24 questions in a day, about 14 minutes of them waiting, 6 of them in one
 // 3-minute download ("Yes, Jarvis, go ahead" over and over).
 export async function gate(tool, args, { place, say, signal, round, task, heard, guest } = {}) {
   const tier = tierOf(tool, args);
@@ -562,7 +562,7 @@ export async function gate(tool, args, { place, say, signal, round, task, heard,
     what = describe(tool, args);
     st = standing(tool, pattern, args);
     // A screen job (screen/hybrid.js) runs without asking when it is screen work (opening, clicking, typing) or its
-    // command only reads or opens things (Travis, 2026-12-16: "ask me for permission, and then open up the page ... he
+    // command only reads or opens things (Travis, 2026-12-16: "ask me for permission, and then open up the page ... [they]
     // can pull it up instantly"). What the command does is read by PowerShell's own parser (screen/ps-parse.js). A
     // command that changes anything asks exactly as run_command would for that command, by its own pattern, so two
     // yeses to opening pages never let a delete through.
@@ -607,9 +607,9 @@ export async function gate(tool, args, { place, say, signal, round, task, heard,
     else ask([item], { place, say, signal });
   });
   record({ tool, args, pattern, reason: what, decision: result.decision, redirect: result.redirect ?? result.reason ?? '', timedOut: result.timedOut });
-  log('reflex', { message: `${result.decision}${result.hard ? ' (stop asking)' : ''}${result.timedOut ? ' (no answer in time)' : ''}${result.redirect ? `: "${result.redirect}"` : ''}${result.reason && !result.redirect ? ` (his reason: "${clip(result.reason, 200)}")` : ''}`, tool, pattern });
+  log('reflex', { message: `${result.decision}${result.hard ? ' (stop asking)' : ''}${result.timedOut ? ' (no answer in time)' : ''}${result.redirect ? `: "${result.redirect}"` : ''}${result.reason && !result.redirect ? ` (their reason: "${clip(result.reason, 200)}")` : ''}`, tool, pattern });
   if (result.decision === 'approve') {
-    // A yes to the new try settles that goal's no from this request: his yes is the last word on it.
+    // A yes to the new try settles that goal's no from this request: their yes is the last word on it.
     if (task?.refused?.some((x) => x.goal === goal)) {
       task.refused = task.refused.filter((x) => x.goal !== goal);
       saveRefusals(loadRefusals().filter((x) => !(x.request === task.id && x.goal === goal)));
@@ -617,7 +617,7 @@ export async function gate(tool, args, { place, say, signal, round, task, heard,
     if (task) task.approved = true;
     return { allowed: true, by: result.timedOut ? `nobody: ${OWNER} gave no answer in time, so it went ahead` : `${OWNER} (said go ahead)`, what }; }
   if (result.interrupted) return { allowed: false, by: `${OWNER} (stopped it before it was approved)`, what, note: `[Not run: ${OWNER} stopped this before ${tool} was approved.]` };
-  // A no or a redirect from Travis himself is kept (a no from no answer in time isn't his word, and isn't kept).
+  // A no or a redirect from Travis is kept (a no from no answer in time isn't their word, and isn't kept).
   if (!result.timedOut) {
     const kind = result.decision === 'redirect' ? 'redirect' : 'no';
     const reason = result.decision === 'redirect' ? [result.reason, result.redirect].filter(Boolean).join(' ').trim() : result.reason;
@@ -629,7 +629,7 @@ export async function gate(tool, args, { place, say, signal, round, task, heard,
   return { allowed: false, by: `${OWNER} (said no)`, what, note: `[Not run: ${OWNER} said no to ${what}${result.reason ? `, because: "${clip(result.reason, 300)}"` : ''}.${result.hard ? ' They told you to stop asking: drop the whole subject.' : ''} That answer stands: don't ask again and don't try it another way (another tool, a raw request, a command or the screen). Tell them in one short line that you won't, then carry on with anything else they asked.]` };
 }
 
-// ---- As data, for his window ----
+// ---- As data, for the window ----
 export function approvalsData() {
   const data = load();
   const patterns = Object.values(data.patterns ?? {}).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))
@@ -650,8 +650,8 @@ export function forgetPattern(key) {
 // ---- The reflex tool: what's been approved, and forgetting an approval ----
 export function reflexTool({ action = 'patterns', pattern = '' }) {
   const data = load();
-  // What Travis has turned down and why (only he lifts one, in his window or by bringing it up himself).
-  if (action === 'refusals') return loadRefusals().reverse().map((r) => `${shortClock(r.at)} ${r.hard ? 'stop asking' : r.kind}: ${r.what}${r.reason ? ` (his reason: "${r.reason}")` : ''}; stands until ${shortClock(r.until)} or until he brings it up`).join('\n') || 'Nothing turned down right now.';
+  // What Travis has turned down and why (only they lift one, in the window or by bringing it up themselves).
+  if (action === 'refusals') return loadRefusals().reverse().map((r) => `${shortClock(r.at)} ${r.hard ? 'stop asking' : r.kind}: ${r.what}${r.reason ? ` (their reason: "${r.reason}")` : ''}; stands until ${shortClock(r.until)} or until they bring it up`).join('\n') || 'Nothing turned down right now.';
   if (action === 'recent') return (data.decisions ?? []).slice(-25).reverse().map((d) => `${d.at.slice(0, 16).replace('T', ' ')} ${d.decision}${d.auto ? ' (auto)' : ''}${d.timedOut ? ' (no answer)' : ''}: ${d.reason}${d.redirect ? ` -> "${d.redirect}"` : ''}`).join('\n') || 'No decisions yet.';
   if (action === 'reset') {
     const hit = Object.values(data.patterns ?? {}).filter((p) => p.key === pattern || p.pattern.toLowerCase().includes(String(pattern).toLowerCase()));

@@ -22,11 +22,11 @@ import { addFooter } from '../grounding.js';
 let guestRequest = () => {};
 export function setGuestRequest(fn) { guestRequest = fn; }
 
-// Jarvis in a voice call. He hears the whole room the whole time: every line anyone says (people and other bots) is
-// transcribed and kept in the room's transcript, which he reads on every turn. He takes instructions only from Travis:
+// The assistant in a voice call. They hear the whole room the whole time: every line anyone says (people and other bots) is
+// transcribed and kept in the room's transcript, which they read on every turn. They take instructions only from Travis:
 // a line of Travis's that says "Jarvis" is answered, sentence by sentence as it's written, in Jarvis's voice. Only
-// Travis can stop him: "stop", or talking over him with real words (two or more, after 1.5 s; listen() below). A new
-// line for him while he's still working drops the old one.
+// Travis can stop them: "stop", or talking over them with real words (two or more, after 1.5 s; listen() below). A new
+// line for them while they're still working drops the old one.
 
 const RATE = 48000, FRAME_MS = 20;
 const STALL_MS = 4000; // a clip whose playback hasn't moved for this long is stuck: it's skipped and logged
@@ -70,7 +70,7 @@ class Call {
     this.listening = new Set();
     this.work = null;         // { ctrl } the turn being answered
     this.lastSound = 0;       // when anyone in the room last made sound (speakUp waits for a quiet moment)
-    this.lastFace = null;     // the last sentence's place on his face (say), so the next is laid after it
+    this.lastFace = null;     // the last sentence's place on the face (say), so the next is laid after it
 
     this.player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } });
     this.player.on('error', (err) => log('error', { where: 'voice playback', message: err.message }));
@@ -106,7 +106,7 @@ class Call {
     this.leave('connection lost');
   }
 
-  // His audio, until he's been quiet for silenceMs: then it's one line.
+  // The speaker's audio, until they've been quiet for silenceMs: then it's one line.
   listen(userId) {
     if (this.listening.has(userId) || this.gone) return;
     this.listening.add(userId);
@@ -115,9 +115,9 @@ class Call {
     const pcm = [];
     let frames = 0;
     const owner = isOwner(userId);
-    // Travis talking over him stops him only when it's words: 1.5 s of his sound while Jarvis speaks (INTERRUPT_MIN_MS),
-    // then what he's said so far is heard, and only two or more real words cut Jarvis off. A cough, a click, a laugh or
-    // one word doesn't; the count starts again and another 1.5 s is checked the same way. Nobody else can cut him off.
+    // Travis talking over the assistant stops them only when it's words: 1.5 s of Travis's sound while Jarvis speaks (INTERRUPT_MIN_MS),
+    // then what Travis has said so far is heard, and only two or more real words cut Jarvis off. A cough, a click, a laugh or
+    // one word doesn't; the count starts again and another 1.5 s is checked the same way. Nobody else can cut them off.
     let overMs = 0, checking = false, cut = false;
     stream.on('data', (packet) => {
       try { pcm.push(toMono(Buffer.from(decoder.decode(packet)))); frames++; } catch { return; }
@@ -129,7 +129,7 @@ class Call {
       hear(Buffer.concat(pcm)).then((text) => {
         const n = wordCount(text);
         if (n >= 2 && this.speaking()) { cut = true; this.stopTalking(`talked over: "${text}"`); }
-        else log('voice-cut-skipped', { text, words: n, why: n >= 2 ? 'he had already finished' : 'not two words' });
+        else log('voice-cut-skipped', { text, words: n, why: n >= 2 ? 'they had already finished' : 'not two words' });
       }).catch((err) => log('error', { where: 'talked over', message: err.message }))
         .finally(() => { checking = false; overMs = 0; });
     });
@@ -137,7 +137,7 @@ class Call {
       this.listening.delete(userId);
       try { decoder.delete(); } catch {}
       const ms = frames * FRAME_MS;
-      // A click or a breath. While he's busy, a short word of Travis's still counts: it may be "stop".
+      // A click or a breath. While the assistant is busy, a short word of Travis's still counts: it may be "stop".
       if (ms < 200 || (ms < config.voice.minUtteranceMs && !(owner && (this.speaking() || this.work)))) return;
       this.heard(userId, Buffer.concat(pcm), performance.now()).catch((err) => log('error', { where: 'voice line', message: err.message }));
     };
@@ -156,7 +156,7 @@ class Call {
     catch (err) { log('error', { where: 'hearing', who, message: err.message }); if (owner) this.post(`🔇 Couldn't hear that: ${err.message}`); return; }
     const sttMs = Math.round(performance.now() - endedAt);
     if (!text || this.gone) return;
-    // An approved guest (guests.js) saying stop: it stops his answer to them, or the music when he's quiet. Travis's
+    // An approved guest (guests.js) saying stop: it stops the answer to them, or the music when the assistant is quiet. Travis's
     // answers only Travis can stop.
     const guest = !owner && member && guests.isApproved(userId) ? { id: userId, name: who } : null;
     if (guest && isStop(text)) {
@@ -169,7 +169,7 @@ class Call {
     }
     if (owner && isStop(text)) {
       memory.roomLine(who, text);
-      // "Stop" while he isn't talking or working, with a song playing, is for the music (music.js).
+      // "Stop" while the assistant isn't talking or working, with a song playing, is for the music (music.js).
       const forMusic = !this.speaking() && !this.work && musicPlaying();
       if (forMusic) stopMusic();
       else { this.stopTalking('told to stop'); this.work?.ctrl.abort(); }
@@ -177,7 +177,7 @@ class Call {
       return;
     }
     // A song playing and Travis telling the music what to do (volume, skip, pause, resume, stop the music): done at
-    // once, his name or not. Found 2026-12-14: with Groq rate limited, the local ear heard "Jarvis" over the song as
+    // once, their name or not. Found 2026-12-14: with Groq rate limited, the local ear heard "Jarvis" over the song as
     // "carbon" and "Darvith" ("carbon, the turn the volume down to 5%."), so no turn woke and the volume never moved.
     const forMusic = owner && musicPlaying() ? musicCommand(text) : null;
     if (forMusic) {
@@ -187,8 +187,8 @@ class Call {
       if (config.voice.postTranscripts) this.post(`🎙️ **${who}:** ${text}\n🎵 ${done}`);
       return;
     }
-    // Recording a workflow (screen.js): "stop recording", "done recording", "cancel the recording", and the name he gives
-    // it right after, are taken without his name.
+    // Recording a workflow (screen.js): "stop recording", "done recording", "cancel the recording", and the name the owner gives
+    // it right after, are taken without the assistant's name.
     if (owner && (screen.isRecording() || screen.isNaming())) {
       const said = await screen.recordingLine(text).catch((err) => `That failed: ${err.message}`);
       if (said) {
@@ -204,18 +204,18 @@ class Call {
     // Jarvis asked Travis to approve a tool call (reflex.js): Travis's next line is the answer, wake word or not. It's
     // kept in the conversation like any line.
     if (owner && reflex.answer('voice', text)) { memory.roomLine(who, text); return; }
-    // Travis saying "Jarvis" is a turn (brain.js puts the line in the conversation). Every other line, his included,
+    // Travis saying "Jarvis" is a turn (brain.js puts the line in the conversation). Every other line, Travis's included,
     // waits in the room and goes into the conversation, in order, ahead of the next turn.
-    // At least WAKE_MIN_WORDS words: Whisper hears "Jarvis." or "Hi Jarvis." in noise (2026-12-01), so his name
-    // alone or in two words never wakes him. The line still goes in the room's transcript.
-    // While he's working, Travis telling him it's going wrong ("what's the problem, you've been circling") reaches him
-    // without his name: the work stops and he answers it. Ordinary talk in the room never stops the work.
+    // At least WAKE_MIN_WORDS words: Whisper hears "Jarvis." or "Hi Jarvis." in noise (2026-12-01), so the name
+    // alone or in two words never wakes them. The line still goes in the room's transcript.
+    // While the assistant is working, Travis telling them it's going wrong ("what's the problem, you've been circling") reaches them
+    // without their name: the work stops and they answer it. Ordinary talk in the room never stops the work.
     const protest = owner && this.work && isProtest(text);
     if (protest) log('interrupted', { text });
-    // While he works for Travis, Travis saying his name used to drop the work and start over. Found 2026-12-16: "Yes,
+    // While the assistant works for Travis, Travis saying their name used to drop the work and start over. Found 2026-12-16: "Yes,
     // Jarvis, go ahead" cut the Facebook like twice ("Travis spoke, so it stopped"), and "go ahead", "just do it",
     // "not you, Jarvis" did the same to other work. The decision engine (decide.js) reads the line first: carrying on,
-    // or not for him, and the work goes on; guidance for a screen task goes into the task; stop, something new, or
+    // or not for them, and the work goes on; guidance for a screen task goes into the task; stop, something new, or
     // unsure is the old way.
     if (owner && wakes(text) && !protest && this.work && !this.work.guest && decide.isReady()) {
       const work = this.work;
@@ -229,7 +229,7 @@ class Call {
     }
     if (owner && (wakes(text) || protest)) this.answer(text, endedAt);
     else if (guest && wakes(text)) {
-      // Travis comes first: while he's being answered, a guest's line waits (the latest one) and is answered after.
+      // Travis comes first: while they're being answered, a guest's line waits (the latest one) and is answered after.
       if (this.work && !this.work.guest) { this.guestNext = { text, guest }; log('voice', { message: 'guest line waits for the owner\'s answer', who }); }
       else this.answer(text, endedAt, guest);
     } else {
@@ -238,7 +238,7 @@ class Call {
     }
   }
 
-  // A new line for him drops whatever he was still doing or saying. guest: { id, name } when it's an approved guest's
+  // A new line for the assistant drops whatever they were still doing or saying. guest: { id, name } when it's an approved guest's
   // line (guests.js): answered with a guest's tools only, and the approval gate never asks out loud for it.
   answer(text, endedAt = performance.now(), guest = null) {
     this.work?.ctrl.abort();
@@ -288,10 +288,10 @@ class Call {
 
   speaking() { return Boolean(this.playing) || this.queue.length > 0; }
 
-  // The music (music.js) plays through the mixer (mixer.js), and while a song is on his speech goes through it too,
-  // laid over the song: the music keeps playing under him (Travis, 2026-12-12). With no song on, his speech goes
-  // straight to the call (this.player). A song that starts while he's mid-sentence waits for that sentence (the mixer's
-  // player, not heard yet, holds still), then takes the call and his next sentences go over it.
+  // The music (music.js) plays through the mixer (mixer.js), and while a song is on the speech goes through it too,
+  // laid over the song: the music keeps playing under them (Travis, 2026-12-12). With no song on, the speech goes
+  // straight to the call (this.player). A song that starts while they're mid-sentence waits for that sentence (the mixer's
+  // player, not heard yet, holds still), then takes the call and the next sentences go over it.
   music() {
     this.mixer ??= new Mixer();
     return this.mixer;
@@ -300,9 +300,9 @@ class Call {
     if (this.mixer?.live && !this.speaking() && !this.gone) this.connection.subscribe(this.mixer.player);
   }
 
-  // Jarvis speaking up on his own (a finished research report): he waits for a quiet moment (nobody talking for
-  // QUIET_MS, him not speaking or working on an answer), then says it. Travis can stop it like any answer. Gives up
-  // after SPEAK_UP_WAIT_MS of no quiet moment (the report is in the channel all the same). Returns whether he said it.
+  // The assistant speaking up on their own (a finished research report): they wait for a quiet moment (nobody talking for
+  // QUIET_MS, the assistant not speaking or working on an answer), then say it. Travis can stop it like any answer. Gives up
+  // after SPEAK_UP_WAIT_MS of no quiet moment (the report is in the channel all the same). Returns whether it was said.
   async speakUp(text) {
     const until = Date.now() + SPEAK_UP_WAIT_MS;
     while (!this.gone && Date.now() < until) {
@@ -320,7 +320,7 @@ class Call {
     const words = speakable(text);
     if (!words || this.gone) return;
     const item = { text: words, speech: speak(words) }; // made now, so it's ready by its turn
-    // His face (face.js), when it's being watched: the whole sentence goes to it once its sound is all here, laid
+    // The face (face.js), when it's being watched: the whole sentence goes to it once its sound is all here, laid
     // after the sentence before it. Resolves to { at, end }, or null (no face: the sentence plays as it arrives).
     const before = this.lastFace;
     item.face = (async () => {
@@ -360,7 +360,7 @@ class Call {
           const shown = await item.face;
           if (item.cancelled) continue;
           if (shown) {
-            // His mouth starts at shown.at in the face stream: the sound is let go just before, so both begin together.
+            // The mouth starts at shown.at in the face stream: the sound is let go just before, so both begin together.
             const wait = shown.at - face.VOICE_EARLY_MS - Date.now();
             if (wait > 0) await new Promise((r) => setTimeout(r, Math.min(wait, 5000)));
             if (item.cancelled) continue;
@@ -424,7 +424,7 @@ class Call {
 export const wordCount = (text) => String(text ?? '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const saysWakeWord = (text) => config.wakeWords.some((w) => new RegExp(`\\b${esc(w)}\\b`, 'i').test(text));
-// A voice line that wakes him: his name, in a line of at least three words (Travis's rule, 2026-12-01).
+// A voice line that wakes the assistant: their name, in a line of at least three words (Travis's rule, 2026-12-01).
 const WAKE_MIN_WORDS = 3;
 export const wakes = (text) => saysWakeWord(text) && wordCount(text) >= WAKE_MIN_WORDS;
 // A command to stop, alone: "stop", "Jarvis, stop", "okay stop talking", "shut up", "enough".
@@ -471,7 +471,7 @@ export function musicCommand(text) {
   return { action: 'volume', volume: Math.max(1, Math.min(150, down ? now - step : now + step)) };
 }
 
-// Travis telling him, while he works, that it's going wrong or to stop. Found 2026-12-09: "What the fuck is the problem,
+// Travis telling the assistant, while they work, that it's going wrong or to stop. Found 2026-12-09: "What the fuck is the problem,
 // dude? What's going on here? You've been circling now." had no "Jarvis" in it and the stuck work went on.
 export const isProtest = (text) => /^\W*(?:(?:no|dude|bro|man|hey|ok|okay)\W+)*stop\b|\bwhat(?:'s| is| the \w+ is)(?: the| your| \w+ing)? problem\b|\bwhat(?:'s| the \w+ is| is) going on (?:here|with you)\b|\bwhat (?:the \w+ )?are you doing\b|\byou(?:'re| are|'ve been| have been| keep)(?: \w+){0,2} (?:circling|looping|stuck|repeating)\b|\byou(?:'re| are|'ve been| keep)\b.{0,20}\b(?:in circles|in a loop)\b|\bknock it off\b|\bcut it out\b|\bquit (?:it|that|doing)\b|\bstop (?:it|that|doing|trying)\b/i.test(String(text).replace(/[‘’]/g, "'"));
 

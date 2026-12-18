@@ -28,7 +28,7 @@ const forms = await first('drive_search', { type: 'form' }).catch(() => []);
 for (const [n, lines, kind, act] of [['docs', docs, 'Doc', 'doc_read'], ['sheets', sheets, 'Sheet', 'sheet_read'], ['slides', slides, 'Slides', 'slides_read'], ['forms', forms, 'Form', 'form_read']]) {
   const id = idIn(lines, kind);
   if (id) await check(`${n}: read one`, () => googleTool({ action: act, id }));
-  else console.log(`---- ${n}: none in his Drive to read (${lines[0] ?? ''})`);
+  else console.log(`---- ${n}: none in their Drive to read (${lines[0] ?? ''})`);
 }
 await check('contacts', () => googleTool({ action: 'contacts', max: 3 }));
 await check('contacts: search', () => googleTool({ action: 'contacts_search', query: 'a', max: 3 }));

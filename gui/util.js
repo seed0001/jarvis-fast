@@ -25,7 +25,7 @@
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // His replies are written for Discord: **bold**, *italic*, `code`, ```blocks```, links, lines. Escaped first, so
+  // The replies are written for Discord: **bold**, *italic*, `code`, ```blocks```, links, lines. Escaped first, so
   // nothing in a reply can put markup on the page.
   function rich(text) {
     let s = esc(text);

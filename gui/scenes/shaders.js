@@ -298,7 +298,7 @@ uniform float uHaze;
 uniform int uTerrace;
 uniform sampler2D uMarbleC, uMarbleN, uMarbleR, uFloorC, uFloorN, uFloorR;
 uniform int uHills;
-// his rings, and the small rings of animals
+// the assistant's rings, and the small rings of animals
 uniform vec4 uRing[32];
 uniform vec4 uRingC[32];
 uniform int uRings;
@@ -818,7 +818,7 @@ void main() {
   }
 
   // night vision: in dim light the eye loses colour and everything leans blue (the Purkinje shift); bright lights
-  // (the moon, the brightest stars, his glowing rings, a lantern) keep their colour
+  // (the moon, the brightest stars, the assistant's glowing rings, a lantern) keep their colour
   float lumS = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(col, lumS * vec3(0.58, 0.76, 1.18), uNight * 0.82 * (1.0 - smoothstep(0.012, 0.07, lumS)));
 

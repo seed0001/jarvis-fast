@@ -3,12 +3,12 @@ import OpusScript from 'opusscript';
 import { config } from '../config.js';
 import { log } from '../log.js';
 
-// His face (Travis, 2026-12-04: "connect fast Jarvis to the J animated model"). The face is Jay, drawn frame by frame by
-// the avatar project's server (C:\Bots\avatar, chat/server.py, its page /stream). Jarvis stays his own brain, hearing
-// and voice; that server only draws. While someone has the face page open, each sentence he speaks in a call is sent
+// The face (Travis, 2026-12-04: "connect fast Jarvis to the J animated model"). The face is Jay, drawn frame by frame by
+// the avatar project's server (C:\Bots\avatar, chat/server.py, its page /stream). Jarvis stays their own brain, hearing
+// and voice; that server only draws. While someone has the face page open, each sentence spoken in a call is sent
 // there as sound; it lays the mouth shapes over the face and answers with the moment they start, and the call starts
 // the sentence's sound at that moment (call.js), so mouth and voice begin together.
-// The face server not running, or nobody looking at the page: he speaks exactly as before, nothing held back.
+// The face server not running, or nobody looking at the page: the assistant speaks exactly as before, nothing held back.
 // FACE_URL in .env (blank turns it off).
 
 const URL_ = config.face.url;
@@ -16,7 +16,7 @@ const RATE = 48000;
 const STATE_MS = 2000;        // how long "is anyone looking" is believed
 const DOWN_MS = 15_000;       // after the server didn't answer, it isn't asked again for this long
 const GAP_MS = 120;           // a breath between one sentence's mouth and the next
-export const VOICE_EARLY_MS = 120;  // Discord takes about this long to carry his voice to the listener
+export const VOICE_EARLY_MS = 120;  // Discord takes about this long to carry the voice to the listener
 
 let state = { at: 0, on: false, wait: STATE_MS };
 
@@ -30,7 +30,7 @@ export async function watching() {
     const d = await res.json();
     state = { at: Date.now(), on: res.ok && d.pages > 0, wait: STATE_MS };
   } catch { state = { at: Date.now(), on: false, wait: DOWN_MS }; }
-  if (state.on !== was) log('face', { message: state.on ? 'his face is being watched: sentences wait for their mouth' : 'nobody is watching his face: speaking straight' });
+  if (state.on !== was) log('face', { message: state.on ? 'the face is being watched: sentences wait for their mouth' : 'nobody is watching the face: speaking straight' });
   return state.on;
 }
 
@@ -46,7 +46,7 @@ export async function lay(clip, type, after = 0) {
   return { at: d.at, end: d.end };
 }
 
-// He was cut off: the mouth eases shut and nothing waiting is said.
+// The assistant was cut off: the mouth eases shut and nothing waiting is said.
 export function hush() {
   if (!URL_ || !state.on) return;
   fetch(`${URL_}/face/stop`, { method: 'POST', signal: AbortSignal.timeout(2000) }).catch(() => {});

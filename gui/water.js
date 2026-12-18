@@ -1,5 +1,5 @@
 // The water view (Travis, 2026-12-17: "one more view, which hides all the screens. It's just one column overlooking
-// the water, and the water ripples whenever he talks or he hears something. Changes color. It's got a nice sky to it
+// the water, and the water ripples whenever [the assistant] talks or hears something. Changes color. It's got a nice sky to it
 // that changes from morning to night, sunset, sunrise ... Very, very detailed water." Then, the same day: more scenes,
 // wildlife, real textures, real stars. The outline: WATER-SCENES.md.)
 //
@@ -10,9 +10,9 @@
 //     zodiacal light, shooting stars on the real meteor calendar; by day real scattering and 3D clouds.
 //   - the water: up to 38 wave trains traced as a real surface, mirroring the sky, the clouds, the stars and the land.
 //   - the scene's land, plants and animals (gui/scenes/*.js), on their own daily clock.
-//   - him: when he talks, rings spread out on the water, as big as his voice is loud (his real voice when it plays here;
-//     his sentences when he talks in the Discord call); when he hears you, rings nearer you. The rings glow, and the
-//     water leans toward the theme's accent while he talks and its second accent while he hears (Settings / Look).
+//   - the assistant: when they talk, rings spread out on the water, as big as their voice is loud (their real voice when it plays here;
+//     their sentences when they talk in the Discord call); when they hear you, rings nearer you. The rings glow, and the
+//     water leans toward the theme's accent while they talk and its second accent while they hear (Settings / Look).
 // Opened from the Water button top right. Moving the mouse shows the way back to the screens and an arrow at each side
 // to change scenes; keys: Esc back, ← / → the scene before or after, 1-9 a scene by number. Cycle mode (Settings /
 // Look) moves on to the next scene every so many minutes. The open view and the scene are remembered. Drawn at a size
@@ -94,7 +94,7 @@
   // cycle mode: the next scene every N minutes (Settings / Look; 0 is off)
   const cycleMinutes = () => Number(localStorage.getItem('jarvis-water-cycle') || 0);
 
-  // ---------- his rings ----------
+  // ---------- the assistant's rings ----------
   let ringList = []; // { kind, dx, dz, born, amp, col: [r,g,b], glow }
   function ring(kind, strength = 1) {
     if (!engine) return;
@@ -105,7 +105,7 @@
     ringList.push({ kind: speaking ? 'speak' : 'hear', dx: d[0], dz: d[1], born: engine.clock(), amp: (speaking ? 0.05 : 0.04) + 0.2 * Math.min(1, strength), col, glow: 0.35 + 0.9 * Math.min(1, strength) });
     if (ringList.length > 16) ringList.shift();
   }
-  // What he's doing: his voice here (loudness), or in the Discord call (his sentences, as he says them); and you.
+  // What they're doing: their voice here (loudness), or in the Discord call (their sentences, as they say them); and you.
   let speakUntil = 0, hearUntil = 0, lastSpeakRing = 0, lastHearRing = 0, tintK = 0, tint = [0, 0, 0];
   const nowMs = () => performance.now();
   api.on('event', (e) => {
@@ -149,7 +149,7 @@
     const t = engine.clock();
     const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
 
-    // him: rings while he talks or hears you
+    // the assistant: rings while they talk or hear you
     const lv = window.voiceio?.levels?.() ?? { voice: 0, mic: 0 };
     const callTalk = nowMs() < speakUntil ? 0.35 + 0.4 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 2.9 + 1)) : 0;
     const speak = Math.max(Math.min(1, lv.voice * 7), lv.playingHere || lv.state === 'talking' ? 0 : callTalk);

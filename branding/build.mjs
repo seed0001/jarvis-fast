@@ -60,7 +60,7 @@ body{background:linear-gradient(90deg,#fff 0%,#fff 55%,#eef3fa 100%)}
 .tile{width:188px;height:188px;flex:none}
 .word{font-size:108px}.rule{margin-top:22px}.tag{font-size:27px;margin-top:20px}.facts{margin-top:20px;font-size:15px}`,
 `<div class="edge"></div><div class="ghost">${glyph}</div>
-<div class="row"><div class="tile">${tile}</div><div><div class="word">Open<b>Steward</b></div><div class="rule"></div><div class="tag">Your own AI steward. Name him, talk to him, hand him the keys.</div><div class="facts">${FACTS}</div></div></div>`);
+<div class="row"><div class="tile">${tile}</div><div><div class="word">Open<b>Steward</b></div><div class="rule"></div><div class="tag">Your own AI steward. Name them, talk to them, hand them the keys.</div><div class="facts">${FACTS}</div></div></div>`);
 
 const social = page(`
 body{background:linear-gradient(90deg,#fff 0%,#fff 50%,#eef3fa 100%)}
@@ -69,7 +69,7 @@ body{background:linear-gradient(90deg,#fff 0%,#fff 50%,#eef3fa 100%)}
 .tile{width:150px;height:150px}
 .word{font-size:124px;margin-top:40px}.rule{margin-top:26px}.tag{font-size:32px;margin-top:24px;max-width:860px;line-height:1.3}.facts{margin-top:30px;font-size:17px}`,
 `<div class="edge"></div><div class="ghost">${glyph}</div>
-<div class="col"><div class="tile">${tile}</div><div class="word">Open<b>Steward</b></div><div class="rule"></div><div class="tag">Your own AI steward for Windows and Discord. Name him, talk to him, hand him the keys.</div><div class="facts">${FACTS}</div></div>`);
+<div class="col"><div class="tile">${tile}</div><div class="word">Open<b>Steward</b></div><div class="rule"></div><div class="tag">Your own AI steward for Windows and Discord. Name them, talk to them, hand them the keys.</div><div class="facts">${FACTS}</div></div>`);
 
 const wallpaper = page(`
 body{background:linear-gradient(135deg,#f7f9fc 0%,#e9eff7 100%)}
@@ -78,7 +78,7 @@ body{background:linear-gradient(135deg,#f7f9fc 0%,#e9eff7 100%)}
 .tile{width:140px;height:140px}
 .word{font-size:136px;margin-top:46px}.rule{margin-top:30px;width:120px;height:5px}.tag{font-size:34px;margin-top:28px}`,
 `<div class="ghost">${glyph}</div>
-<div class="col"><div class="tile">${tile}</div><div class="word">Open<b>Steward</b></div><div class="rule"></div><div class="tag">Name him. Talk to him. Hand him the keys.</div></div>`);
+<div class="col"><div class="tile">${tile}</div><div class="word">Open<b>Steward</b></div><div class="rule"></div><div class="tag">Name them. Talk to them. Hand them the keys.</div></div>`);
 
 const iconPage = (px) => `<!doctype html><html><head><meta charset="utf-8"><style>*{margin:0;padding:0}html,body{width:${px}px;height:${px}px;overflow:hidden;background:transparent}svg{display:block;width:${px}px;height:${px}px}</style></head><body>${tile}</body></html>`;
 

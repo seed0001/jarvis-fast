@@ -4,7 +4,7 @@
 //   tools/screen/eyes-hands-src  its C# source (dotnet publish tools/screen/eyes-hands-src -c Release -o tools/screen/eyes-hands)
 //   tools/screen/engine          llama.cpp (Vulkan) that runs the two models below
 //   tools/screen/electron        Electron, only for the overlay window
-//   tools/screen/overlay         the overlay (marks what he's about to do; arrows in teaching mode)
+//   tools/screen/overlay         the overlay (marks what the assistant is about to do; arrows in teaching mode)
 //   models/screen/mage           the planner (Mage-VL-Cowork 4.7B Q8_0 + its vision file, local, all on the 9070 XT)
 //   models/screen/qwen4          the old planner (Qwen4-35B-A3B; SCREEN_PLANNER=qwen4 puts it back)
 //   models/screen/ui-tars        the vision model (UI-TARS-1.5-7B) for windows Windows can't read

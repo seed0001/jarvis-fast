@@ -5,8 +5,8 @@ import { log } from '../log.js';
 
 // The call's music mixer (Travis, 2026-12-12: "play music constantly in the background and still chat ... down to
 // like five or ten percent volume"). A Discord bot sends one sound to a call, so while a song plays everything goes
-// through here: the song at its volume, and his speech laid over it at full loudness. The song never pauses for him.
-// With no song playing, his speech goes straight to the call the old way (call.js), so his first word is as quick as
+// through here: the song at its volume, and the speech laid over it at full loudness. The song never pauses for the assistant.
+// With no song playing, the speech goes straight to the call the old way (call.js), so the first word is as quick as
 // ever.
 //
 // Both sounds are 48 kHz 16-bit stereo. A song comes in raw (music.js); a spoken sentence comes as Ogg or WebM Opus
@@ -120,7 +120,7 @@ export class Mixer {
   pause() { this.paused = true; if (!this.voice) this.player.pause(); }
   resume() { this.paused = false; this.player.unpause(); }
 
-  // One sentence of his (speech.js body, 'ogg' or 'webm'), over the song; resolves when said, cut or stalled.
+  // One sentence of the assistant's (speech.js body, 'ogg' or 'webm'), over the song; resolves when said, cut or stalled.
   say(body, type, item) {
     this.endVoice();
     this.start();

@@ -9,12 +9,12 @@ voice calls, answer in real time, and work the PC for you: commands, files, back
 GitHub, research, music and long multi-step projects. Every action goes through a permission gate and is written to
 an audit log.
 
-> **His name is yours to give.** OpenSteward is the application; the name you choose is who lives in it. He has no
-> default name: the first thing setup asks is what you will call him, and that name is used everywhere. These docs
-> write `<name>` where you say or type his name.
+> **The name is yours to give.** OpenSteward is the application; the name you choose is who lives in it. There is no
+> default name: the first thing setup asks is what you will call them, and that name is used everywhere. These docs
+> write `<name>` where you say or type their name.
 
-> **Platform:** Windows 10/11 only. He is built to have full control of the machine he runs on. Run him only
-> on a PC you own, and read [Safety model](#safety-model) before you start him.
+> **Platform:** Windows 10/11 only. Your assistant is built to have full control of the machine they run on. Run them only
+> on a PC you own, and read [Safety model](#safety-model) before you start them.
 
 ![The assistant's desktop window: home overview](docs/screenshots/home-overview.jpg)
 
@@ -43,7 +43,7 @@ an audit log.
 | Area | What it does |
 | --- | --- |
 | **Conversation** | Streams replies from an OpenRouter model (default DeepSeek V4 Flash). Answers in DMs, when named, @mentioned or replied to in server channels, and in voice calls. |
-| **Voice** | Joins Discord voice calls. Hears through Groq Whisper, with a local Whisper large-v3-turbo fallback (DirectML on GPU, or CPU). Speaks each sentence as it is written, through Fish Audio or Microsoft Edge neural voices. You can talk over him or say "stop" to cut him off. |
+| **Voice** | Joins Discord voice calls. Hears through Groq Whisper, with a local Whisper large-v3-turbo fallback (DirectML on GPU, or CPU). Speaks each sentence as it is written, through Fish Audio or Microsoft Edge neural voices. You can talk over them or say "stop" to cut them off. |
 | **PC control** | PowerShell commands, file read/write/edit, process management and long-running background jobs that survive restarts. |
 | **Screen control** | Carries out on-screen tasks with a local planner, Windows UI Automation and a UI-TARS vision model. Records workflows done by hand, plays them back by name, and runs them on cron schedules. |
 | **Memory** | A SQLite memory of every conversation, with importance scoring, facts about the owner that fade over time, search by meaning (bge-m3 embeddings through Ollama), and a background consolidator. |
@@ -53,7 +53,7 @@ an audit log.
 | **Music** | Writes and generates whole songs locally with ACE Music V1 Flash, then plays them, builds playlists and runs a radio in voice calls. |
 | **System monitor** | Reads hardware sensors (LibreHardwareMonitor), specs, disk, network and security events, and answers questions about the machine. |
 | **Discord moderation** | Full server moderation: warnings, kicks, bans, timeouts, roles, channels, messages and a spam guard. |
-| **Guests** | Other people can use him once the owner approves them, with a restricted, code-enforced set of tools. |
+| **Guests** | Other people can use your assistant once the owner approves them, with a restricted, code-enforced set of tools. |
 | **Pressure system** | An internal "pressure" model (needs, desires, feelings) that drives sampling temperature live and prompts background thinking. |
 | **Desktop window** | An Electron GUI with home, activity, alerts, memory, approvals, music and Discord pages over animated 3D scenes (three.js). |
 | **Subscriptions** | Background work (projects, research reports, memory filing) can run on a ChatGPT plan (Codex CLI) or a Claude plan (Claude Code), each covering for the other. |
@@ -128,23 +128,23 @@ run it.** That is the whole install. You never edit a settings file by hand.
 
 1. **OpenSteward-Setup.exe** asks where your assistant should live (default: an `OpenSteward` folder in your user
    folder), installs Node.js if the PC doesn't have it, downloads the latest release (about 460 MB) and installs
-   his parts.
+   its parts.
 2. **The guided setup** opens in its own window: one screen at a time, each with a line saying what it is for.
-   Its first screen asks what you will call him, before anything else. It covers, in order:
+   Its first screen asks what you will call them, before anything else. It covers, in order:
 
    | Screen | What happens |
    | --- | --- |
-   | Welcome | Naming him: the first thing asked, and the name is used everywhere from then on. Then what he is and what the next minutes hold |
+   | Welcome | Naming them: the first thing asked, and the name is used everywhere from then on. Then what they are and what the next minutes hold |
    | Your PC | Every requirement checked and explained, with one-click fixes |
-   | How he works | A tour of the whole system: ear, voice, memory, tools, the approval gate |
+   | How they work | A tour of the whole system: ear, voice, memory, tools, the approval gate |
    | Discord | Creating the bot, with a picture of each portal screen; the token is checked live and your server and owner ids are read for you |
    | Keys | One card per service: what it is for, what it costs, where to get it, a paste box, and a live check |
-   | Make him yours | Your name, his personality, his voice (with previews) and your standing rules |
+   | Make them yours | Your name, their personality, their voice (with previews) and your standing rules |
    | Models | Each local model: what it does, its size, the hardware it wants and whether this PC fits; downloads with progress and checksums |
    | Connections | Google, GitHub, coding subscriptions, the system monitor |
-   | Finish | A summary, then he starts, comes online in Discord and sends you a hello |
+   | Finish | A summary, then they start, come online in Discord and send you a hello |
 
-3. **Come back any time.** `setup.bat` in his folder opens the same setup again: it shows what is set, lets you
+3. **Come back any time.** `setup.bat` in the install folder opens the same setup again: it shows what is set, lets you
    change anything, and carries on where you stopped.
 
 > Windows may show "Windows protected your PC" the first time, because the exe is not code-signed. Choose
@@ -184,9 +184,9 @@ in `.env` in the project root, and only the first group is needed to start.
 | `DISCORD_TOKEN` | Discord bot token |
 | `CLIENT_ID` | Discord application id |
 | `GUILD_ID` | Your Discord server id |
-| `OWNER_IDS` | Comma-separated Discord user ids he takes orders from |
-| `ASSISTANT_NAME` | His name; asked first in setup |
-| `OWNER_NAME` | The name he knows his owner by (set once: his memory files your profile under it) |
+| `OWNER_IDS` | Comma-separated Discord user ids your assistant takes orders from |
+| `ASSISTANT_NAME` | Your assistant's name; asked first in setup |
+| `OWNER_NAME` | The name they know you by (set once: their memory files your profile under it) |
 | `OPENROUTER_API_KEY` | OpenRouter key for conversation |
 
 **Models**
@@ -212,7 +212,7 @@ in `.env` in the project root, and only the first group is needed to start.
 | `JARVIS_VOICE_ID` | `edge:en-GB-RyanNeural` | A Fish voice id or `edge:<voice name>` |
 | `VOICE_SILENCE_MS` | `900` | Silence that ends a spoken line |
 | `VOICE_MIN_UTTERANCE_MS` | `700` | Shortest line that is transcribed |
-| `INTERRUPT_MIN_MS` | `1500` | How long talking over him cuts him off |
+| `INTERRUPT_MIN_MS` | `1500` | How long talking over them cuts them off |
 | `VOICE_POST_TRANSCRIPTS` | `true` | Post call transcripts to text |
 | `FACE_URL` | | Optional avatar face server |
 
@@ -239,42 +239,42 @@ in `.env` in the project root, and only the first group is needed to start.
 | `THINK_QUIET_MIN`, `THINK_NEW_LINES`, `THINK_GAP_MIN` | | Background thinking timing |
 | `SCREEN_PLANNER` | | Screen task planner choice |
 | `JARVIS_UPDATE_HOURS` | `6` | Hours between checks for a new release |
-| `JARVIS_UPDATE_REPO` | `seed0001/jarvis-fast` | Repository whose releases he follows |
+| `JARVIS_UPDATE_REPO` | `seed0001/jarvis-fast` | Repository whose releases they follow |
 
 Persona and voice can also be changed live, with no restart, in `config/persona.md` and `config/voice.json`, or by
-asking him. Other live settings are in `config/` (`names.json`, `pressure.json`, `monitor.json`, `rules.md`).
+asking them. Other live settings are in `config/` (`names.json`, `pressure.json`, `monitor.json`, `rules.md`).
 
 ## Running
 
 | Start | What it does |
 | --- | --- |
-| `start.bat` | Starts your assistant as administrator and restarts him if he exits. Opens the guided setup instead when he isn't set up yet |
+| `start.bat` | Starts your assistant as administrator and restarts them if they exit. Opens the guided setup instead when they aren't set up yet |
 | `setup.bat` | Opens the guided setup: first-time setup, or changing keys, voice, persona, models and connections later |
 | `jarvis-gui.bat` | Opens the desktop window |
 | `google-signin.bat` | One-time Google account sign-in |
-| `npm start` | Runs him once in the current terminal (no supervisor, no admin) |
+| `npm start` | Runs them once in the current terminal (no supervisor, no admin) |
 
-Once he is online, message him in a DM, name him in a channel, or use `/join` (or say "`<name>`, join me") to bring
-him into your voice channel.
+Once they are online, message them in a DM, name them in a channel, or use `/join` (or say "`<name>`, join me") to bring
+them into your voice channel.
 
-> Run only one copy of him on the same Discord bot token at a time.
+> Run only one copy of them on the same Discord bot token at a time.
 
 ## Updates
 
-Your assistant keeps himself up to date from this repository's [GitHub releases](https://github.com/seed0001/jarvis-fast/releases).
+Your assistant keeps themselves up to date from this repository's [GitHub releases](https://github.com/seed0001/jarvis-fast/releases).
 
-- **Checking:** a minute after he starts, and every 6 hours after that (`JARVIS_UPDATE_HOURS`), he asks GitHub for
-  the latest release and compares it with his own version in `package.json`.
+- **Checking:** a minute after they start, and every 6 hours after that (`JARVIS_UPDATE_HOURS`), they ask GitHub for
+  the latest release and compare it with their own version in `package.json`.
 - **Telling you:** when a newer release is out, the owner gets one Discord DM for that version, with its notes. The
   window's Home page shows the version and an **Update now** button, and Home → Alerts lists it too.
-- **Updating:** press **Update now**, or tell him "update yourself". Updating replaces his own code, so the
-  permission gate asks you every time. Then he restarts into the new version.
-  - **Installed with `git clone`:** he moves the checkout ahead to the release's tag. If you've changed any of his
-    tracked files, he stops and tells you, rather than overwrite your work.
-  - **Installed from a downloaded zip:** he lays the release's files over his folder. Your own things are never
+- **Updating:** press **Update now**, or tell them "update yourself". Updating replaces their own code, so the
+  permission gate asks you every time. Then they restart into the new version.
+  - **Installed with `git clone`:** they move the checkout ahead to the release's tag. If you've changed any of the
+    tracked files, they stop and tell you, rather than overwrite your work.
+  - **Installed from a downloaded zip:** they lay the release's files over the install folder. Your own things are never
     touched: `.env`, `data/`, `models/`, installed packages and tools, and any `config/` file you already have.
     Files a previous update installed that the new release no longer has are removed.
-  - Either way, he runs `npm install` again wherever a `package.json` changed.
+  - Either way, they run `npm install` again wherever a `package.json` changed.
 - `JARVIS_UPDATE_REPO` points a copy at a fork (`owner/name`). A private repository needs `GITHUB_TOKEN`, or the `gh`
   CLI signed in to an account that can read it.
 
@@ -302,7 +302,7 @@ The assistant can run commands and change files, so every tool call goes through
    restarting) ask, and are refused if nobody answers. Two denials make a kind of call always ask.
 2. **Guest limits** (`src/guests.js`). Approved guests only get a fixed allowlist of tools, checked in code.
 3. **Audit log** (`src/audit.js`, `data/audit.jsonl`). Every action is written when it starts and when it ends, with
-   who approved it. He can search his own log.
+   who approved it. Your assistant can search their own log.
 
 Public-facing surfaces (the site link) get the persona and model only: no tools, no memory, nothing from the PC.
 

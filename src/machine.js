@@ -7,7 +7,7 @@ import { ROOT, DATA_DIR, CONFIG_DIR, NAME } from './config.js';
 import { log } from './log.js';
 
 // This PC and the home network, watched all the time (Travis, 2026-12-08: "monitor my network security and any other
-// system resources. He needs to be able to speak to it. He needs to know what kind of system he's on, monitor every
+// system resources. [They need] to be able to speak to it. [They need] to know what kind of system [they're] on, monitor every
 // aspect of it, every hardware component. Give me the specs on it, give me analytics, all that good stuff.")
 //
 //   tools/monitor/sampler.ps1   every 5 s, every sensor LibreHardwareMonitor reads (tools/lhm), disk speeds, pings
@@ -20,7 +20,7 @@ import { log } from './log.js';
 // good, so any question about the past ("how hot did the card get in last night's training") has an answer. Alert
 // rules (config/monitor.json) watch the readings; the security look is compared with the one before, and what changed
 // is kept as an event. Alerts and security changes go to Travis in a DM, and the serious ones are said out loud in a
-// call he's in. A dashboard with live readings and charts is on http://127.0.0.1:4660 (this PC only).
+// call the assistant is in. A dashboard with live readings and charts is on http://127.0.0.1:4660 (this PC only).
 // Jarvis's tools: machine (specs, live readings, history, analytics, top programs, drives, alerts, dashboard) and
 // network (status, devices, connections, ports, security audit, changes, speed test).
 
@@ -166,7 +166,7 @@ const shortHw = (hw) => String(hw).replace(/^AMD Radeon\(TM\) Graphics$/, 'built
 // "RX 9070 XT: GPU Hot Spot temperature", "Drive C: space used", "Internet (1.1.1.1) ping".
 function nameOf(info) {
   const n = info.name;
-  // A drive's "Warning Temperature" / "Critical Temperature" are its rated limits, not readings (2026-12-08: he
+  // A drive's "Warning Temperature" / "Critical Temperature" are its rated limits, not readings (2026-12-08: the assistant
   // alerted on them as if the 990 PRO were at 81/84°C while it sat at 43°C).
   if (info.type === 'Temperature' && /^(Warning|Critical) Temperature$/.test(n)) return `${n.split(' ')[0].toLowerCase()} limit (rated, not a reading)`;
   if (info.type === 'Fan') return /fan/i.test(n) ? `${n} speed` : `${n} fan speed`;
@@ -609,7 +609,7 @@ export function promptBlock() {
   if (now) lines.push(`Right now: ${now}.`);
   const sec = securitySummary();
   if (sec) lines.push(`Security: ${sec}.`);
-  if (sensorAdmin === false) lines.push(NAME + ' runs as a normal user, so the processor\'s temperatures, clocks and power, the motherboard\'s fans and voltages, the drives\' temperatures and wear, and failed sign-ins can\'t be read; everything else can. Running him as administrator opens them up.');
+  if (sensorAdmin === false) lines.push(NAME + ' runs as a normal user, so the processor\'s temperatures, clocks and power, the motherboard\'s fans and voltages, the drives\' temperatures and wear, and failed sign-ins can\'t be read; everything else can. Running as administrator opens them up.');
   return lines.join('\n');
 }
 

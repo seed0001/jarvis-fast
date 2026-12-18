@@ -1,4 +1,4 @@
-// Talk / Guests: who besides Travis may talk to Jarvis. People waiting for his okay (what they said, and where), the
+// Talk / Guests: who besides the owner may talk to the assistant. People waiting for the owner's okay (what they said, and where), the
 // approved, the turned down; approving, turning down and taking people off the lists; and letting someone in by name,
 // @mention or Discord id before they've asked.
 (() => {
@@ -17,7 +17,7 @@
       }, 'primary');
       who.addEventListener('keydown', (e) => { if (e.key === 'Enter') addBtn.click(); });
       const addCard = el('section.card.wide', {}, el('h2', { text: 'Let someone in' }),
-        el('p.hint', { text: 'Approved people can talk with him and ask for music, web searches, research and projects (a project for them comes to you to okay). Never anything that changes the PC.' }),
+        el('p.hint', { text: 'Approved people can talk with your assistant and ask for music, web searches, research and projects (a project for them comes to you to okay). Never anything that changes the PC.' }),
         el('div.inline', {}, who, addBtn));
 
       const waiting = el('div.people'), approved = el('div.people'), denied = el('div.people');

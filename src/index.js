@@ -29,7 +29,7 @@ import { killAll as killWorkers } from './subscriptions.js';
 import { addFooter } from './grounding.js';
 
 // Jarvis, fast: the workshop Jarvis's Discord login, voice and keys, with nothing in front of the reply but the model
-// and full control of this PC. He answers Travis (OWNER_IDS): in DMs, in a server channel when he's named, mentioned
+// and full control of this PC. The assistant answers Travis (OWNER_IDS): in DMs, in a server channel when they're named, mentioned
 // or replied to, and in voice when Travis says "Jarvis". The people Travis approves (guests.js) are answered the same
 // ways, with a guest's tools only: talk, music, searches, research, projects; nothing that changes the PC.
 
@@ -86,7 +86,7 @@ function moderateTool(args, ctx = {}) {
 setDiscordTools({ voice: voiceTool, restart_self: restartSelf, moderate: moderateTool });
 
 // The research desk (scholar.js): it follows every line, and a finished report is brought up here. Asked for in text:
-// posted where he asked. Asked for in voice, or compiled on his own: said out loud in the call at a quiet moment, and
+// posted where the owner asked. Asked for in voice, or compiled on the assistant's own: said out loud in the call at a quiet moment, and
 // posted in the call's text channel (or where Travis last wrote, when there's no call).
 memory.onLine(scholar.lineAdded);
 scholar.setAnnouncer(async ({ topic, failed, spoken, short, file, name, asked, place, quiet }) => {
@@ -99,11 +99,11 @@ scholar.setAnnouncer(async ({ topic, failed, spoken, short, file, name, asked, p
     await channel?.send({ content: `📚 ${line}`.slice(0, 2000), allowedMentions: { parse: [] } });
     return;
   }
-  mind.learned(1); // a report compiled is something he learned (his pressure: growth, reflection)
+  mind.learned(1); // a report compiled is something the assistant learned (their pressure: growth, reflection)
   const head = `📚 **${asked ? 'Report' : 'Compiled for you'}: ${topic}**\n${short}`.slice(0, 2000);
   if (channel) await channel.send({ content: head, files: [{ attachment: file, name }], allowedMentions: { parse: [] } });
   else log('research', { message: 'no channel to post the report in', topic, file });
-  if (quiet) { log('research', { message: 'his own research is switched off; the report is in the channel only, not said', topic }); return; }
+  if (quiet) { log('research', { message: 'their own research is switched off; the report is in the channel only, not said', topic }); return; }
   if (c && !inText) {
     const said = await c.speakUp(spoken);
     if (said) mind.said(spoken, asked ? OWNER : null);
@@ -111,7 +111,7 @@ scholar.setAnnouncer(async ({ topic, failed, spoken, short, file, name, asked, p
   }
 });
 
-// His music (music.js): the call he's in for playing, and a finished song posted where Travis asked for it (a text
+// The music (music.js): the call the assistant is in for playing, and a finished song posted where Travis asked for it (a text
 // channel), else in the call's text channel, else where Travis last wrote. A failed send throws, so music.js can
 // post where the file is instead.
 music.setHooks({
@@ -124,8 +124,8 @@ music.setHooks({
   },
 });
 
-// Amy's training desk (desk.js): what it reports goes to Travis in a DM, every time (he asked to be told when it's done
-// and to follow the progress); the start, done and failed are also said out loud in a call he's in, at a quiet moment.
+// Amy's training desk (desk.js): what it reports goes to Travis in a DM, every time (they asked to be told when it's done
+// and to follow the progress); the start, done and failed are also said out loud in a call the assistant is in, at a quiet moment.
 desk.setAnnouncer(async ({ text, spoken }) => {
   let sent = false;
   for (const id of config.ownerIds) {
@@ -141,7 +141,7 @@ desk.setAnnouncer(async ({ text, spoken }) => {
 });
 
 // The PC and the home network (machine.js): alerts and security changes go to Travis in a DM, and only a DM.
-// 2026-12-08, Travis: "I don't want him narrating the temperature stuff and like that. Just send me a DM about it."
+// 2026-12-08, Travis: "I don't want [them] narrating the temperature stuff and like that. Just send me a DM about it."
 machine.setAnnouncer(async ({ text }) => {
   let sent = false;
   for (const id of config.ownerIds) {
@@ -155,7 +155,7 @@ machine.setAnnouncer(async ({ text }) => {
 });
 
 // Workflows on a schedule (screen.js): how each run went goes to Travis in a DM; one that didn't finish is also said in
-// a call he's in, at a quiet moment.
+// a call the assistant is in, at a quiet moment.
 screen.setAnnouncer(async ({ text, spoken }) => {
   const dm = await ownerDm();
   const to = dm ?? lastText;
@@ -176,9 +176,9 @@ onBlocked(async ({ where, message }) => {
   await lastText?.send({ content: text.slice(0, 2000), allowedMentions: { parse: [] } }).catch(() => {});
 });
 
-// Projects (projects.js): updates go to the channels Travis named for the project, in his server (by name, #name, a
-// channel mention or an id; "dm" or "me" is a DM to him), or to him in a DM when he named none. The start, the end and
-// a step that needs him are also said out loud in a call he's in, at a quiet moment (never holding the project up).
+// Projects (projects.js): updates go to the channels Travis named for the project, in their server (by name, #name, a
+// channel mention or an id; "dm" or "me" is a DM to them), or to them in a DM when they named none. The start, the end and
+// a step that needs them are also said out loud in a call the assistant is in, at a quiet moment (never holding the project up).
 const POSTABLE = new Set([ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.PublicThread, ChannelType.PrivateThread, ChannelType.AnnouncementThread]);
 const homeGuild = () => client.guilds.cache.find((g) => isHomeGuild(g)) ?? client.guilds.cache.first() ?? null;
 async function ownerDm() {
@@ -206,7 +206,7 @@ projects.setDiscord({
   },
   post: async (p, text, { file, spoken, milestone } = {}) => {
     const targets = await projectTargets(p);
-    // Stuck or needing him: a DM as well, every time. 2026-12-14: a project stuck with the notice only in
+    // Stuck or needing the owner: a DM as well, every time. 2026-12-14: a project stuck with the notice only in
     // #projects-and-progress and the spoken line waiting on a quiet room; Travis wasn't told.
     if (milestone && !targets.some((ch) => ch.type === ChannelType.DM)) { const dm = await ownerDm(); if (dm) targets.push(dm); }
     for (const ch of targets) {
@@ -267,7 +267,7 @@ guests.setHooks({
     await ch?.send({ content: `<@${id}> ${OWNER} approved you. You can talk to me now.`, allowedMentions: { users: [id] } });
   },
 });
-// Someone not on the list spoke to him: Travis is asked once (a DM with Approve / Deny), and they're told once.
+// Someone not on the list spoke to the assistant: Travis is asked once (a DM with Approve / Deny), and they're told once.
 async function guestRequest({ id, name, text, place, reply }) {
   const state = guests.request({ id, name, text, place });
   if (state !== 'new') return state;
@@ -276,16 +276,16 @@ async function guestRequest({ id, name, text, place, reply }) {
   await dm?.send({ content: `🛂 **${name}** (<@${id}>) wants to talk to me ${where}: "${String(text).slice(0, 300)}"\nApprove them? (Approved people can talk with me and ask for music, searches, research and projects; never anything that changes the PC.)`.slice(0, 2000),
     components: buttons(`guest:approve:${id}`, `guest:deny:${id}`, 'Approve', 'Deny'), allowedMentions: { parse: [] } })
     .catch((err) => log('error', { where: 'guest request dm', message: err.message }));
-  await reply?.('I need ' + OWNER + '\'s okay before I can talk with you. I\'ve asked him.').catch(() => {});
+  await reply?.('I need ' + OWNER + '\'s okay before I can talk with you. I\'ve asked them.').catch(() => {});
   return state;
 }
 // In the call, someone not on the list saying "Jarvis": the same, told in the call's text channel (voice/call.js).
 setGuestRequest((r) => guestRequest({ ...r, place: 'voice', reply: async (t) => { await current()?.text?.send({ content: `<@${r.id}> ${t}`, allowedMentions: { users: [r.id] } }); } }));
 
-// Word from the coder (Travis has work done on Jarvis's code and wants Jarvis to tell him when it's finished): the
+// Word from the coder (Travis has work done on Jarvis's code and wants Jarvis to tell them when it's finished): the
 // coder leaves data/coder-note.md, plain words as they should be said. Looked for at start and every 5 seconds. It
-// goes into the conversation (so he can answer questions about it), is posted where Travis is (the call's text
-// channel, where he last wrote, or a DM), and is said out loud in a call at a quiet moment. Then the file is gone.
+// goes into the conversation (so the assistant can answer questions about it), is posted where Travis is (the call's text
+// channel, where they last wrote, or a DM), and is said out loud in a call at a quiet moment. Then the file is gone.
 const CODER_NOTE = path.join(DATA_DIR, 'coder-note.md');
 async function coderNote() {
   if (!existsSync(CODER_NOTE)) return;
@@ -296,7 +296,7 @@ async function coderNote() {
   memory.roomLine(`The coder (a note left for you, to pass on to ${OWNER})`, text, 'coder');
   const line = `Sir, word from the coder. ${text}`;
   const c = current();
-  // In a call: said out loud (speakUp posts what he said in the call's text channel itself).
+  // In a call: said out loud (speakUp posts what was said in the call's text channel itself).
   if (c) {
     const said = await c.speakUp(line);
     if (said) mind.said(line, OWNER);
@@ -313,12 +313,12 @@ client.once(Events.ClientReady, async (c) => {
   desk.watch(); // Amy's training desk: tells Travis about her runs and sets as they go
   machine.start(); // the PC and the home network: every sensor, history, alerts, security watch, dashboard (machine.js)
   consolidator.start(); // memory's background passes (consolidator.js)
-  startSite(); // the AI Evolution site, where he is Travis's AI (site-link.js)
-  mind.start(); // his pressure's heartbeat (mind.js): every 15 s, and his temperature with it
+  startSite(); // the AI Evolution site, where the assistant is the owner's AI (site-link.js)
+  mind.start(); // the pressure's heartbeat (mind.js): every 15 s, and the temperature with it
   thinking.start(); // background thinking in quiet stretches, on Travis's subscriptions (thinking.js)
-  projects.start(); // his projects (projects.js): one that was running carries on
+  projects.start(); // the projects (projects.js): one that was running carries on
   screen.startScheduler(); // scheduled workflows (screen.js): checked every 15 s
-  screen.online(); // the rim round Travis's screen: on while he runs (blue), working (brighter), errors (red)
+  screen.online(); // the rim round the owner's screen: on while the assistant runs (blue), working (brighter), errors (red)
   decide.start().catch((err) => log('error', { where: 'decision engine', message: err.message })); // laya on the CPU (decide.js), about a minute to load
   warmBackup().catch(() => {}); // the backup ear, loaded now (its failure is logged; the next line tries again)
   updater.start(); // new releases on GitHub (updater.js): checked a minute from now and every few hours; Travis told once each
@@ -334,8 +334,8 @@ client.once(Events.ClientReady, async (c) => {
       } else log('error', { where: 'setup hello', message: 'no DM with the owner could be opened (OWNER_IDS)' });
     } catch (err) { log('error', { where: 'setup hello', message: err.message }); }
   }
-  // Back from a restart (his own): the same text channel. Any start: into Travis's voice call if he's in one. Found
-  // 2026-12-02: started any other way (start.bat after a crash, or his window closed and opened), he stayed out of the
+  // Back from a restart (the assistant's own): the same text channel. Any start: into Travis's voice call if they're in one. Found
+  // 2026-12-02: started any other way (start.bat after a crash, or the window closed and opened), the assistant stayed out of the
   // call and didn't hear a word Travis said there.
   let marker = null;
   if (existsSync(RESTART)) {
@@ -357,11 +357,11 @@ client.once(Events.ClientReady, async (c) => {
 });
 
 // Text: one turn at a time per person, so each thread stays in order. Travis's turns have their own line, so a guest's
-// turn (or a guest's project waiting on Travis's button) never holds him up.
+// turn (or a guest's project waiting on Travis's button) never holds the owner up.
 const chains = new Map();
 const queueTurn = (key, fn) => { const next = (chains.get(key) ?? Promise.resolve()).then(fn); chains.set(key, next.catch(() => {})); return next; };
 
-// Jarvis's window (gui/, gui-link.js): Travis's lines there share his turn line with Discord, so everything stays in
+// Jarvis's window (gui/, gui-link.js): Travis's lines there share one turn line with Discord, so everything stays in
 // order; the call is joined and left as /join and /leave do; an approved guest is told where they asked.
 guiLink.setHooks({
   queueTurn,
@@ -373,7 +373,7 @@ guiLink.setHooks({
   told: async (e) => { const ch = await placeChannel(e.place, e.id); await ch?.send({ content: `<@${e.id}> ${OWNER} approved you. You can talk to me now.`, allowedMentions: { users: [e.id] } }); },
 });
 guiLink.start();
-// Updates (updater.js): a new release is told to Travis in his DM once per version; updating restarts him into it.
+// Updates (updater.js): a new release is told to Travis in a DM once per version; updating restarts the assistant into it.
 updater.setHooks({
   restart: restartSelf,
   notify: async (s) => {
@@ -384,9 +384,9 @@ updater.setHooks({
   },
 });
 // Every channel (Travis, 2026-12-04: "total access to the Discord server, every channel"): every message anyone posts
-// in any channel he can see goes into the conversation as it's posted, with who posted it and where, the same way the
-// room's talk in a call does. He still answers only Travis, and only when Travis names him. His own posts aren't taken
-// (he knows what he said).
+// in any channel the assistant can see goes into the conversation as it's posted, with who posted it and where, the same way the
+// room's talk in a call does. They still answer only Travis, and only when Travis names them. Their own posts aren't taken
+// (they know what they said).
 function posted(message) {
   const text = [message.content, message.attachments.size ? `(attached: ${[...message.attachments.values()].map((a) => a.name).join(', ')})` : '',
     !message.content && message.embeds.length ? `(embed: ${message.embeds.map((e) => [e.title, e.description].filter(Boolean).join(': ')).join(' | ').slice(0, 600)})` : ''].filter(Boolean).join(' ').trim();
@@ -431,7 +431,7 @@ client.on(Events.MessageCreate, (message) => {
   });
 });
 
-// Anyone else (guests.js). Speaking to him is a DM, or naming, mentioning or replying to him in a channel. Approved:
+// Anyone else (guests.js). Speaking to the assistant is a DM, or naming, mentioning or replying to them in a channel. Approved:
 // answered, with a guest's tools only. Not approved: Travis is asked once, and they're told once. Turned down: ignored.
 // Everything posted in a channel still goes into the conversation as the room's talk, as before.
 function guestMessage(message) {
@@ -513,7 +513,7 @@ async function guestButton(i) {
   }
 }
 
-// He only listens to Travis: when Travis leaves the call, so does he.
+// The assistant only listens to Travis: when Travis leaves the call, so do they.
 client.on(Events.VoiceStateUpdate, (before, after) => {
   const c = current();
   if (!c || !isOwner(after.id)) return;
@@ -524,11 +524,11 @@ client.on(Events.ShardDisconnect, (e) => log('gateway', { message: `disconnected
 client.on(Events.ShardResume, () => log('gateway', { message: 'resumed' }));
 client.on(Events.Error, (err) => log('error', { where: 'discord', message: err.message }));
 process.on('unhandledRejection', (err) => log('error', { where: 'unhandled', message: String(err?.stack ?? err).slice(0, 500) }));
-// How he went down, kept every time (2026-12-01: twice he was gone with nothing in the log). Closing his window is
+// How the assistant went down, kept every time (2026-12-01: twice they were gone with nothing in the log). Closing the window is
 // SIGHUP, Ctrl+C SIGINT, Ctrl+Break SIGBREAK; a crash is the uncaught error itself.
-for (const sig of ['SIGHUP', 'SIGINT', 'SIGBREAK', 'SIGTERM']) process.on(sig, () => { log('exit', { why: `${sig}${sig === 'SIGHUP' ? ' (his window was closed)' : ''}` }); process.exit(0); });
+for (const sig of ['SIGHUP', 'SIGINT', 'SIGBREAK', 'SIGTERM']) process.on(sig, () => { log('exit', { why: `${sig}${sig === 'SIGHUP' ? ' (the window was closed)' : ''}` }); process.exit(0); });
 process.on('uncaughtException', (err) => { log('exit', { why: 'crashed', message: String(err?.stack ?? err).slice(0, 800) }); process.exit(1); });
-// The screen's models, overlay and decision engine go with him, and so does every project worker (subscriptions.js)
+// The screen's models, overlay and decision engine go with the assistant, and so does every project worker (subscriptions.js)
 // with all it started.
 process.on('exit', (code) => { log('exit', { why: 'process ended', code }); try { killWorkers(); } catch {} try { screen.shutdown(); } catch {} try { decide.stop(); } catch {} });
 

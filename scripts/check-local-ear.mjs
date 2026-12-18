@@ -78,7 +78,7 @@ for (const model of MODELS) {
     const s = Date.now();
     const raw = (await asr(toFloat16k(c.pcm), model.endsWith('.en') ? {} : { language: 'en', task: 'transcribe' })).text;
     ms.push(Date.now() - s);
-    const text = fixNames(clean(raw)); // what he actually reads: hearing.js's clean-up and name fixes
+    const text = fixNames(clean(raw)); // what the assistant actually reads: hearing.js's clean-up and name fixes
     const low = String(text).toLowerCase();
     const hits = c.want.map((w) => new RegExp(`\\b(${w})\\b`).test(low));
     wordsOk += hits.filter(Boolean).length; wordsAll += hits.length;

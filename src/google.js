@@ -4,12 +4,12 @@ import { randomBytes } from 'node:crypto';
 import { ROOT, OWNER, NAME } from './config.js';
 import { accessToken, signedIn, granted, enableApis } from './gmail.js';
 
-// Travis's whole Google account (2026-12-17, his word: "that entire fucking app should have access to everything").
+// Travis's whole Google account (2026-12-17, their word: "that entire fucking app should have access to everything").
 // One sign-in (google-signin.bat, gmail.js signIn) gives Jarvis every Google service this account has: Gmail stays the
 // email tool (gmail.js); this is everything else, by Google's own REST APIs, plain fetch, the same token:
 //   Calendar, Drive (every file: Docs, Sheets, Slides, Forms, PDFs, anything uploaded), Docs, Sheets, Slides,
-//   Contacts (his and "other contacts"), Tasks, YouTube, Forms, Photos (the picker), Blogger, Google Cloud,
-//   and `request`: any other Google API call with his token, for anything the named actions don't cover.
+//   Contacts (theirs and "other contacts"), Tasks, YouTube, Forms, Photos (the picker), Blogger, Google Cloud,
+//   and `request`: any other Google API call with their token, for anything the named actions don't cover.
 // Hard limits, from Google: Photos has no whole-library reading for any outside app since 2025-03-31 (Travis picks
 // photos in Google's picker, Jarvis then gets those); Keep has no API for personal accounts.
 //
@@ -246,7 +246,7 @@ export const GOOGLE_TOOL = {
   type: 'function',
   function: {
     name: 'google',
-    description: '' + OWNER + '\'s whole Google account (his own), everything but Gmail (that is the email tool). One action per call; ids come from earlier results (a pasted Google link works as an id too). Times are Central: "2026-12-18 15:00", a date alone = all day.\n'
+    description: '' + OWNER + '\'s whole Google account (their own), everything but Gmail (that is the email tool). One action per call; ids come from earlier results (a pasted Google link works as an id too). Times are Central: "2026-12-18 15:00", a date alone = all day.\n'
       + 'status: who is signed in and which services work.\n'
       + 'CALENDAR: calendars; events (from/to, query, calendar, max; default the next 7 days); event (id); event_create (title, start, end, location, description, attendees, recurrence like "FREQ=WEEKLY;BYDAY=MO", reminder_minutes, meet:true for a Meet link, calendar); event_update (id + fields to change); event_delete (id); quick_add (text, like "Lunch with Dave Friday 1pm"); free_busy (from, to).\n'
       + 'DRIVE (every file, Docs/Sheets/Slides/Forms too): drive_search (query: plain words, or Drive query syntax; type: doc/sheet/slides/form/folder/pdf/image/video; folder); drive_recent; drive_file (id: details); drive_read (id: the text of a Doc, Sheet, Slides, Form or text file); drive_download (id, as: pdf/docx/xlsx/pptx/csv/txt for Google files, folder); drive_upload (path on this PC, folder, name, convert:true to make it a Google Doc/Sheet/Slides); drive_create_folder (name, folder); drive_move (id, folder); drive_rename (id, name); drive_copy (id, name); drive_share (id, email, role reader/commenter/writer, or anyone:true for a link); drive_unshare (id, email); drive_trash / drive_untrash (id); drive_storage.\n'
@@ -255,8 +255,8 @@ export const GOOGLE_TOOL = {
       + 'TASKS: tasklists; tasks (list, done:true to include finished); task_add (title, notes, due date, list); task_update (id, title/notes/due, list); task_done (id, list); task_delete (id, list); tasklist_create (title).\n'
       + 'YOUTUBE: yt_search (query, type video/channel/playlist); yt_video (id); yt_my_channel; yt_playlists; yt_playlist_items (id); yt_subscriptions; yt_liked; yt_playlist_create (title, privacy); yt_playlist_add (playlist, video); yt_playlist_remove (id: the playlist item id); yt_rate (video, rating like/dislike/none); yt_subscribe (channel); yt_comment (video, text: posts publicly as ' + OWNER + ').\n'
       + 'FORMS: form_read (id); form_responses (id); form_create (title, description); form_add_question (id, title, kind text/paragraph/choice/checkbox/scale, options, required).\n'
-      + 'PHOTOS: Google lets outside apps see only photos ' + OWNER + ' picks: photos_pick gives a link he opens to pick them; then photos_fetch (session) saves the picked ones to his PC. BLOGGER: blogs; blog_posts (blog); blog_post (blog, title, text as HTML, draft:true to keep it a draft). CLOUD: cloud_projects.\n'
-      + 'request: ANY other Google API call with his sign-in (method, url https://...googleapis.com/..., query, body) — Meet, Search Console, Analytics, Cloud, anything Google has an API for.',
+      + 'PHOTOS: Google lets outside apps see only photos ' + OWNER + ' picks: photos_pick gives a link they open to pick them; then photos_fetch (session) saves the picked ones to their PC. BLOGGER: blogs; blog_posts (blog); blog_post (blog, title, text as HTML, draft:true to keep it a draft). CLOUD: cloud_projects.\n'
+      + 'request: ANY other Google API call with their sign-in (method, url https://...googleapis.com/..., query, body) — Meet, Search Console, Analytics, Cloud, anything Google has an API for.',
     parameters: {
       type: 'object',
       properties: {
@@ -265,14 +265,14 @@ export const GOOGLE_TOOL = {
         query: { type: 'string' }, title: { type: 'string' }, name: { type: 'string' }, text: { type: 'string' }, description: { type: 'string' },
         start: { type: 'string' }, end: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
         location: { type: 'string' }, attendees: { type: 'string', description: 'email addresses, comma-separated' }, recurrence: { type: 'string' }, reminder_minutes: { type: 'number' }, meet: { type: 'boolean' },
-        calendar: { type: 'string', description: 'a calendar id (default his main one)' },
+        calendar: { type: 'string', description: 'a calendar id (default their main one)' },
         type: { type: 'string' }, folder: { type: 'string', description: 'a Drive folder name or id; for drive_download/photos_fetch a folder on this PC' },
         path: { type: 'string', description: 'drive_upload: a file on this PC' }, convert: { type: 'boolean' }, as: { type: 'string' },
         email: { type: 'string' }, role: { type: 'string' }, anyone: { type: 'boolean' }, notify: { type: 'boolean' },
         find: { type: 'string' }, replace: { type: 'string' },
         range: { type: 'string' }, values: { type: 'array', items: { type: 'array', items: {} }, description: 'rows: [["a","b"],["c","d"]]' },
         phone: { type: 'string' }, company: { type: 'string' }, notes: { type: 'string' }, address: { type: 'string' },
-        list: { type: 'string', description: 'a task list id (default his main list)' }, due: { type: 'string' }, done: { type: 'boolean' },
+        list: { type: 'string', description: 'a task list id (default their main list)' }, due: { type: 'string' }, done: { type: 'boolean' },
         playlist: { type: 'string' }, video: { type: 'string' }, channel: { type: 'string' }, privacy: { type: 'string' }, rating: { type: 'string' },
         kind: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, required: { type: 'boolean' },
         session: { type: 'string' }, blog: { type: 'string' }, draft: { type: 'boolean' },
@@ -477,7 +477,7 @@ export async function googleTool(a = {}) {
         gapi('GET', `${PEOPLE}/otherContacts:search`, { query: { query: a.query, readMask: 'names,emailAddresses,phoneNumbers', pageSize: Math.min(max, 30) } }).catch(() => ({})),
       ]);
       const m = (mine.results ?? []).map((x) => personLine(x.person)), o = (other.results ?? []).map((x) => personLine(x.person));
-      return m.length || o.length ? `${m.length ? `Contacts:\n${m.join('\n')}` : ''}${o.length ? `${m.length ? '\n' : ''}Other contacts (people he has emailed):\n${o.join('\n')}` : ''}` : `No one matching "${a.query}".`;
+      return m.length || o.length ? `${m.length ? `Contacts:\n${m.join('\n')}` : ''}${o.length ? `${m.length ? '\n' : ''}Other contacts (people they have emailed):\n${o.join('\n')}` : ''}` : `No one matching "${a.query}".`;
     }
     case 'contact': {
       const p = await gapi('GET', `${PEOPLE}/${personId(id)}`, { query: { personFields: PF } });
@@ -554,15 +554,15 @@ export async function googleTool(a = {}) {
       return `Added the question "${a.title}".`;
     }
 
-    // ---- Photos (Google's picker: he picks, Jarvis gets those)
+    // ---- Photos (Google's picker: the owner picks, the assistant gets those)
     case 'photos_pick': {
       const s = await gapi('POST', `${PICKER}/sessions`, { body: {} });
-      return `${OWNER} opens this link and picks the photos (then taps Done): ${s.pickerUri}\nThen photos_fetch with session ${s.id} saves them to his PC.`;
+      return `${OWNER} opens this link and picks the photos (then taps Done): ${s.pickerUri}\nThen photos_fetch with session ${s.id} saves them to their PC.`;
     }
     case 'photos_fetch': {
       const sid = a.session || id;
       const s = await gapi('GET', `${PICKER}/sessions/${sid}`);
-      if (!s.mediaItemsSet) return 'He hasn\'t finished picking yet (the picker link from photos_pick, then Done).';
+      if (!s.mediaItemsSet) return 'They haven\'t finished picking yet (the picker link from photos_pick, then Done).';
       const dir = a.folder ? local(a.folder) : path.join(DL, 'photos'); mkdirSync(dir, { recursive: true });
       const saved = []; let token;
       do {

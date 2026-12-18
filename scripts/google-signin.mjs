@@ -1,5 +1,5 @@
 // Signs Jarvis in to Travis's whole Google account once (google-signin.bat runs this): Gmail, Calendar, Drive, Docs,
-// Sheets, Slides, Contacts, Tasks, YouTube, Forms, Photos (picker), Blogger and his Google Cloud. Opens Google's
+// Sheets, Slides, Contacts, Tasks, YouTube, Forms, Photos (picker), Blogger and their Google Cloud. Opens Google's
 // consent page in the browser; after Allow, the refresh token is kept in data/gmail/token.json, and every Google API
 // Jarvis uses is turned on in the Jarvis Cloud project.
 import { spawn } from 'node:child_process';

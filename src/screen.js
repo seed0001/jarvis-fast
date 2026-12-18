@@ -16,22 +16,22 @@ import { Store, Recording, Scheduler, fromAgentRun, describeStep, fillIns, parse
 import { Player } from './screen/player.js';
 import { LOGS } from './screen/paths.js';
 
-// Jarvis works the PC's screen (carried over from C:\Bots\skydive-own, Travis's own Skydive, on 2026-12-16 at his word:
+// Jarvis works the PC's screen (carried over from C:\Bots\skydive-own, Travis's own Skydive, on 2026-12-16 at their word:
 // "I want this to be integrated into Jarvis fast"). Two tools:
 //
 //   screen    do a task on the screen (it sees the windows through Windows' own element list, a local vision model
 //             where that list is blank, and clicks and types for real), or teach one (it shows each step with an arrow
 //             on the screen and says it; Travis does it), stop, status.
 //   workflow  workflows, like macros: record what Travis does by hand (every click, drag, scroll, key, window opened,
-//             moved or sized), save it under a name, and do it again when he asks, on a schedule (cron), or chained
-//             into a routine. "save_last" keeps what his last screen task did.
+//             moved or sized), save it under a name, and do it again when the owner asks, on a schedule (cron), or chained
+//             into a routine. "save_last" keeps what the last screen task did.
 //
 // The planner (see screen/planner.js: Mage-VL-Cowork 4.7B, all on the card; Qwen4-35B-A3B kept as SCREEN_PLANNER=qwen4; local, no cost) loads at the first screen task (~7 s) and is unloaded
 // after 10 minutes with no screen work, so the card is free for everything else the rest of the time. The vision
 // model loads only for a window that needs it and is unloaded when that task ends. Playing a workflow needs neither:
 // it is the recording itself, done again. A step that can't be done as recorded is handed to the planner.
-// The stops, always: moving the mouse or pressing Esc twice stops a task or a playback at once; a new line to him in
-// the call (it aborts his turn) stops it too.
+// The stops, always: moving the mouse or pressing Esc twice stops a task or a playback at once; a new line to the assistant in
+// the call (it aborts the turn) stops it too.
 
 const IDLE_UNLOAD_MS = 10 * 60_000;
 const RECORD_MAX_MS = 30 * 60_000;
@@ -44,10 +44,10 @@ let busyWith = null;      // what is using the screen now
 let announce = async () => {};
 
 // ---------------------------------------------------------------- the rim
-// Travis, 2026-12-16: a line around every edge of his screen from the moment Jarvis is on (he's online and watching),
-// bluer and breathing while he is in control of the mouse and keys, red when something failed, and none when he's off.
+// Travis, 2026-12-16: a line around every edge of the owner's screen from the moment Jarvis is on (online and watching),
+// bluer and breathing while the assistant is in control of the mouse and keys, red when something failed, and none when they're off.
 // It is drawn by the overlay, which quits by itself when Jarvis's process ends (its socket closes), so "off" needs
-// nothing. If the overlay ever dies while he runs, it's started again within 10 s.
+// nothing. If the overlay ever dies while the assistant runs, it's started again within 10 s.
 let rimState = null, rimErrorTimer = null, rimWatch = null;
 const ERROR_SHOW_MS = 12_000;
 async function ensureOverlay() {
@@ -62,13 +62,13 @@ function setRim(state) {
   if (state !== 'error') clearTimeout(rimErrorTimer);
   overlay?.rim(state);
 }
-/** A failure: the rim goes red for a while, then back to what he's doing. */
+/** A failure: the rim goes red for a while, then back to what the assistant is doing. */
 function rimError(ms = ERROR_SHOW_MS) {
   setRim('error');
   clearTimeout(rimErrorTimer);
   rimErrorTimer = setTimeout(() => setRim(busyWith && !busyWith.startsWith('teaching') ? 'working' : 'online'), ms);
 }
-/** Any of his tools failing (tools.js): red for a few seconds. */
+/** Any of the tools failing (tools.js): red for a few seconds. */
 export function rimIssue() { if (overlay?.running) rimError(5000); }
 /** The work is over: back to online, unless it ended on an error (that stays red its while, then goes online). */
 function rimDone() { if (rimState !== 'error') setRim('online'); }
@@ -82,7 +82,7 @@ export async function online() {
   rimWatch = setInterval(() => { if (!overlay?.running) ensureOverlay().catch((e) => log('error', { where: 'screen rim restart', message: e.message })); }, 10_000);
 }
 
-/** Where scheduled runs report (index.js): a DM to Travis, and said in a call he's in. */
+/** Where scheduled runs report (index.js): a DM to Travis, and said in a call the assistant is in. */
 export function setAnnouncer(fn) { announce = fn; }
 
 async function hands() {
@@ -155,9 +155,9 @@ async function doTask({ task, command, click, kind, teach = false }, ctx = {}) {
   task = String(task ?? '').trim() || String(click ?? '').trim() || String(command ?? '').trim();
   if (!task) return 'Error: no task given.';
   if (busyWith) return `Error: busy with ${busyWith}; stop it first (screen stop).`;
-  // During a recording his work is recorded too: Travis records workflows where both of them do steps (2026-12-17:
+  // During a recording the assistant's work is recorded too: Travis records workflows where both of them do steps (2026-12-17:
   // "we're both going to be doing the steps for this one ... record all the steps into one workflow"). It used to be
-  // refused here, so he fell back to run_command and Travis had to okay every step.
+  // refused here, so the assistant fell back to run_command and Travis had to okay every step.
   if (recording && teach) return 'Error: a recording is going; a lesson is ' + OWNER + '\'s own hands, so stop the recording first.';
   if (teach) return (await onScreen(task, true, ctx)).text;
   busyWith = `the task "${task}"`;
@@ -247,7 +247,7 @@ async function startRecording(name) {
   recording.timer = setTimeout(() => { stopRecording({ auto: true }).then((t) => announce({ text: `⏺️ ${t}`, spoken: 'Sir, the recording ran thirty minutes, so I stopped and saved it.' })).catch(() => {}); }, RECORD_MAX_MS);
   overlay?.mode('work', `● Recording${recording.name ? ` “${recording.name}”` : ''} · say “${NAME}, stop recording” when you're done`);
   log('screen', { message: 'recording started', name: recording.name });
-  return `Recording${recording.name ? ` "${recording.name}"` : ''}. Everything ${OWNER} does now (clicks, drags, scrolls, typing, windows opened, moved or sized) is recorded until he says to stop. Passwords he types are never recorded; at that step the playback waits for him to type it.`;
+  return `Recording${recording.name ? ` "${recording.name}"` : ''}. Everything ${OWNER} does now (clicks, drags, scrolls, typing, windows opened, moved or sized) is recorded until they say to stop. Passwords they type are never recorded; at that step the playback waits for them to type it.`;
 }
 
 async function stopRecording({ name, cancel = false, auto = false } = {}) {
@@ -263,7 +263,7 @@ async function stopRecording({ name, cancel = false, auto = false } = {}) {
   const old = store.get(finalName);
   store.save({ name: finalName, steps, created: new Date().toISOString(), source: 'recorded', ...(old?.schedule && { schedule: old.schedule }) });
   log('screen', { message: 'recording saved', name: finalName, steps: steps.length, auto });
-  return `Saved "${finalName}"${old ? ' (it replaced the one with that name)' : ''}: ${steps.length} steps:\n${steps.map((s, i) => `${i + 1}. ${describeStep(s)}`).join('\n').slice(0, 3000)}${name || r.name ? '' : '\n(It has no name of ' + OWNER + '\'s yet: ask him what to call it and rename it.)'}`;
+  return `Saved "${finalName}"${old ? ' (it replaced the one with that name)' : ''}: ${steps.length} steps:\n${steps.map((s, i) => `${i + 1}. ${describeStep(s)}`).join('\n').slice(0, 3000)}${name || r.name ? '' : '\n(It has no name of ' + OWNER + '\'s yet: ask them what to call it and rename it.)'}`;
 }
 
 async function runWorkflows(names, ctx = {}, { scheduled = false, fill = {} } = {}) {
@@ -275,7 +275,7 @@ async function runWorkflows(names, ctx = {}, { scheduled = false, fill = {} } = 
   // post and was about to post it). The words come from Travis, each time.
   fill = Object.fromEntries(Object.entries(fill ?? {}).map(([k, v]) => [String(k).trim().toLowerCase(), String(v ?? '')]));
   const missing = [...new Set(list.flatMap((wf) => fillIns(wf, store)).map((a) => a.toLowerCase()))].filter((a) => !fill[a]?.trim());
-  if (missing.length) return `Not run: ${list.map((w) => `"${w.name}"`).join(', ')} needs the ${missing.map((a) => `"${a}"`).join(' and ')} from ${OWNER} each time, and none was given. If he already said it, call workflow again with action "run", name "${list[0].name}", and words: his exact words (a person to tag written as @[Their Full Name], e.g. "hey @[Christos Solonos], ..."). If he hasn't said it yet, ask him for it and do not call run until he has. Calling run without words is refused every time.`;
+  if (missing.length) return `Not run: ${list.map((w) => `"${w.name}"`).join(', ')} needs the ${missing.map((a) => `"${a}"`).join(' and ')} from ${OWNER} each time, and none was given. If they already said it, call workflow again with action "run", name "${list[0].name}", and words: their exact words (a person to tag written as @[Their Full Name], e.g. "hey @[Christos Solonos], ..."). If they haven't said it yet, ask them for it and do not call run until they have. Calling run without words is refused every time.`;
   busyWith = `the workflow ${list.map((w) => `"${w.name}"`).join(' then ')}`;
   setRim('working');
   const p = await thePlayer();
@@ -325,7 +325,7 @@ export async function workflowTool(a = {}, ctx = {}) {
     case 'run': {
       const names = (Array.isArray(a.names) && a.names.length ? a.names : [name]).map((n) => String(n ?? '').trim()).filter(Boolean);
       if (!names.length) return 'Error: which workflow?';
-      // words: the plain-text way to give a fill-in (his model passes a string where it leaves an object out, found
+      // words: the plain-text way to give a fill-in (the model passes a string where it leaves an object out, found
       // 2026-12-17): it goes to the first fill-in that has no words yet.
       const fill = a.fill && typeof a.fill === 'object' ? { ...a.fill } : {};
       if (String(a.words ?? '').trim()) {
@@ -348,7 +348,7 @@ export async function workflowTool(a = {}, ctx = {}) {
       if (!label) return 'Error: fill_in needs label: what the words are (e.g. "message").';
       s.ask = label;
       store.save(wf);
-      return `Step ${n} of "${wf.name}" is a fill-in now: each run, ask ${OWNER} for the "${label}" and run with fill {"${label}": his words}. It never types the recorded "${s.text}" again.`;
+      return `Step ${n} of "${wf.name}" is a fill-in now: each run, ask ${OWNER} for the "${label}" and run with fill {"${label}": their words}. It never types the recorded "${s.text}" again.`;
     }
     case 'list': {
       const all = store.list();
@@ -387,12 +387,12 @@ export async function workflowTool(a = {}, ctx = {}) {
   }
 }
 
-// ---------------------------------------------------------------- voice, without his name
-/** A line of Travis's while recording: "stop recording", "done", "cancel" end it without his name (they'd be his
+// ---------------------------------------------------------------- voice, without the assistant's name
+/** A line of Travis's while recording: "stop recording", "done", "cancel" end it without the assistant's name (they'd be Travis's
  *  wake-word lines otherwise). Returns what to say, or null when the line isn't for the recording. */
-// After a recording with no name is saved, his next line (within a minute) is its name.
+// After a recording with no name is saved, the owner's next line (within a minute) is its name.
 let naming = null; // { name, until }
-// His name at the front of a line, as it is said or heard (his name and every word that wakes him).
+// The assistant's name at the front of a line, as it is said or heard (the name and every word that wakes them).
 const CALLED = [...new Set([NAME_RE, ...config.wakeWords.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))])].join('|');
 const CALLED_FIRST = new RegExp(`^\\W*(?:(?:${CALLED})\\W+)?`, 'i');
 export async function recordingLine(text) {
@@ -420,7 +420,7 @@ export const isRecording = () => !!recording;
 export const isNaming = () => !!naming && Date.now() < naming.until;
 /** What is using the screen now ("the task "..."", "the workflow "..."") or null. */
 export const workingOn = () => busyWith;
-/** Travis's line for the screen task in progress (which person, where to click): the planner takes it as his newest
+/** Travis's line for the screen task in progress (which person, where to click): the planner takes it as their newest
  *  word without the task being dropped. False when no screen task is running (a workflow playing can't take it). */
 export const redirect = (text) => !!agent?.running && agent.redirect(text);
 
@@ -472,16 +472,16 @@ export function shutdown() {
 
 // ---------------------------------------------------------------- the tools the model sees
 const S = (description) => ({ type: 'string', description });
-export const SCREEN_TOOL = { type: 'function', function: { name: 'screen', description: 'See and do things on this PC for ' + OWNER + '. look: EVERY time he asks what is on the screen, to see, look at, read, check, describe or tell him what something says or shows (a window, a page, an error, a Discord stream or screen share of someone else\'s computer, a video): give "question" in his words. look only takes pictures of the whole screen and reads them; it never clicks, types, scrolls or moves anything. Never use do to look or read: do works the screen with clicks and keys. A stream, screen share, video call or remote desktop shown in a window is only a picture of another computer: look at it, never do on it. do: give the task in his words, AND, whenever one fits, "command": the PowerShell that does it directly, and/or "click": the name of the one thing to click in the window in front. Examples: "search YouTube for lofi" -> command: Start-Process \'https://www.youtube.com/results?search_query=lofi\'; "open my downloads" -> command: Invoke-Item "$HOME\\Downloads"; "how many files are in Downloads" -> command: (Get-ChildItem "$HOME\\Downloads" -File).Count; "open Spotify" -> command: Start-Process spotify:; "open the Videos tab" -> click: Videos, kind: tab; "click Solonaras" -> click: Solonaras. It does the job the way it has learned is fastest for that kind of job (command, click by name, a replay of what worked before, or the screen model looking and clicking), falls back to the next way if one fails, and learns from every try. Give no command or click only when the job needs working the screen by sight (a game, a drawing, something with no name); the screen model then does it. Opening things, clicking and read-only commands need no asking; a command that changes or deletes things asks like run_command. Use it for every "pull up / open / go to / click" ' + OWNER + ' asks for. It marks on the screen what it is about to do; ' + OWNER + ' moving the mouse or pressing Esc twice stops it. teach: when ' + OWNER + ' wants to learn how to do something himself ("show me how", "teach me"): each step is shown on his screen with a green arrow and said out loud, he does it, and the next step follows. stop: stop what is running on the screen. status: what it is doing, and whether its models are loaded. Use it for things done on the screen and for opening things; for other commands and for files, run_command and the file tools.', parameters: { type: 'object', properties: {
+export const SCREEN_TOOL = { type: 'function', function: { name: 'screen', description: 'See and do things on this PC for ' + OWNER + '. look: EVERY time they ask what is on the screen, to see, look at, read, check, describe or tell them what something says or shows (a window, a page, an error, a Discord stream or screen share of someone else\'s computer, a video): give "question" in their words. look only takes pictures of the whole screen and reads them; it never clicks, types, scrolls or moves anything. Never use do to look or read: do works the screen with clicks and keys. A stream, screen share, video call or remote desktop shown in a window is only a picture of another computer: look at it, never do on it. do: give the task in their words, AND, whenever one fits, "command": the PowerShell that does it directly, and/or "click": the name of the one thing to click in the window in front. Examples: "search YouTube for lofi" -> command: Start-Process \'https://www.youtube.com/results?search_query=lofi\'; "open my downloads" -> command: Invoke-Item "$HOME\\Downloads"; "how many files are in Downloads" -> command: (Get-ChildItem "$HOME\\Downloads" -File).Count; "open Spotify" -> command: Start-Process spotify:; "open the Videos tab" -> click: Videos, kind: tab; "click Solonaras" -> click: Solonaras. It does the job the way it has learned is fastest for that kind of job (command, click by name, a replay of what worked before, or the screen model looking and clicking), falls back to the next way if one fails, and learns from every try. Give no command or click only when the job needs working the screen by sight (a game, a drawing, something with no name); the screen model then does it. Opening things, clicking and read-only commands need no asking; a command that changes or deletes things asks like run_command. Use it for every "pull up / open / go to / click" ' + OWNER + ' asks for. It marks on the screen what it is about to do; ' + OWNER + ' moving the mouse or pressing Esc twice stops it. teach: when ' + OWNER + ' wants to learn how to do something themselves ("show me how", "teach me"): each step is shown on their screen with a green arrow and said out loud, they do it, and the next step follows. stop: stop what is running on the screen. status: what it is doing, and whether its models are loaded. Use it for things done on the screen and for opening things; for other commands and for files, run_command and the file tools.', parameters: { type: 'object', properties: {
   action: { type: 'string', enum: ['look', 'do', 'teach', 'stop', 'status'] },
-  question: S('look: what ' + OWNER + ' wants seen or read, in his words (e.g. "what does the error in Draco\'s stream say")'),
-  task: S('do/teach: the task, in ' + OWNER + '\'s words, with everything he said about it'),
+  question: S('look: what ' + OWNER + ' wants seen or read, in their words (e.g. "what does the error in Draco\'s stream say")'),
+  task: S('do/teach: the task, in ' + OWNER + '\'s words, with everything they said about it'),
   command: S('do: PowerShell that does the task directly, when a command can (pages and searches as URLs with Start-Process, programs, folders, ms-settings: pages, file questions). It runs as written.'),
   click: S('do: the name of the one thing to click in the window in front, as it is labeled (a tab, link, button, menu item, video title)'),
   kind: { type: 'string', enum: ['tab', 'link', 'button', 'field', 'menu', 'checkbox', 'option', 'item', 'video', 'image'], description: 'do: what kind of thing "click" is, when two things could share that name' },
 }, required: ['action'] } } };
 
-export const WORKFLOW_TOOL = { type: 'function', function: { name: 'workflow', description: 'Workflows: things ' + OWNER + ' shows you once (or that you did), saved under a name, and done again on the screen when he asks, on a schedule, or chained into routines. record: start recording what ' + OWNER + ' does by hand (name, if he gave one): every click, drag, scroll, key, window opened, moved or sized, until stop_recording (name: what to call it, if he says) or cancel_recording. Saying "stop recording", "done recording" or "cancel the recording" in the call ends it without your name. save_last: keep what your last screen task did, as a workflow (name). run: do saved workflows now, in order (name, or names for several). list / show (name): what is saved and its steps. rename (name, to). delete (name). schedule: run one on a schedule (name; cron: minute hour day month weekday, e.g. "0 8 * * 1-5" weekdays at 8:00, "*/30 * * * *" every half hour; when: the schedule in a few words); it runs while you are running and ' + OWNER + ' gets a DM after. unschedule, on, off (name): remove, turn on or pause a schedule. routine: a new workflow that runs saved ones in order (name; names). fill_in: make a typed step ask ' + OWNER + ' for its words each run instead of typing what was recorded (name; step: its number from show; label: what the words are, e.g. "message"; off: true to undo). Whenever ' + OWNER + ' says part of a workflow changes each time (the message of a post, a name, a search), do show, then fill_in that typed step: that is the only thing that makes it true; a note does not, and saying it is set up without fill_in is a lie. A workflow with fill-ins does not run without them: ask ' + OWNER + ' for the words first (or take them from what he just said), then run with words: his exact words. To tag a person in what is typed (Facebook, Discord), write @[Their Full Name] in the words: it is typed and the person is picked from the site\'s list. While a recording is going, your screen tool works and what you do is recorded into it too (' + OWNER + ' and you can do steps of one workflow together).', parameters: { type: 'object', properties: {
+export const WORKFLOW_TOOL = { type: 'function', function: { name: 'workflow', description: 'Workflows: things ' + OWNER + ' shows you once (or that you did), saved under a name, and done again on the screen when they ask, on a schedule, or chained into routines. record: start recording what ' + OWNER + ' does by hand (name, if they gave one): every click, drag, scroll, key, window opened, moved or sized, until stop_recording (name: what to call it, if they say) or cancel_recording. Saying "stop recording", "done recording" or "cancel the recording" in the call ends it without your name. save_last: keep what your last screen task did, as a workflow (name). run: do saved workflows now, in order (name, or names for several). list / show (name): what is saved and its steps. rename (name, to). delete (name). schedule: run one on a schedule (name; cron: minute hour day month weekday, e.g. "0 8 * * 1-5" weekdays at 8:00, "*/30 * * * *" every half hour; when: the schedule in a few words); it runs while you are running and ' + OWNER + ' gets a DM after. unschedule, on, off (name): remove, turn on or pause a schedule. routine: a new workflow that runs saved ones in order (name; names). fill_in: make a typed step ask ' + OWNER + ' for its words each run instead of typing what was recorded (name; step: its number from show; label: what the words are, e.g. "message"; off: true to undo). Whenever ' + OWNER + ' says part of a workflow changes each time (the message of a post, a name, a search), do show, then fill_in that typed step: that is the only thing that makes it true; a note does not, and saying it is set up without fill_in is a lie. A workflow with fill-ins does not run without them: ask ' + OWNER + ' for the words first (or take them from what they just said), then run with words: their exact words. To tag a person in what is typed (Facebook, Discord), write @[Their Full Name] in the words: it is typed and the person is picked from the site\'s list. While a recording is going, your screen tool works and what you do is recorded into it too (' + OWNER + ' and you can do steps of one workflow together).', parameters: { type: 'object', properties: {
   action: { type: 'string', enum: ['record', 'stop_recording', 'cancel_recording', 'save_last', 'run', 'list', 'show', 'rename', 'delete', 'schedule', 'unschedule', 'on', 'off', 'routine', 'fill_in'] },
   words: S('run: ' + OWNER + '\'s exact words for the workflow\'s fill-in (the message of a post), a person to tag written as @[Their Full Name]. E.g. "hey @[Christos Solonos], first post using ' + NAME + '"'),
   fill: { type: 'object', additionalProperties: { type: 'string' }, description: 'run: for a workflow with several fill-ins, the words for each by label, e.g. {"message": "…", "title": "…"}' },

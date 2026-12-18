@@ -9,9 +9,9 @@ import { DATA_DIR, OWNER as OWNER_NAME, NAME_RE } from './config.js';
 //   episodic_memory     every line: Travis's (user), Jarvis's (assistant), the room's (room), notes (system);
 //                       each with an importance score the consolidator sets
 //   episodic_fts        the same text, for instant word search
-//   profile_facts       facts about people, one profile each (person: Travis, or whoever else he knows); confidence
+//   profile_facts       facts about people, one profile each (person: Travis, or whoever else the assistant knows); confidence
 //                       reinforced when used, decayed when not (protected ones never). Until 2026-12-16 there was one
-//                       profile, Travis's, and the room's stories went into it (ultrahal's prison years became his).
+//                       profile, Travis's, and the room's stories went into it (ultrahal's prison years became Travis's).
 //   semantic_embeddings each line's meaning as a vector (bge-m3), for search by meaning
 //   working_memory      the active task and other state, kept through restarts
 //   memory_audit        every change to facts, and every consolidator pass
@@ -82,8 +82,8 @@ export function open() {
   return db;
 }
 
-// The person a line's speaker is: "Chris in #General" and "Lyra (bot) in #bots" are Chris and Lyra. Jarvis himself
-// and the notes that go into the room under his name (reports, project updates, the coder's notes) are nobody: null.
+// The person a line's speaker is: "Chris in #General" and "Lyra (bot) in #bots" are Chris and Lyra. The assistant
+// and the notes that go into the room under that name (reports, project updates, the coder's notes) are nobody: null.
 export function personOf(who) {
   const name = String(who ?? '').replace(/\s+in\s+#.*$/, '').replace(/\s*\((bot|guest[^)]*)\)\s*$/i, '').replace(/\s+/g, ' ').trim();
   if (!name || new RegExp(`^(${NAME_RE}|you|the coder|note|someone)\\b`, 'i').test(name)) return null;
@@ -262,7 +262,7 @@ export const profile = {
   },
 };
 
-// ---- For his window: counts, the change log, a fact by id ----
+// ---- For the window: counts, the change log, a fact by id ----
 export const stats = () => ({
   lines: q('SELECT COUNT(*) AS n FROM episodic_memory WHERE deleted_at IS NULL').get().n,
   scored: q('SELECT COUNT(*) AS n FROM episodic_memory WHERE deleted_at IS NULL AND scored_at IS NOT NULL').get().n,

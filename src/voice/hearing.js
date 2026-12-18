@@ -5,11 +5,11 @@ import { fixNames } from './names.js';
 
 // Speech to text on Groq's Whisper, as the workshop Jarvis hears: its model first, then the other Groq Whisper models
 // when one is rate limited. When none of them can take the line (all rate limited, or Groq failing), Whisper on this
-// PC hears it (whisper-local.js), so he never goes deaf. 48 kHz mono 16-bit PCM in, text out.
+// PC hears it (whisper-local.js), so the assistant never goes deaf. 48 kHz mono 16-bit PCM in, text out.
 const MODELS = () => [...new Set([config.groq.model, 'whisper-large-v3-turbo', 'whisper-large-v3'])];
 const pausedUntil = new Map();
 // No prompt goes to Whisper: a prompt naming Jarvis made it invent all-caps caption lines on noise and breath
-// ("JARVIS IS TALKING TO JARVIS", "JARVIS LAUGHS") and stick "JARVIS," onto lines he never said it in.
+// ("JARVIS IS TALKING TO JARVIS", "JARVIS LAUGHS") and stick "JARVIS," onto lines it was never said in.
 
 export async function hear(pcm48k) {
   let why = config.groq.apiKey ? '' : 'GROQ_API_KEY is empty';

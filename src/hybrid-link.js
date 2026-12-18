@@ -1,7 +1,7 @@
 // The hybrid agent (C:\Bots\hybrid-icm-decision): ICM folders hold the state (tasks, attempts, checked records), and the
 // decision engine (decide.js) picks the next task and whether it is done by a tool call or on the screen, then learns
-// from the checked outcome. This file only lends it what Jarvis already has: his read_file and screen definitions and his
-// gated runner (tools.js), so every call it makes goes through the guest check, the reflex gate and the audit log as his
+// from the checked outcome. This file only lends it what Jarvis already has: the read_file and screen definitions and the
+// gated runner (tools.js), so every call it makes goes through the guest check, the reflex gate and the audit log as the assistant's
 // own; the turn's ctx (say, signal, task), so Travis is asked and can stop it; the decision engine index.js started
 // (borrowed, never started or stopped here); and whether the screen is free. The hybrid code is loaded at the first
 // call, so a missing or broken hybrid project never stops Jarvis from starting.

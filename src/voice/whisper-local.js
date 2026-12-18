@@ -3,11 +3,11 @@ import { Worker } from 'node:worker_threads';
 import { ROOT, config } from '../config.js';
 import { log } from '../log.js';
 
-// His backup ear (2026-12-01): Whisper on this PC, for when Groq can't take a line (every Groq Whisper model rate
+// The backup ear (2026-12-01): Whisper on this PC, for when Groq can't take a line (every Groq Whisper model rate
 // limited, or Groq down). The same as the workshop's local Whisper (its src/voice/whisper.js), kept in this folder:
 // the model is in ./models and runs offline, on the GPU through DirectML when it can, otherwise on the CPU.
-// It runs on its own thread (whisper-worker.js): on the main thread each line froze his voice for ~170 ms, and with
-// Groq rate limited every line in the room went through it, so his speech kept cutting out (2026-12-14).
+// It runs on its own thread (whisper-worker.js): on the main thread each line froze the voice for ~170 ms, and with
+// Groq rate limited every line in the room went through it, so the speech kept cutting out (2026-12-14).
 
 let worker = null;
 let nextId = 0;

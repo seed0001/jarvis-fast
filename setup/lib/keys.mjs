@@ -13,8 +13,8 @@ const refused = (r, what) => ({ ok: false, message: r.status === 401 || r.status
 
 export const KEYS = [
   {
-    id: 'openrouter', env: 'OPENROUTER_API_KEY', name: 'OpenRouter', required: true, role: 'His brain',
-    what: 'Every reply {assistant} writes comes from a language model reached through OpenRouter: one account, hundreds of models. His default is DeepSeek V4 Flash: fast, strong with tools, and cheap.',
+    id: 'openrouter', env: 'OPENROUTER_API_KEY', name: 'OpenRouter', required: true, role: 'Their brain',
+    what: 'Every reply {assistant} writes comes from a language model reached through OpenRouter: one account, hundreds of models. The default is DeepSeek V4 Flash: fast, strong with tools, and cheap.',
     cost: 'Pay as you go. Add credit (from $5); a normal day of talking costs cents. The key page shows what is left.',
     url: 'https://openrouter.ai/settings/keys', steps: ['Sign in at openrouter.ai (Google, GitHub or email).', 'Open Settings → Credits and add credit.', 'Open Settings → API Keys, click Create Key, name it {assistant}, and copy it.'],
     pattern: /^sk-or-v1-[A-Za-z0-9]{40,}$/,
@@ -30,9 +30,9 @@ export const KEYS = [
     },
   },
   {
-    id: 'groq', env: 'GROQ_API_KEY', name: 'Groq', required: true, role: 'His ears',
+    id: 'groq', env: 'GROQ_API_KEY', name: 'Groq', required: true, role: 'Their ears',
     what: 'In voice calls, what people say is turned into text by Whisper large-v3 running on Groq: about a quarter of a second a line.',
-    cost: 'Free tier: about 2 hours of speech an hour. When it runs out, his local backup ear takes over (if you install it on the models page).',
+    cost: 'Free tier: about 2 hours of speech an hour. When it runs out, their local backup ear takes over (if you install it on the models page).',
     url: 'https://console.groq.com/keys', steps: ['Sign in at console.groq.com.', 'Open API Keys and click Create API Key.', 'Name it {assistant} and copy it (it is shown once).'],
     pattern: /^gsk_[A-Za-z0-9]{40,}$/,
     async check(key) {
@@ -59,22 +59,32 @@ export const KEYS = [
   },
   {
     id: 'fish', env: 'FISH_API_KEY', name: 'Fish Audio', required: false, role: 'Premium voices',
-    what: 'Thousands of lifelike voices, including character voices, and your own cloned voice. Without it he speaks with Microsoft\'s free neural voices, which are good too.',
+    what: 'Thousands of lifelike voices, including character voices, and your own cloned voice. Without it they speak with Microsoft\'s free neural voices, which are good too.',
     cost: 'Pay as you go, about $15 per million characters spoken.',
     url: 'https://fish.audio/app/api-keys/', steps: ['Sign in at fish.audio.', 'Open API Keys and create a key.', 'Add credit under Billing.'],
-    pattern: /^[a-f0-9]{32}$/,
+    // No format check: Fish has changed what its keys look like (a key from a new account was turned away here as
+    // "doesn't look like a Fish Audio key", 2026-12-17). Fish itself decides.
     async check(key) {
-      const r = await get('https://api.fish.audio/wallet/self/api-credit', { Authorization: `Bearer ${key}` });
-      if (!r.ok) return refused(r, 'Fish Audio');
+      const auth = { Authorization: `Bearer ${key}` };
+      const r = await get('https://api.fish.audio/wallet/self/api-credit', auth);
+      if (!r.ok) {
+        // The wallet can say no to a good key (a new account with no wallet yet). The key's own voice list is asked
+        // too: if Fish accepts the key there, it works.
+        const m = await get('https://api.fish.audio/model?self=true&page_size=1', auth).catch(() => null);
+        if (m?.ok) return { ok: true, message: 'Key works.', warn: 'Fish Audio shows no API credit on this account yet. Add credit under Billing at fish.audio, or their voice falls back to the free one.' };
+        return r.status === 401 || r.status === 403
+          ? { ok: false, message: `Fish Audio turned this key down (${r.status}${r.body?.message ? `: ${r.body.message}` : ''}). Copy the secret key itself from fish.audio → API Keys (shown once when created), not its name or id.` }
+          : refused(r, 'Fish Audio');
+      }
       // The API credit balance reads $0 on accounts paying by plan, whose voices work fine, so it isn't shown as a
-      // problem: if Fish ever can't speak a line, he says it in the free voice instead.
+      // problem: if Fish ever can't speak a line, it is said in the free voice instead.
       const credit = Number(r.body?.credit);
       return { ok: true, message: `Key works.${Number.isFinite(credit) && credit > 0 ? ` API credit: $${credit.toFixed(2)}.` : ''}` };
     },
   },
   {
-    id: 'nvidia', env: 'NVIDIA_API_KEY', name: 'NVIDIA', required: false, role: 'His feelings reader',
-    what: 'His pressure system reads every line said to him (mood, urgency, whether it needs him) with a fast NVIDIA model. Without it, Groq does this instead.',
+    id: 'nvidia', env: 'NVIDIA_API_KEY', name: 'NVIDIA', required: false, role: 'Their feelings reader',
+    what: 'Their pressure system reads every line said to them (mood, urgency, whether it needs them) with a fast NVIDIA model. Without it, Groq does this instead.',
     cost: 'Free credits for developers at build.nvidia.com.',
     url: 'https://build.nvidia.com/settings/api-keys', steps: ['Sign in at build.nvidia.com.', 'Open Settings → API Keys and click Generate API Key.', 'Copy it (it starts with nvapi-).'],
     pattern: /^nvapi-[A-Za-z0-9_-]{30,}$/,
@@ -89,9 +99,9 @@ export const KEYS = [
   },
   {
     id: 'github', env: 'GITHUB_TOKEN', name: 'GitHub', required: false, role: 'Code and repositories',
-    what: 'Lets {assistant} read and work with your repositories, issues and pull requests. If the GitHub CLI (gh) is signed in on this PC, he uses that and needs no token.',
+    what: 'Lets {assistant} read and work with your repositories, issues and pull requests. If the GitHub CLI (gh) is signed in on this PC, they use that and need no token.',
     cost: 'Free.',
-    url: 'https://github.com/settings/personal-access-tokens/new', steps: ['Sign in at github.com.', 'Create a fine-grained token: pick the repositories he may use and the permissions (Contents, Issues, Pull requests).', 'Copy the token.'],
+    url: 'https://github.com/settings/personal-access-tokens/new', steps: ['Sign in at github.com.', 'Create a fine-grained token: pick the repositories they may use and the permissions (Contents, Issues, Pull requests).', 'Copy the token.'],
     pattern: /^(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})$/,
     async check(key) {
       const r = await get('https://api.github.com/user', { Authorization: `Bearer ${key}`, 'User-Agent': 'jarvis-setup' });

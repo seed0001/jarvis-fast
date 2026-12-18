@@ -15,15 +15,15 @@ async function call(token, route) {
 const FLAG = { members: [1 << 14, 1 << 15], content: [1 << 18, 1 << 19], presence: [1 << 12, 1 << 13] };
 const on = (flags, [a, b]) => Boolean((flags & a) || (flags & b));
 
-// The two invite choices. Everything: Administrator, which his moderation and server tools need (roles, channels,
+// The two invite choices. Everything: Administrator, which the moderation and server tools need (roles, channels,
 // kicks, timeouts, moving people between calls). Talk and voice: only what conversation needs.
 const P = (n) => 1n << BigInt(n);
 export const PERMISSIONS = {
-  full: { label: 'Everything (Administrator)', bits: P(3), why: 'Lets him run your server for you: make channels and roles, moderate, move people between calls. He still asks you before any change.' },
+  full: { label: 'Everything (Administrator)', bits: P(3), why: 'Lets them run your server for you: make channels and roles, moderate, move people between calls. They still ask you before any change.' },
   talk: {
     label: 'Talk and voice only',
     bits: P(6) | P(10) | P(11) | P(13) | P(14) | P(15) | P(16) | P(20) | P(21) | P(25) | P(38),
-    why: 'Read and send messages, files and reactions, join calls, speak and hear. His server-management tools won\'t work.',
+    why: 'Read and send messages, files and reactions, join calls, speak and hear. Their server-management tools won\'t work.',
   },
 };
 

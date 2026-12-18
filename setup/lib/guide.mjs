@@ -1,6 +1,6 @@
-// Jarvis's side of setup: his spoken voice (Microsoft's neural voices need no key, so he can talk from the first
-// screen), the voices to choose from, answers to questions about himself, and writing a persona from a description.
-// Questions and personas use the owner's OpenRouter key once it's in; before that he says so.
+// The assistant's side of setup: voice samples (Microsoft's neural voices need no key, so they play from the first
+// screen), the voices to choose from, and writing a persona from a description.
+// Personas use the owner's OpenRouter key once it's in; before that the page says so.
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -80,13 +80,13 @@ async function chat(messages, maxTokens = 500) {
 // A persona written from the owner's own description of how Jarvis should be.
 export async function writePersona(owner, description, assistant) {
   const text = await chat([
-    { role: 'system', content: `You write the persona file for ${assistant}, a personal AI assistant on Discord (text and voice calls) with full control of his owner's Windows PC. His name is ${assistant}. The persona is the first thing in his instructions, in second person ("You are ${assistant}..."), 5 to 9 sentences, plain text, no headings or lists. Cover who he is to the owner, his personality and humour, how he talks (spoken aloud in calls, so natural sentences), and how he treats other people in the owner\'s server. Follow the owner\'s description exactly, including any edge, swearing or attitude they ask for. Do not add safety rules or disclaimers they didn\'t ask for. Output only the persona.` },
-    { role: 'user', content: `Owner's name: ${owner}\nHow they want him to be: ${String(description).slice(0, 2000)}` },
+    { role: 'system', content: `You write the persona file for ${assistant}, a personal AI assistant on Discord (text and voice calls) with full control of the owner's Windows PC. The assistant's name is ${assistant}. The persona is the first thing in the assistant's instructions, in second person ("You are ${assistant}..."), 5 to 9 sentences, plain text, no headings or lists. Cover who ${assistant} is to the owner, ${assistant}'s personality and humour, how ${assistant} talks (spoken aloud in calls, so natural sentences), and how ${assistant} treats other people in the owner\'s server. Give ${assistant} a gender only if the owner's description does. Follow the owner\'s description exactly, including any edge, swearing or attitude they ask for. Do not add safety rules or disclaimers they didn\'t ask for. Output only the persona.` },
+    { role: 'user', content: `Owner's name: ${owner}\nHow the owner wants ${assistant} to be:${String(description).slice(0, 2000)}` },
   ], 600);
   return text;
 }
 
-// Ready-made personas for the "make him yours" page. {assistant} is the name the owner gave him, {name} is the
+// Ready-made personas for the "make them yours" page. {assistant} is the name the owner gave them, {name} is the
 // owner's own name; both are filled in when the persona is saved.
 export const PERSONAS = [
   { id: 'classic', name: 'Classic butler', about: 'Calm, brilliant and quietly witty: a British butler who runs everything.',

@@ -3,7 +3,7 @@
 //   2. the clouds: a real volume, for the view at half size, and for the whole dome (the water mirrors that)
 //   3. the stars (each at its real place), the planets and shooting stars, as points
 //   4. the scene's things (terrain, trees, rocks, animals) by three.js, with depth; and once more mirrored in the water
-//   5. everything put together: sky, sun, moon, stars and Milky Way, the water (waves, his rings, reflections, what is
+//   5. everything put together: sky, sun, moon, stars and Milky Way, the water (waves, the assistant's rings, reflections, what is
 //      under it), the terrace of scene 1, and the air between you and all of it
 // A scene (list.js) says where on Earth it is, which way you look, its water and air, and builds its things.
 import * as THREE from 'three';
@@ -411,7 +411,7 @@ export async function createEngine(canvas, { onNote = () => {} } = {}) {
     U.uMistCol.value.fromArray(amb.map((v, i) => v * 1.3 + sunC[i] * 0.012 * Math.max(sunV[1], 0)));
     U.uHaze.value = air.haze ?? 0.3;
     U.uTerrace.value = def.terrace ? 1 : 0; U.uHills.value = def.hills ? 1 : 0;
-    // his rings and the animals' rings together
+    // the assistant's rings and the animals' rings together
     const rl = [...frame.rings.map((r) => ({ ...r, x: def.rings?.[r.kind]?.[0] + r.dx, z: def.rings?.[r.kind]?.[1] + r.dz })), ...s.state.rings].slice(-32);
     U.uRings.value = rl.length;
     rl.forEach((r, i) => { U.uRing.value[i].set(r.x, r.z, r.born, r.amp); U.uRingC.value[i].set(r.col[0], r.col[1], r.col[2], r.glow); });

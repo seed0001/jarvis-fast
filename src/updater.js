@@ -13,10 +13,10 @@ import { log } from './log.js';
 // can download it and then it'll get notified that there's an update available. They can update it.")
 //
 // A release is a GitHub release on the repository (scripts/release.mjs makes one: version bumped, tagged, pushed,
-// published). Every copy of Jarvis asks GitHub for the latest release a minute after he starts and every few hours
-// after; when it's newer than his own version (package.json), Travis is told once per version, in a DM and in the
-// window (Home: the status card and an alert). Updating is his call: the window's "Update now" button, or telling
-// Jarvis (his `update` tool, asked through the reflex gate like any change to himself).
+// published). Every copy of Jarvis asks GitHub for the latest release a minute after it starts and every few hours
+// after; when it's newer than its own version (package.json), Travis is told once per version, in a DM and in the
+// window (Home: the status card and an alert). Updating is the owner's call: the window's "Update now" button, or telling
+// Jarvis (the `update` tool, asked through the reflex gate like any change to themselves).
 //
 // How a copy is updated depends on how it was installed:
 //   git clone   the release's tag is fetched and fast-forwarded to. Local changes to tracked files stop it (nothing
@@ -25,7 +25,7 @@ import { log } from './log.js';
 //               touched: .env, data/, models/, installed packages and tools, and config/ files that already exist
 //               (persona, voice, rules...: only new ones are added). Files the last update put here that the new
 //               release no longer has are removed (data/update-manifest.json keeps that list).
-// Either way, packages are installed again when a package.json changed, and he restarts himself into the new version.
+// Either way, packages are installed again when a package.json changed, and the assistant restarts into the new version.
 
 const REPO = (process.env.JARVIS_UPDATE_REPO || readPkg(ROOT).repository?.url || 'seed0001/jarvis-fast')
   .replace(/^git\+/, '').replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '');
@@ -218,7 +218,7 @@ export async function apply({ root = ROOT, install = true, restart = root === RO
   } finally { state.busy = null; }
 }
 
-// ---- his tool ----
+// ---- the tool ----
 export const UPDATE_TOOL = {
   type: 'function',
   function: {

@@ -1,7 +1,7 @@
-// Settings / Models: what Jarvis thinks and works on. His conversation's model on OpenRouter (picked from OpenRouter's
-// own list, with what each costs and whether it takes tools), how much he thinks first, the providers he avoids; the
-// subscriptions (Codex and Claude) his projects, planning and background work run on, and whether each is ready; his
-// ears, his memory's search, web search; and his keys (only whether each is set; a new one can be put in).
+// Settings / Models: what the assistant thinks and works on. Their conversation's model on OpenRouter (picked from OpenRouter's
+// own list, with what each costs and whether it takes tools), how much they think first, the providers they avoid; the
+// subscriptions (Codex and Claude) their projects, planning and background work run on, and whether each is ready; their
+// ears, their memory's search, web search; and their keys (only whether each is set; a new one can be put in).
 (() => {
   const { el, toast, action } = ui;
   const money = (n) => (n === 0 ? 'free' : `$${n < 1 ? n.toFixed(2) : n.toFixed(n < 10 ? 2 : 0)}`);
@@ -27,8 +27,8 @@
       toolsOnly.addEventListener('change', draw);
       const back = el('div.modal-back', { onclick: (e) => { if (e.target === back) close(null); } },
         el('div.modal.reader', { role: 'dialog', 'aria-label': 'Pick a model' },
-          el('h2', { text: 'Pick his model' }), find,
-          el('label.labeled.top-gap', {}, toolsOnly, needTools ? 'Only models that can use tools (he needs them)' : 'Only models that can use tools (this slot doesn\'t need them)'),
+          el('h2', { text: 'Pick their model' }), find,
+          el('label.labeled.top-gap', {}, toolsOnly, needTools ? 'Only models that can use tools (they need them)' : 'Only models that can use tools (this slot doesn\'t need them)'),
           list, el('div.btn-row.top-gap', {}, el('button.btn', { type: 'button', text: 'Cancel', onclick: () => close(null) }))));
       document.addEventListener('keydown', onKey);
       document.body.append(back);
@@ -37,14 +37,14 @@
     });
   }
 
-  // A reply slot's own picker: an OpenRouter model, either of your plans, or blank for his conversation model.
+  // A reply slot's own picker: an OpenRouter model, either of your plans, or blank for their conversation model.
   const slotPicker = (needTools) => (box) => {
     const put = (v, what) => { box.value = v; toast(`${what} picked: Save to keep it.`); };
     return el('span.slot-pick', {},
       action('OpenRouter…', async () => { const id = await pickModel(/\//.test(box.value) ? box.value : '', needTools); if (id) put(id, id); }, 'small'),
       action('ChatGPT plan', async () => put('codex', 'Your ChatGPT plan'), 'small'),
       action('Claude plan', async () => put('claude', 'Your Claude plan'), 'small'),
-      action('Same as his model', async () => put('', 'His conversation model'), 'small'));
+      action('Same as their model', async () => put('', 'Their conversation model'), 'small'));
   };
 
   window.pages ??= {};
@@ -60,13 +60,13 @@
         const conv = d.settings.find((s) => s.key === 'JARVIS_MODEL').running;
         const slotSays = (key) => { const v = d.settings.find((s) => s.key === key).running; return v === 'codex' ? 'your ChatGPT plan' : v === 'claude' ? 'your Claude plan' : `OpenRouter · ${v || conv}`; };
         const nowCard = el('section.card.wide', {}, el('h2', { text: 'What runs on what' }),
-          el('div.rrow.static', {}, el('span', { text: 'His first reply' }), el('span.rval', { text: slotSays('JARVIS_DRAFT_MODEL') })),
+          el('div.rrow.static', {}, el('span', { text: 'Their first reply' }), el('span.rval', { text: slotSays('JARVIS_DRAFT_MODEL') })),
           el('div.rrow.static', {}, el('span', { text: 'The fact check under each reply' }), el('span.rval', { text: slotSays('JARVIS_CHECK_MODEL') })),
           el('div.rrow.static', {}, el('span', { text: 'The combined reply (Revised reply on)' }), el('span.rval', { text: slotSays('JARVIS_REVISE_MODEL') })),
-          el('div.rrow.static', {}, el('span', { text: 'His talk on the site, his journal' }), el('span.rval', { text: `OpenRouter · ${conv}` })),
+          el('div.rrow.static', {}, el('span', { text: 'Their talk on the site, their journal' }), el('span.rval', { text: `OpenRouter · ${conv}` })),
           el('div.rrow.static', {}, el('span', { text: 'Project steps, planning, research write-ups, memory filing, background thinking' }), el('span.rval', { text: 'your subscriptions' })),
           ...engines,
-          el('div.rrow.static', {}, el('span', { text: 'How each line he hears strikes him (his pressure)' }), el('span.rval', { text: 'NVIDIA nemotron-3.5-lightning, Groq gpt-oss-20b behind it' })),
+          el('div.rrow.static', {}, el('span', { text: 'How each line they hear strikes them (their pressure)' }), el('span.rval', { text: 'NVIDIA nemotron-3.5-lightning, Groq gpt-oss-20b behind it' })),
           el('div.rrow.static', {}, el('span', { text: 'Hearing' }), el('span.rval', { text: 'Groq Whisper, local Whisper behind it' })));
         wrap.replaceChildren(ui.restartBanner(d), nowCard, ...ui.settingsCards(d.settings, load, {
           JARVIS_MODEL: (box) => action('Pick from OpenRouter…', async () => { const id = await pickModel(box.value || d.settings.find((s) => s.key === 'JARVIS_MODEL').value); if (id) { box.value = id; toast(`${id} picked: Save to keep it.`); } }, 'small'),

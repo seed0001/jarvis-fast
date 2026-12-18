@@ -1,4 +1,4 @@
-// Music / Playlists: his playlists as cover mosaics, plus three made from the library itself (newest, most played,
+// Music / Playlists: the playlists as cover mosaics, plus three made from the library itself (newest, most played,
 // the long ones). Each plays here, in the call, or as the radio in the call; open one to see its songs, take songs
 // out, rename or delete it, or start a new one. (Changes go to the music service, loaded on the card if it's off.)
 (() => {

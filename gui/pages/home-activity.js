@@ -1,6 +1,6 @@
 // Home / Activity: everything Jarvis does, one readable line each, newest at the top, live as it happens: replies and
-// their claim checks, tool calls, screen jobs and looks, projects, the PC's monitor, Discord and the call, his
-// thinking, his plans and reply slots, errors, starts and stops. Filter by kind, find by words, pause the live lines,
+// their claim checks, tool calls, screen jobs and looks, projects, the PC's monitor, Discord and the call, the
+// thinking, the plans and reply slots, errors, starts and stops. Filter by kind, find by words, pause the live lines,
 // and go back as far as the last two days (home.js keeps those).
 (() => {
   const { el, time, toast } = ui;
@@ -9,8 +9,8 @@
   window.pages ??= {};
   window.pages['Home/Activity'] = {
     mount(root) {
-      // The last kind is the assistant himself, under his own name (known by the time the page is drawn).
-      const CATS = [...KINDS, ['system', `${api.Assistant} himself`]];
+      // The last kind is the assistant itself, under their own name (known by the time the page is drawn).
+      const CATS = [...KINDS, ['system', `${api.Assistant} (system)`]];
       const CAT_NAME = Object.fromEntries(CATS);
       let cat = localStorage.getItem('jarvis-activity-cat') || '';
       let items = [];

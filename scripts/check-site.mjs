@@ -1,5 +1,5 @@
-// Live check of Jarvis on the AI Evolution site, with his real key (SITE_AI_KEY in .env), in a throwaway data folder.
-// It connects as him, reads what he may read, and has his real model answer one line the way it would on the site.
+// Live check of Jarvis on the AI Evolution site, with the real key (SITE_AI_KEY in .env), in a throwaway data folder.
+// It connects as the assistant, reads what they may read, and has the real model answer one line the way it would on the site.
 // It writes nothing on the site: no chat line, no post, no task.
 //   node scripts/check-site.mjs
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -37,6 +37,6 @@ try {
   check('site projects', Array.isArray(projects), `${projects.length} project(s)`);
 } catch (err) { check(`the check broke: ${err.message}`, false); }
 site.stop();
-try { rmSync(tmp, { recursive: true, force: true }); } catch {} // (his memory database there is still open; the temp folder is Windows' to clear)
+try { rmSync(tmp, { recursive: true, force: true }); } catch {} // (the memory database there is still open; the temp folder is Windows' to clear)
 console.log(`\n${results.filter(Boolean).length} of ${results.length} passed.`);
 process.exit(results.every(Boolean) ? 0 : 1);

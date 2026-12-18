@@ -1,5 +1,5 @@
-// Screen / Workflows: things he's been shown once and does again. Recording (start, stop and save, throw away), saving
-// his last screen task as one, every saved workflow with its steps in plain words (run, rename, delete), and routines
+// Screen / Workflows: things the assistant has been shown once and does again. Recording (start, stop and save, throw away), saving
+// their last screen task as one, every saved workflow with its steps in plain words (run, rename, delete), and routines
 // (a new workflow that runs saved ones in order).
 (() => {
   const { el, time, toast, action } = ui;
@@ -23,10 +23,10 @@
       }, 'primary');
       const recCancel = action('Throw it away', async () => { const r = await api.post('/api/workflows/cancel_recording'); toast(r.text); load(); }, 'danger');
       const recCard = el('section.card', {}, el('h2', { text: 'Record one' }),
-        el('p.hint', { text: `Everything you do is recorded, in every app: clicks, drags, scrolls, typing, windows opened, moved or sized. Passwords are never kept. You can also just say ${api.named ? `“${api.Assistant}, record this”` : '“record this” after his name'} and “stop recording”.` }),
+        el('p.hint', { text: `Everything you do is recorded, in every app: clicks, drags, scrolls, typing, windows opened, moved or sized. Passwords are never kept. You can also just say ${api.named ? `“${api.Assistant}, record this”` : '“record this” after their name'} and “stop recording”.` }),
         recState, el('div.inline', {}, recName), el('div.btn-row.top-gap', {}, recStart, recStop, recCancel));
 
-      // ---- save his last task ----
+      // ---- save their last task ----
       const lastName = el('input.field', { type: 'text', placeholder: 'Name for it', 'aria-label': 'Name for the last task' });
       const lastSub = el('div.stat-sub');
       const lastBtn = action('Keep it', async () => {
@@ -35,7 +35,7 @@
         const r = await api.post('/api/workflows/save_last', { name: n });
         toast(r.text.split('\n')[0]); lastName.value = ''; load();
       }, 'primary');
-      const lastCard = el('section.card', {}, el('h2', { text: 'Keep his last task' }), lastSub, el('div.inline', {}, lastName, lastBtn));
+      const lastCard = el('section.card', {}, el('h2', { text: 'Keep their last task' }), lastSub, el('div.inline', {}, lastName, lastBtn));
 
       // ---- the list ----
       const list = el('div.wfs');
@@ -111,15 +111,15 @@
         if (d.recording) {
           recState.textContent = `● Recording${d.recording.name ? ` “${d.recording.name}”` : ''} since ${time(d.recording.started)}.`;
           recState.classList.add('rec');
-        } else { recState.textContent = d.busy ? `He's busy with ${d.busy}.` : 'Not recording.'; recState.classList.remove('rec'); }
+        } else { recState.textContent = d.busy ? `They're busy with ${d.busy}.` : 'Not recording.'; recState.classList.remove('rec'); }
         recStart.disabled = !!(d.recording || d.busy);
         recStop.disabled = recCancel.disabled = !d.recording;
 
-        lastSub.textContent = d.lastTask ? `“${d.lastTask.task}”${d.lastTask.ok ? '' : ' (it didn\'t finish)'}` : 'He hasn\'t done a screen task since he started.';
+        lastSub.textContent = d.lastTask ? `“${d.lastTask.task}”${d.lastTask.ok ? '' : ' (it didn\'t finish)'}` : 'They haven\'t done a screen task since they started.';
         lastBtn.disabled = !d.lastTask;
 
         count.textContent = d.workflows.length || '';
-        list.replaceChildren(...(d.workflows.length ? d.workflows.map(wfRow) : [el('p.empty', { text: 'Nothing saved yet. Record one, or keep his last task.' })]));
+        list.replaceChildren(...(d.workflows.length ? d.workflows.map(wfRow) : [el('p.empty', { text: 'Nothing saved yet. Record one, or keep their last task.' })]));
 
         routinePick.replaceChildren(...d.workflows.map((w) => el('button.chip', { type: 'button', text: `+ ${w.name}`, onclick: () => { chosen.push(w.name); drawOrder(); } })));
         drawOrder();

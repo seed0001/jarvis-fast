@@ -45,23 +45,23 @@ async function currentDiscord() {
   return discord;
 }
 
-// ---------- his name ----------
-// There is no default name: the owner gives him one on the first screen, before anything else, and it is kept in
-// .env as ASSISTANT_NAME (the bot reads it in src/config.js). '' means he hasn't been named yet.
+// ---------- the assistant's name ----------
+// There is no default name: the owner gives them one on the first screen, before anything else, and it is kept in
+// .env as ASSISTANT_NAME (the bot reads it in src/config.js). '' means they haven't been named yet.
 const assistantName = () => String(readEnv().ASSISTANT_NAME ?? '').trim();
-const NAME_FIRST = 'Name him first, on the Welcome screen.';
+const NAME_FIRST = 'Name them first, on the Welcome screen.';
 // A typed name made safe to keep: no control characters, no quotes, slashes or angle brackets (they would break the
 // .env line or a page), spaces collapsed, 30 characters at most.
 const cleanName = (v) => [...String(v ?? '').replace(/[\u0000-\u001f\u007f"`\\<>]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, 30).join('').trim();
 function saveName({ name }) {
   const n = cleanName(name);
-  if (!n) return { ok: false, message: 'Type a name for him first.' };
+  if (!n) return { ok: false, message: 'Type a name for them first.' };
   writeEnv({ ASSISTANT_NAME: n });
   log('assistant named');
   return { ok: true, name: n };
 }
 // The words in setup/lib (key cards, PC checks, model cards) say {assistant}, or {Assistant} where a sentence starts:
-// his name goes in here, on the way to the page. Before he is named they read "your assistant".
+// the assistant's name goes in here, on the way to the page. Before a name is given the texts read "your assistant".
 function named(v) {
   const n = assistantName();
   if (typeof v === 'string') return v.replaceAll('{assistant}', n || 'your assistant').replaceAll('{Assistant}', n || 'Your assistant');
@@ -130,7 +130,7 @@ function youNow() {
   let voice = null;
   try { voice = JSON.parse(readText(path.join(CONFIG, 'voice.json'))); } catch { /* none */ }
   const rules = readText(path.join(CONFIG, 'rules.md')).split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#'));
-  // The ready-made personas go to the page with his name already in them; {name} (the owner's) is filled in there.
+  // The ready-made personas go to the page with the assistant's name already in them; {name} (the owner's) is filled in there.
   const assistant = assistantName();
   const fill = (s) => (assistant ? s.replaceAll('{assistant}', assistant) : s);
   return {
@@ -144,12 +144,12 @@ function saveYou({ name, persona, voiceId, voiceName, rules }) {
   const assistant = assistantName();
   if (!assistant) return { ok: false, message: NAME_FIRST };
   const n = String(name ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
-  if (!n) return { ok: false, message: 'Tell him your name first.' };
+  if (!n) return { ok: false, message: 'Tell them your name first.' };
   const p = String(persona ?? '').trim().replaceAll('{assistant}', assistant).replaceAll('{name}', n);
   if (p.length < 20) return { ok: false, message: 'Pick a personality, or write one, first.' };
   mkdirSync(CONFIG, { recursive: true });
   writeEnv({ OWNER_NAME: n });
-  // Opened again on a Jarvis that is already set up, only what was really changed is written: his files keep
+  // Opened again on an install that is already set up, only what was really changed is written: the files keep
   // everything else in them (the voice's undo history, the notes at the top of the rules).
   if (readText(path.join(CONFIG, 'persona.md')).trim() !== p) writeFileSync(path.join(CONFIG, 'persona.md'), `${p}\n`);
   const v = String(voiceId ?? '').trim() || DEFAULT_VOICE;
@@ -165,8 +165,8 @@ function saveYou({ name, persona, voiceId, voiceName, rules }) {
   const same = !state.fresh && JSON.stringify(rulesWas.filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim())) === JSON.stringify(lines);
   if (!same) writeFileSync(path.join(CONFIG, 'rules.md'), `${(head.length ? head : [`# ${n}'s rules for ${assistant}: one per line, followed always.`]).join('\n')}\n${lines.join('\n')}\n`);
   if (state.fresh) {
-    // A new owner's list starts empty: the misheard spellings that shipped were for the first owner's own name for him.
-    writeFileSync(path.join(CONFIG, 'names.json'), `${JSON.stringify({ _about: 'Names speech-to-text gets wrong, and what it writes instead. Every heard line has these rewritten before he reads it. Whole words only, any case. Add his name and your friends\' names like this: "Name": ["misheard", "spellings"].' }, null, 2)}\n`);
+    // A new owner's list starts empty: the misheard spellings that shipped were for the first owner's own name for their assistant.
+    writeFileSync(path.join(CONFIG, 'names.json'), `${JSON.stringify({ _about: 'Names speech-to-text gets wrong, and what it writes instead. Every heard line has these rewritten before your assistant reads it. Whole words only, any case. Add their name and your friends\' names like this: "Name": ["misheard", "spellings"].' }, null, 2)}\n`);
   }
   saveState({ youSaved: true });
   log('owner settings saved');
@@ -183,7 +183,7 @@ function googleStatus() {
   return { client: Boolean(client), signedIn: Boolean(token?.refresh_token), email: token?.email ?? null };
 }
 
-// ---------- Jarvis himself ----------
+// ---------- the assistant itself ----------
 const portOpen = (port) => new Promise((resolve) => {
   const s = net.connect({ host: '127.0.0.1', port }, () => { s.destroy(); resolve(true); });
   s.on('error', () => resolve(false));
@@ -322,13 +322,13 @@ const ROUTES = {
   'GET /api/ready': async () => {
     const env = readEnv();
     const missing = [];
-    if (!assistantName()) missing.push('his name');
+    if (!assistantName()) missing.push('their name');
     if (!env.DISCORD_TOKEN) missing.push('the Discord bot token');
     if (!env.GUILD_ID) missing.push('your Discord server');
-    if (!env.OWNER_IDS) missing.push('you as his owner');
+    if (!env.OWNER_IDS) missing.push('you as their owner');
     if (!env.OPENROUTER_API_KEY) missing.push('the OpenRouter key');
     if (!env.GROQ_API_KEY) missing.push('the Groq key');
-    if (!state.youSaved && state.fresh) missing.push('your name and his personality');
+    if (!state.youSaved && state.fresh) missing.push('your name and their personality');
     return { ready: !missing.length, missing, running: await portOpen(4662) };
   },
   'POST /api/finish': async () => {

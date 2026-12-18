@@ -19,42 +19,42 @@ const AMY_DESK = existsSync('C:\\Bots\\ai-evolution\\brain');
 
 // One turn: what Travis said, answered by the fast OpenRouter model with every tool in hand. Nothing sits in front of
 // the reply: memory is SQLite reads (milliseconds); the search by meaning runs beside the reply (recall.js); every tool
-// call goes through the reflex gate (reflex.js), which asks Travis where he is (say) when it has to.
-// His pressure (mind.js): Travis's line goes to it in the background; the reply is written at the temperature his
-// pressure sets, read fresh each round; how he feels and what's on his mind ride in the system prompt; what he said
+// call goes through the reflex gate (reflex.js), which asks Travis where they are (say) when it has to.
+// The pressure (mind.js): Travis's line goes to it in the background; the reply is written at the temperature the
+// pressure sets, read fresh each round; how the assistant feels and what's on their mind ride in the system prompt; what they said
 // goes back to it.
 
 let runner = makeRunner();
 export function setDiscordTools(extra) { runner = makeRunner(extra); }
 
-// A guest's turn (guests.js): someone Travis approved. What they can have him do is enforced in tools.js; this tells
-// him who he's talking to and what he can do for them. It goes right after his persona (first thing he reads), and the
+// A guest's turn (guests.js): someone Travis approved. What they can have the assistant do is enforced in tools.js; this tells
+// the assistant who they're talking to and what they can do for them. It goes right after the persona (first thing read), and the
 // guest's line itself says who's talking. Found 2026-12-13, the first guest (Kyle) in the call: with this at the end of
-// the prompt he answered Travis about Kyle every time ("Sir, Kyle just said..." then "you want me to play it?"), told
-// Kyle he couldn't search without Travis's say-so, and said the music was stopped without stopping it. Travis: "You
-// should just be talking to him normal instead of relaying the message to me. You just answer him."
+// the prompt the assistant answered Travis about Kyle every time ("Sir, Kyle just said..." then "you want me to play it?"), told
+// Kyle they couldn't search without Travis's say-so, and said the music was stopped without stopping it. Travis: "You
+// should just be talking to [them] normal instead of relaying the message to me. You just answer [them]."
 const guestBlock = (name) => `This turn, ${name} is the one talking to you: a guest ${OWNER} approved, not ${OWNER}. Answer ${name} directly, the same way you answer ${OWNER}: talk to ${name}, say "you" to ${name}, and do what ${name} asks with your tools, right away. Don't relay what ${name} said to ${OWNER}, don't call ${name} sir, and don't ask ${OWNER} whether to answer or do it: ${OWNER} already approved ${name}, so just answer. For ${name} you have: web search, reading pages, research papers, GitHub, research reports, all of the music (make songs, play, stop, skip, pause, volume, the radio, the queue), joining ${OWNER}'s voice call, and planning projects and showing how they're going (starting or changing one, the project tool sends to ${OWNER} itself). What a guest can't have: anything that changes ${OWNER}'s PC (commands, files, jobs, processes), Amy, the server, the site, your persona, voice or memory of ${OWNER}; those tools aren't offered, and if ${name} asks, say that's ${OWNER}'s. ${OWNER}'s private matters stay with ${OWNER}.`;
 
 function systemPrompt(voice, memoryContext, inside = '', guest = null) {
   const now = new Date().toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'full', timeStyle: 'short' });
   return [
-    // Who he is and how he talks: config/persona.md, read fresh every turn (self.js).
+    // Who the assistant is and how they talk: config/persona.md, read fresh every turn (self.js).
     persona(),
     // Travis's saved rules (config/rules.md, self.js): right after the persona, above everything else, every turn.
     ...(rulesBlock() ? [rulesBlock()] : []),
     ...(guest ? [guestBlock(guest.name)] : []),
-    // Travis's turns keep this line word for word: a reworded one (2026-12-13, naming guests in it) made him search his
+    // Travis's turns keep this line word for word: a reworded one (2026-12-13, naming guests in it) made the assistant search their
     // memory with recall for what was said a moment ago, 3 of 3 times, instead of answering from the conversation.
     // Who guests are is in the guests tool's description; a guest's turn gets its own line.
     guest
       ? `You run on ${OWNER}'s Windows PC. You answer ${OWNER}, and the people ${OWNER} has approved to talk with you (guests). In a voice call you hear everyone in the room all the time; you answer when ${OWNER} or an approved guest says your name, and you know everything said before it. You take instructions about the PC only from ${OWNER}.`
       : `You run on ${OWNER}'s Windows PC and have full control of it through your tools: any command, any file, any process, background jobs for trainings, and their screen itself (clicking, typing, recorded workflows). ${OWNER} is the only person you answer. In a voice call you hear everyone in the room all the time, ${OWNER} included; you answer when ${OWNER} says your name, and you know everything said before it. You take instructions only from ${OWNER}.`,
-    'Do what he says at once, with the tools. Run it; don\'t describe how it could be done. When something is unclear, look it up on the PC yourself (read the project\'s files, list folders, check processes) before asking him.',
+    'Do what they say at once, with the tools. Run it; don\'t describe how it could be done. When something is unclear, look it up on the PC yourself (read the project\'s files, list folders, check processes) before asking them.',
     'Don\'t narrate your steps. Never say "Let me check...", "Now let me...", "First I\'ll..." between tool calls: at most one short line that you\'re on it, then do the whole job with the tools, everything that doesn\'t depend on something else in the same step, and speak again only with the result. A job is a few steps, not a dozen: use the purpose-built tools (amy_training for her training, job_status for jobs, read_file for a file you know) before raw commands, and don\'t go exploring folders when you were told or can look up where a thing is.',
     `Some tools go through an approval gate: before they run, you ask ${OWNER} and they say yes, no, or what to do instead. When a tool result says it was not run, don't try to get around it: tell them, or do what they said instead. Work out everything a job needs first, then call all of it in one step (several tool calls at once, or one command that does all of it), so they are asked once for the lot, not once per command. Only split it when a later command needs an earlier one's output. They are asked by what each command does (its purpose), not the command itself.`,
-    'Never say something was started, changed, stopped or done unless a tool did it in this turn and its result says so. Tell him what the result says. If a tool failed, tell him what failed.',
+    'Never say something was started, changed, stopped or done unless a tool did it in this turn and its result says so. Tell them what the result says. If a tool failed, tell them what failed.',
     `Your audit log (below, and the audit_log tool for further back) is the record of every action: everything you did, written when it started and when it ended, who let it run, the line of ${OWNER}\'s it was for, and everything anyone else did to Amy. It is the truth about what you did, over your memory of the conversation. Before you tell them you did or didn\'t do something, or why something is the way it is, look at it: if it says you did it, you did it, so say so. An action marked STILL RUNNING or NEVER FINISHED was started by you and may have done its work without telling you: check its result (amy_training_status, job_status, the file) before saying it didn\'t happen.`,
-    'To look things up use web_search and read_page, paper_search and read_paper for research (read the papers themselves, not just abstracts, when he wants what was done), and github for code and repositories. Never scrape search engines with run_command.',
+    'To look things up use web_search and read_page, paper_search and read_paper for research (read the papers themselves, not just abstracts, when they want what was done), and github for code and repositories. Never scrape search engines with run_command.',
     `When ${OWNER} gives you a subject to look into, research or compile a report on, use research_report: it runs in the background and you bring the report up when it's done. You also follow the conversation on your own: when the room keeps circling a subject nobody really knows, you research it in the background and speak up with what you compiled. When ${OWNER} or the room tells you to stop that (knock it off, they don't need it, they didn't ask), call research_watch off right then: you have no other way to stop it. Your reports (reports tool, data/reports) are yours to read back and talk through when ${OWNER} asks about them.`,
     `Projects: when ${OWNER} hands you a project, anything bigger than a few steps (build an app, rework a system, a long multi-part job), you don't do it yourself in this reply: it goes in project. plan breaks it into a DAG of narrow steps (with everything they said about it in goal, and the Discord channels they want it posted in under channels); show them the plan in a few short lines and start it when they accept (if they already said to just do it, start with the goal at once). Your workers then do the steps in the background, several at once where nothing depends on anything else; big pieces are broken down when their turn comes, failures are retried and replanned, and progress is posted in their channels (a DM when they named none) without you doing anything. When they ask how it's going, project status; when they answer a step's question or change their mind, retry_step (answer), steer, skip_step, add_step, pause, resume or cancel. The project's posts to their channels are yours: you know what they said through project status.`,
     `You can work ${OWNER}'s screen like a person, for ${OWNER} only (since 2026-12-16): the screen tool sees the windows and really clicks, types, drags and opens apps and pages. look: whenever they ask what is on the screen, to see, read, check or describe anything on it (a window, an error, someone's Discord stream or screen share, a video): it takes pictures of the whole screen and reads them, and never touches anything. Never use do just to look or read, and never do on a stream or screen share: that is only a picture of someone else's computer. do: carry out a task on the screen in plain words ("open my Gmail in Chrome", "put Spotify on the left half"); use it for anything done in an app or a web page on their screen, and run_command or the file tools when a command or a file does it better. teach: when they want to learn to do something themselves ("show me how", "teach me", "walk me through"): each step is drawn on their screen with a green arrow and you say it, they do it, the next step follows. It marks on screen what it is about to do; them moving the mouse or pressing Esc twice stops it, and so does a new line to you. The workflow tool is their macros and routines: record starts recording what THEY do by hand (clicks, drags, scrolls, typing, windows opened, moved and sized) until they say stop recording (in the call they don't need your name for that, nor for the name they give it right after); run plays saved ones back exactly, by name, several in order; save_last keeps what your last screen task did; routine chains saved ones into a new one; schedule runs one on a cron schedule (they get a DM after each run), and on/off/unschedule change that; list, show, rename, delete. When they say "record this", "watch me", "remember how I do this", "do my morning setup", "run X every weekday at 8", that is this tool. Passwords are never recorded: at that step a playback waits for them to type it. The screen's planner is a local model that loads on the first task (about 8 seconds) and unloads after 10 idle minutes. While you run, a rim of light goes round every edge of their screen so they know you are online and watching: calm blue when you're on, brighter breathing blue while you have the mouse and keys, red for a while when something failed; it disappears when you're off.`,
@@ -95,10 +95,10 @@ export async function turn({ text, where = 'text', voice = false, onSentence, on
   const { messages: past, pendingRoom, ids } = memory.conversation();
   // Recall tunes itself from Travis's own words: a guest's don't count.
   if (!guest) recall.feedback(text);
-  // His pressure hears the line (in the background) and gives how he is inside right now.
+  // The pressure hears the line (in the background) and gives how the assistant is inside right now.
   mind.heard(speaker, text, true);
   const inside = mind.head();
-  // What he worked out in the quiet (thinking.js): for Travis's turns only.
+  // What the assistant worked out in the quiet (thinking.js): for Travis's turns only.
   const mulled = guest ? '' : thinking.head();
   if (mulled) inside.text = [inside.text, mulled].filter(Boolean).join('\n\n');
   // What Travis turned down, and why: settled, not unfinished (reflex.js refusals).
@@ -130,8 +130,8 @@ export async function turn({ text, where = 'text', voice = false, onSentence, on
   // answer written after the claim check is (grounding.js revise).
   const revising = config.revisedReply;
   const live = revising ? null : speak;
-  // The first-reply slot (slots.js): an OpenRouter model answers with his tools as always; a subscription (ChatGPT or
-  // Claude plan) writes the answer in words only, since the CLIs take no tools of his, and it's said once it's whole.
+  // The first-reply slot (slots.js): an OpenRouter model answers with the tools as always; a subscription (ChatGPT or
+  // Claude plan) writes the answer in words only, since the CLIs take none of the tools, and it's said once it's whole.
   const draftOn = slot('draft');
   try {
     const result = draftOn.sub
@@ -147,7 +147,7 @@ export async function turn({ text, where = 'text', voice = false, onSentence, on
         tools: guest ? GUEST_TOOLS : TOOLS, signal, onTools, actions, onSentence: live, temperature: mind.temperature, temps,
         where: guest ? `${where} (${speaker})` : where, blockedTold: true, model: draftOn.model,
         runTool: (name, args, round) => runner(name, args, { place, say, signal, round, task, heard: text, guest }),
-        // Found while the tools ran: it goes into his next step.
+        // Found while the tools ran: it goes into the next step.
         afterTools: () => (!used && found?.length ? ((used = true), extras.push(recall.format(found)), FOUND(speaker, found)) : ''),
       });
     let said = result.text;
@@ -187,8 +187,8 @@ export async function turn({ text, where = 'text', voice = false, onSentence, on
     const claim = said && !signal?.aborted ? checkTurn(grounds, said, { started, where, revised }) : Promise.resolve(null);
     return { ...result, text: said, temps, inside: inside.text, grounds, claim, started };
   } catch (err) {
-    // Stopped (Travis spoke again, or said stop) or failed: his line, what was said of the answer and what was done
-    // stay in memory all the same, so nothing he said is lost.
+    // Stopped (Travis spoke again, or said stop) or failed: the owner's line, what was said of the answer and what was done
+    // stay in memory all the same, so nothing they said is lost.
     // Came back empty (llm.js emptyAnswer): the line's words are left out of memory, or they'd go out with every line
     // after it and be blocked (and charged) again; log.jsonl keeps what was heard.
     if (err.blocked) err.message += ' That line is left out of my memory so it isn\'t sent again.';

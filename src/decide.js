@@ -1,9 +1,9 @@
 // The decision engine: laya (github.com/NandhaKishorM/laya, Apache 2.0) on the CPU, in tools/laya (serve.py, its own
 // Python venv). Quick typed calls (pick one, yes/no) that the big models were making badly or not at all, in tens of
-// milliseconds, each with how sure it is. Travis, 2026-12-16: "we want the decision model to make his decisions".
+// milliseconds, each with how sure it is. Travis, 2026-12-16: "we want the decision model to make [their] decisions".
 //   lineDuringWork: Travis speaks while Jarvis is working: carry on, guidance for the task, stop, or something new.
 //   routeStep: each step of a screen task: a direct command (open a site, app, folder or window, close one) or the
-//              screen. Travis, 2026-12-16: "He's got to know what is faster ... navigate the screen or just issue the
+//              screen. Travis, 2026-12-16: "[They've] got to know what is faster ... navigate the screen or just issue the
 //              command."
 // Every call is kept in data/decisions.jsonl (what it was asked, what it answered, and later what turned out right),
 // the rows it will be taught from. Not loaded, slow or unsure: the answer is null and the old behaviour stands.
@@ -91,10 +91,10 @@ const taken = (a) => a?.route === 'auto';
 const LINE_Q = { line: { type: 'choice',
   instructions: NAME + ' is in the middle of doing a task for ' + OWNER + '. What does ' + OWNER + '\'s new line mean for that task?',
   criteria: {
-    keep_going: 'he tells ' + NAME + ' to carry on: yes, go ahead, do it, that\'s right, there you go, approving or encouraging what it is doing',
-    guide: 'he adds information or a correction for the task in progress: which person, which item, where it is, what to pick',
-    stop: 'he wants the work stopped, or complains that it is going wrong, circling or doing the wrong thing',
-    new: 'he asks for something different, a new request or a question that is not about the task in progress',
+    keep_going: 'they tell ' + NAME + ' to carry on: yes, go ahead, do it, that\'s right, there you go, approving or encouraging what it is doing',
+    guide: 'they add information or a correction for the task in progress: which person, which item, where it is, what to pick',
+    stop: 'they want the work stopped, or complain that it is going wrong, circling or doing the wrong thing',
+    new: 'they ask for something different, a new request or a question that is not about the task in progress',
   } } };
 
 // How a screen step is done: a direct command (fast, no looking) or the screen (the planner looks and clicks). Read on

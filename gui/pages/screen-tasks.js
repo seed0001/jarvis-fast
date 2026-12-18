@@ -1,5 +1,5 @@
-// Screen / Tasks: what he's doing on the screen right now (with Stop), a job to give him (done or taught), how each of
-// his ways of doing a job has gone (command, click by name, replay, the screen model: what the hybrid has learned),
+// Screen / Tasks: what the assistant is doing on the screen right now (with Stop), a job to give them (done or taught), how each of
+// their ways of doing a job has gone (command, click by name, replay, the screen model: what the hybrid has learned),
 // and every recent job: screen tasks with the ways tried, and workflow runs.
 (() => {
   const { el, time, toast, action } = ui;
@@ -14,7 +14,7 @@
       const stopBtn = action('Stop', async () => { const r = await api.post('/api/screen/stop'); toast(r.text); load(); }, 'danger');
       const nowCard = el('section.card', {}, el('h2', { text: 'Right now' }), nowLine, nowSub, nowFlags, el('div.btn-row', {}, stopBtn));
 
-      // ---- give him a job ----
+      // ---- give them a job ----
       const task = el('textarea.field.task-box', { rows: 3, placeholder: 'What to do on the screen (open, click, find, post…)', 'aria-label': 'Screen job' });
       const reply = el('div.task-reply', { hidden: true });
       let watching = null;
@@ -30,14 +30,14 @@
       const doBtn = action('Do it', send(false), 'primary');
       const teachBtn = action('Teach me', send(true));
       task.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doBtn.click(); } });
-      const jobCard = el('section.card', {}, el('h2', { text: 'Give him a job' }),
-        el('p.hint', { text: 'His brain picks the fastest way: a command, a click by name, a replay of what worked, or the screen model. Moving the mouse or pressing Esc twice stops him.' }),
+      const jobCard = el('section.card', {}, el('h2', { text: 'Give them a job' }),
+        el('p.hint', { text: 'Their brain picks the fastest way: a command, a click by name, a replay of what worked, or the screen model. Moving the mouse or pressing Esc twice stops them.' }),
         task, el('div.btn-row.top-gap', {}, doBtn, teachBtn), reply);
 
-      // ---- what he's learned ----
+      // ---- what they've learned ----
       const ways = el('div.ways');
       const waysCard = el('section.card.wide', {}, el('h2', { text: 'How each way has gone' }),
-        el('p.hint', { text: 'Every try is learned from: for a new job he starts with the way that has been fastest for jobs like it.' }), ways);
+        el('p.hint', { text: 'Every try is learned from: for a new job they start with the way that has been fastest for jobs like it.' }), ways);
 
       // ---- recent jobs ----
       const jobs = el('div.jobs');
@@ -64,7 +64,7 @@
             el(`span.job-result${j.ok ? '.ok' : ''}`, { text: j.ok ? `${j.kind === 'look' ? 'Read' : 'Done'} · ${secs(j.ms)}${j.by ? ` · ${WAY[j.by]}` : ''}` : 'Not done' })),
           el('div.job-task', { text: j.task }),
           j.note ? el('div.job-note', { text: j.note }) : null,
-          j.answer ? el('details.job-answer', {}, el('summary', { text: 'What he saw' }), el('div.msg-body', { html: ui.rich(j.answer) })) : null,
+          j.answer ? el('details.job-answer', {}, el('summary', { text: 'What they saw' }), el('div.msg-body', { html: ui.rich(j.answer) })) : null,
           j.tried && j.tried.length > 1 ? el('div.job-note', { text: `Tried: ${j.tried.map((t) => `${WAY[t.way]} ${t.ok ? '✓' : '✗'} ${secs(t.ms)}`).join(' → ')}` }) : null))
           : [el('p.empty', { text: 'No screen jobs yet.' })]));
       }
@@ -75,7 +75,7 @@
       const offs = [
         api.on('event', (e) => {
           if (e.kind === 'gui' && e.id === watching) {
-            if (e.phase === 'say') reply.replaceChildren(el('div.msg-say', { html: ui.rich(e.text) }), el('div.msg-status', { text: 'He\'s asking you. Answer in Conversations, or out loud.' }));
+            if (e.phase === 'say') reply.replaceChildren(el('div.msg-say', { html: ui.rich(e.text) }), el('div.msg-status', { text: 'They\'re asking you. Answer in Conversations, or out loud.' }));
             if (e.phase === 'done' || e.phase === 'error') { reply.replaceChildren(el('div.msg-body', { html: ui.rich(e.text) }), e.tools?.length ? ui.toolChips(e.tools) : null); watching = null; load(); }
           }
           if (e.kind === 'screen' || (e.kind === 'log' && e.row.type === 'turn')) load();

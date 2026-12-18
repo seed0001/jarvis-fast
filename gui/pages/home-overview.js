@@ -1,7 +1,7 @@
-// Home / Overview: Jarvis at a glance. Whether he's up and what he's on (the call, a job, a line from here), what needs
-// you (go-aheads he's waiting for, with Yes / No right here, and the top alerts), today in numbers (replies by place,
-// the claim check's average, what he spent, tools, looks, errors, how fast he answers), today hour by hour, what each
-// reply slot runs on, the PC right now, running projects, his mind, and his last replies with their checks.
+// Home / Overview: the assistant at a glance. Whether they're up and what they're on (the call, a job, a line from here), what needs
+// you (go-aheads they're waiting for, with Yes / No right here, and the top alerts), today in numbers (replies by place,
+// the claim check's average, what they spent, tools, looks, errors, how fast they answer), today hour by hour, what each
+// reply slot runs on, the PC right now, running projects, their mind, and their last replies with the checks.
 // Everything comes from /api/home (home.js and the parts it asks), every 10 s and whenever something happens.
 (() => {
   const { el, time, ago, toast, action, place } = ui;
@@ -51,12 +51,12 @@
                 ? action('Leave the call', async () => { toast((await api.post('/api/voice/leave')).text); load(); })
                 : action('Join your call', async () => { toast((await api.post('/api/voice/join')).text); load(); }),
               d.screen?.busy ? action('Stop the screen job', async () => { toast((await api.post('/api/screen/stop')).text); load(); }, 'danger') : null,
-              action(`Restart ${api.assistant}`, async () => { if (!confirm(`Restart ${api.assistant} now? He's back in about 15 seconds.`)) return; toast((await api.post('/api/settings/restart')).text); }))),
+              action(`Restart ${api.assistant}`, async () => { if (!confirm(`Restart ${api.assistant} now? They're back in about 15 seconds.`)) return; toast((await api.post('/api/settings/restart')).text); }))),
           el('div.flags', {}, ...flags),
-          // Updates (updater.js): the version he runs, and a new release with Update now when there is one.
+          // Updates (updater.js): the version running, and a new release with Update now when there is one.
           d.update ? el('div.btn-row.top-gap', {},
             el('span.stat-sub', { text: d.update.available ? `Update ${d.update.latest} is ready (you're on ${d.update.current})` : `Version ${d.update.current}${d.update.error ? ` · couldn't check for updates: ${d.update.error}` : d.update.latest ? ' · up to date' : ''}` }),
-            d.update.available ? action(d.update.busy ? 'Updating…' : 'Update now', async () => { if (!confirm(`Update ${api.assistant} to ${d.update.latest} and restart him?`)) return; toast((await api.post('/api/update/apply')).text); load(); }, 'primary') : null,
+            d.update.available ? action(d.update.busy ? 'Updating…' : 'Update now', async () => { if (!confirm(`Update ${api.assistant} to ${d.update.latest} and restart them?`)) return; toast((await api.post('/api/update/apply')).text); load(); }, 'primary') : null,
             d.update.available && d.update.url ? el('a.btn.small', { href: d.update.url, target: '_blank', text: 'What\'s new' }) : null,
             !d.update.available ? action('Check for updates', async () => { const s = await api.post('/api/update/check'); toast(s.error ? `Couldn't check: ${s.error}` : s.available ? `Update ${s.latest} is ready.` : 'Up to date.'); load(); }) : null) : null);
 
@@ -67,8 +67,8 @@
             el('div.wait-what', { text: q.text }),
             el('div.wait-meta', { text: `Asked in ${q.placeName} ${ago(q.at)}${q.timeoutAt ? ` · goes ahead on its own as "${q.onTimeout}" at ${time(q.timeoutAt)}` : ''}` }),
             el('div.btn-row', {},
-              action('Yes, go ahead', async () => { await api.post('/api/approvals/answer', { place: q.place, decision: 'approve' }); toast('Told him yes.'); load(); }, 'primary'),
-              action('No', async () => { await api.post('/api/approvals/answer', { place: q.place, decision: 'deny' }); toast('Told him no.'); load(); }))));
+              action('Yes, go ahead', async () => { await api.post('/api/approvals/answer', { place: q.place, decision: 'approve' }); toast('Told them yes.'); load(); }, 'primary'),
+              action('No', async () => { await api.post('/api/approvals/answer', { place: q.place, decision: 'deny' }); toast('Told them no.'); load(); }))));
         }
         needs.append(d.alerts
           ? el('p.hint', { text: `${d.alerts} alert${d.alerts > 1 ? 's' : ''} to look at.` })
@@ -78,9 +78,9 @@
         // ---- today in numbers ----
         const tiles = el('section.card.wide', {}, el('h2', { text: 'Today' }), el('div.tiles', {},
           tile('Replies', String(t.replies), `${t.byPlace.discord} Discord · ${t.byPlace.voice} voice · ${t.byPlace.window} here${t.guests ? ` · ${t.guests} to guests` : ''}`),
-          tile('From what he was given', t.checkPct == null ? '—' : `${t.checkPct}%`, t.checks ? `average of ${t.checks} checked repl${t.checks > 1 ? 'ies' : 'y'}${t.contradicted ? ` · ${t.contradicted} contradicted` : ''}` : 'no replies checked yet today', t.checkPct == null ? '' : t.checkPct >= 80 ? 'good' : t.contradicted ? 'bad' : ''),
+          tile('From what they were given', t.checkPct == null ? '—' : `${t.checkPct}%`, t.checks ? `average of ${t.checks} checked repl${t.checks > 1 ? 'ies' : 'y'}${t.contradicted ? ` · ${t.contradicted} contradicted` : ''}` : 'no replies checked yet today', t.checkPct == null ? '' : t.checkPct >= 80 ? 'good' : t.contradicted ? 'bad' : ''),
           tile('Spent on OpenRouter', money(t.spend), t.spendBy.length ? t.spendBy.slice(0, 2).map(([m, c]) => `${m.replace(/^~/, '').split('/').pop()} ${money(c)}`).join(' · ') : 'nothing yet'),
-          tile('Reply time', secs(t.medianMs), 'half his replies were faster'),
+          tile('Reply time', secs(t.medianMs), 'half their replies were faster'),
           tile('Tool calls', String(t.tools), t.topTools.slice(0, 3).map(([n, c]) => `${n} ${c}`).join(' · ') || 'none yet'),
           tile('Plan calls', String(t.subs), `${t.looks} screen look${t.looks === 1 ? '' : 's'} · ${t.projectSteps} project step${t.projectSteps === 1 ? '' : 's'}`),
           tile('Heard in calls', String(t.heard), 'lines from everyone in the room'),
@@ -97,7 +97,7 @@
 
         // ---- what runs on what ----
         const subs = String(d.subs).split(';').map((s) => s.trim()).filter(Boolean).map((s) => { const [n, ...r] = s.split(':'); const st = r.join(':').trim(); return row(n === 'codex' ? 'ChatGPT plan' : 'Claude plan', st, st === 'ready' ? 'ok' : 'bad-text'); });
-        const models = el('section.card', {}, el('h2', { text: 'What he runs on' }),
+        const models = el('section.card', {}, el('h2', { text: 'What they run on' }),
           row('First reply', plan(d.slots.draft)), row('Fact check', plan(d.slots.check)),
           row('Combined reply', d.slots.revised ? plan(d.slots.revise) : 'off (Revised reply is off)'), ...subs,
           el('div.btn-row.top-gap', {}, el('button.btn.small', { type: 'button', text: 'Change in Settings', onclick: () => ui.go('Settings/Models') })));
@@ -118,18 +118,18 @@
           el('p.hint.top-gap', { text: counts }),
           el('div.btn-row', {}, el('button.btn.small', { type: 'button', text: 'All projects', onclick: () => ui.go('Projects/Projects') })));
 
-        // ---- his mind ----
-        const mindCard = el('section.card', {}, el('h2', { text: 'His mind' }),
-          row('How he feels', d.mind?.mood?.replace(/^Right now /, '') ?? '—'),
+        // ---- their mind ----
+        const mindCard = el('section.card', {}, el('h2', { text: 'Their mind' }),
+          row('How they feel', d.mind?.mood?.replace(/^Right now /, '') ?? '—'),
           row('How busy it is', d.mind?.band ?? '—'),
           row('Temperature', d.mind?.temperature != null ? d.mind.temperature.toFixed(2) : '—'),
           row('Who\'s around', d.mind?.around?.length ? d.mind.around.join(', ') : 'nobody'),
           row('Background thinking', d.thinking ? (d.thinking.off ? 'off' : d.thinking.lastAt ? `last ${ago(d.thinking.lastAt)}` : 'on') : '—'),
           d.thinking?.pending ? el('div.pending-thought', {}, el('div.tile-label', { text: 'Waiting to bring up' }), el('div', { text: d.thinking.pending })) : null,
-          el('div.btn-row.top-gap', {}, el('button.btn.small', { type: 'button', text: 'His thinking', onclick: () => ui.go('Mind/Thinking') })));
+          el('div.btn-row.top-gap', {}, el('button.btn.small', { type: 'button', text: 'Their thinking', onclick: () => ui.go('Mind/Thinking') })));
 
         // ---- last replies ----
-        const recent = el('section.card.wide', {}, el('h2', { text: 'His last replies' }),
+        const recent = el('section.card.wide', {}, el('h2', { text: 'Their last replies' }),
           ...(t.recent.length ? t.recent.map((r) => el('button.recent', { type: 'button', onclick: () => ui.go('Talk/Conversations') },
             el('div.recent-head', {}, el(`span.tag.${place(r.where).kind}`, { text: place(r.where).label }), el('span.msg-time', { text: time(r.time) }),
               r.pct != null ? el(`span.pct${r.pct >= 80 ? '.good' : r.pct < 50 ? '.bad' : ''}`, { text: `${r.pct}% from context` }) : null,

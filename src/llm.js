@@ -20,8 +20,8 @@ const headers = () => ({
 });
 
 // An empty answer: nothing written and no tool called. Found 2026-12-14: xAI's filter blocked one question about how
-// attackers take a site down, sent back nothing and charged a flat $0.05; the question stayed in his history, so every
-// line after it was blocked and charged the same, and he went silent. Every empty answer is now an error that says
+// attackers take a site down, sent back nothing and charged a flat $0.05; the question stayed in the history, so every
+// line after it was blocked and charged the same, and the assistant went silent. Every empty answer is now an error that says
 // what came back and what it cost, logged as 'blocked', and Travis is told at once (onBlocked: a DM, index.js).
 const blockedListeners = [];
 export function onBlocked(fn) { blockedListeners.push(fn); }
@@ -46,11 +46,11 @@ const callerFile = () => (new Error().stack?.split('\n').slice(3).map((l) => l.m
 // was done is known even when the reply is stopped partway.
 // afterTools(): text to add to the end of a round's tool results before the next step (what memory found by meaning
 // while the tools ran; brain.js), or ''.
-// temperature: a number, or a function read at the start of every round (his pressure sets it live: mind.js), so a
-// long tool-using reply follows his pressure as it moves. undefined sends none (the provider's default).
+// temperature: a number, or a function read at the start of every round (the pressure sets it live: mind.js), so a
+// long tool-using reply follows the pressure as it moves. undefined sends none (the provider's default).
 // temps: the caller's own list, filled with the temperature each round was written at.
-// where: named in the notice when an answer comes back empty. blockedTold: the caller tells Travis itself (a turn: he
-// hears it in the reply), so no separate notice is sent.
+// where: named in the notice when an answer comes back empty. blockedTold: the caller tells Travis itself (a turn: they
+// hear it in the reply), so no separate notice is sent.
 // A round that says it's about to do something ("Let me pull a few jokes...") and calls no tool. Found 2026-12-02:
 // "Let me look at what's in the downloaded sets" and the reply ended there; Travis had to ask again.
 const ANNOUNCED = /\b(let me|i'll|i will|i'm going to|i am going to|going to|i'm gonna|one (moment|sec))\b[^.?!]{0,100}\b(check|look|pull|find|sample|read|search|download|grab|open|list|run|start|see|get|fetch|make|train|compile|show)\b/i;
@@ -58,12 +58,12 @@ const NUDGE = '(You said you would do that, but no tool was called. Do it now wi
 // Added to a send-back when the answer was already said out loud: anything written now is not spoken.
 const SAID_ALREADY = '(Everything you wrote above was already said out loud to ' + OWNER + '. Don\'t write it again in any words: if there\'s a step to take, take it with the tool; if not, reply with only the word DONE.)';
 const ONLY_DONE = /^\W*done\W*$/i; // that answer: nothing more to say (an empty one would read as a blocked request)
-// Never when he's stopping or waiting, or Travis said to stop. Found 2026-12-02: "I'll stop. I won't run anything else"
-// read as "I'll ... run" and he was pushed to act twice right after Travis told him to stop.
+// Never when the assistant is stopping or waiting, or Travis said to stop. Found 2026-12-02: "I'll stop. I won't run anything else"
+// read as "I'll ... run" and the assistant was pushed to act twice right after Travis told them to stop.
 const HOLD = /\b(stop|stopping|stopped|won'?t|will not|wait|waiting|hold off|no more|don'?t do|do not|nothing else|leave it|cancel)\b/i;
 // A reply stuck on one sentence: the same sentence a third time in one step. Found 2026-12-02: "Let me find her persona
-// and update it." about 30 times over 48 seconds, in one step, no tool called. It's cut off at the repeat, and he's sent
-// back to act (or say he can't).
+// and update it." about 30 times over 48 seconds, in one step, no tool called. It's cut off at the repeat, and the assistant is sent
+// back to act (or say they can't).
 const REPEATS = 3;
 const LOOPED = '(You were repeating the same sentence and called no tool. Stop announcing. Either call the tool that does it now, or, if you don\'t know where or how, say so plainly in one sentence.)';
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -83,7 +83,7 @@ function untilRepeat(text) {
 // The same failing tool call over and over. Found 2026-12-09: one wiki save with only its title, 40 times in 75 seconds,
 // the site saying each time what was missing, until the step limit. The same call failing in STUCK_CALL steps, or one
 // tool giving the same error in STUCK_ERROR steps whatever it was sent, ends it: the call is not run again, and in a
-// reply to Travis the tools go off and he's told what failed. (A worker, own, keeps its other tools.)
+// reply to Travis the tools go off and the assistant is told what failed. (A worker, own, keeps its other tools.)
 const STUCK_CALL = 3, STUCK_ERROR = 4;
 const STUCK = '(Stopped: this call keeps failing the same way, so your tools are off for the rest of this reply. Tell ' + OWNER + ' now, in one or two short sentences, what you were doing, that it failed, and what it needs. Don\'t apologise over and over and don\'t say you\'ll try again.)';
 const STUCK_WORKER = '(Not run: this exact call has failed the same way several times. Do it a different way, or finish the step as failed and say why.)';
@@ -114,14 +114,14 @@ const lastUser = (messages) => String([...messages].reverse().find((m) => m.role
 
 // A project worker (projects.js) passes its own rounds (how many tool steps it may take), effort (its reasoning on every
 // step, the first included) and own: true, so its messages array keeps the whole exchange for a follow-up after.
-// model: an OpenRouter model id in place of his conversation model (the first-reply slot, slots.js).
+// model: an OpenRouter model id in place of the conversation model (the first-reply slot, slots.js).
 export async function reply(messages, { tools = [], runTool, onSentence, onTools, signal, actions = [], afterTools, temperature, temps = [], rounds = config.toolRounds, effort: fixedEffort, own = false, where = callerFile(), blockedTold = false, model = config.openrouter.model } = {}) {
   if (!own) messages = [...messages];
   let full = '';
   let spoke = false;
   let nudged = 0;
   const said = new Set(); // sentences already spoken this turn: never said twice
-  // A send-back (nudged below) after he has answered: the model tends to write the whole answer again in other words,
+  // A send-back (nudged below) after the assistant has answered: the model tends to write the whole answer again in other words,
   // and it was said again and posted twice. Travis, 2026-12-17: "we've been getting dual responses for a while now".
   // Found: 50 of 1,106 voice turns since Nov 29 (3:19 PM: "tell them about the email fiasco" told three times). So the
   // round after a send-back isn't spoken; its words count only when it adds a step (a tool call), and an answer
@@ -179,7 +179,7 @@ export async function reply(messages, { tools = [], runTool, onSentence, onTools
       else full += (full ? '\n' : '') + resent;
       resent = null;
     } else if (content.trim()) full += (full ? '\n' : '') + content.trim();
-    // A send-back: kept out of `full` until the next round, and (once he's said something) that round isn't spoken.
+    // A send-back: kept out of `full` until the next round, and (once something has been said) that round isn't spoken.
     const sendBack = (note, kept = content) => {
       nudged++;
       // A second send-back of a round that wasn't spoken: the first telling is in `full` already; nothing to add back.
@@ -200,7 +200,7 @@ export async function reply(messages, { tools = [], runTool, onSentence, onTools
       sendBack(NUDGE);
       continue;
     }
-    if (calls.length) mute = false; // after this round's tools run, what he says next is new: spoken
+    if (calls.length) mute = false; // after this round's tools run, what the assistant says next is new: spoken
     if (!calls.length || signal?.aborted) {
       if (own && content.trim()) messages.push({ role: 'assistant', content });
       return { text: full.trim(), actions };
@@ -245,7 +245,7 @@ const refusedNoThinking = (status, text) => status === 400 && !mustThink && /rea
 // An answer with no tools and nothing streamed (the running summary, the research reports).
 // temperature: as in reply() (a number or a function read now); undefined sends none.
 // reasoning: an effort (low, medium, high) to think before answering (the project planner, projects.js); default none.
-// model: an OpenRouter model id in place of his conversation model (the claim check's slots, slots.js).
+// model: an OpenRouter model id in place of the conversation model (the claim check's slots, slots.js).
 export async function complete(messages, { maxTokens = 600, timeoutMs = 60_000, temperature, reasoning, model = config.openrouter.model } = {}) {
   const temp = typeof temperature === 'function' ? temperature() : temperature;
   const res = await fetch(`${OPENROUTER}/chat/completions`, {

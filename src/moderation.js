@@ -8,16 +8,16 @@ import { config, DATA_DIR, ROOT, OWNER, NAME } from './config.js';
 import { log } from './log.js';
 
 // Running Travis's Discord server: the workshop Jarvis's moderate tool, here in full (Travis, 2026-12-04: "total access
-// to the Discord server, every channel, allow him to moderate the Discord server, every moderation task, also allow him
+// to the Discord server, every channel, allow [them] to moderate the Discord server, every moderation task, also allow [them]
 // to read previous messages"). Warnings, kick, ban, timeouts, roles, voice, channels, messages, invites, the log and
 // the spam guard, and everything else a server has: nicknames, member info, whole voice channels moved or emptied,
 // channel categories, order and permissions, locking, threads, roles edited, pins, posting in any channel, server
 // settings and icon, emojis and stickers, scheduled events, webhooks, AutoMod rules, the audit log and the ban list,
 // and reading back what was posted in any channel or all of them.
 //
-// The rules: any server the bot is in, his own or not (what the bot's role there allows); a name that doesn't match exactly
+// The rules: any server the bot is in, the owner's own or not (what the bot's role there allows); a name that doesn't match exactly
 // is never acted on (the closest names come back to ask about); nobody moderates the server's owner, and Jarvis never
-// acts on himself. Every change is one line in data/moderation.jsonl: when, who asked, what, on whom, why. What Discord
+// acts on themselves. Every change is one line in data/moderation.jsonl: when, who asked, what, on whom, why. What Discord
 // doesn't let the bot do (a permission it hasn't been given, a role above its own) comes back saying exactly which.
 
 export const LOOK_ONLY = new Set(['server_info', 'list_channels', 'list_roles', 'list_members', 'member_info', 'warnings', 'log', 'bans', 'list_invites', 'list_events', 'list_webhooks', 'list_automod', 'audit_log', 'list_emojis', 'read_messages']);
@@ -115,7 +115,7 @@ function memberNotFound(guild, who) {
   return `Error: couldn't find "${who}" in ${guild.name}.${near.length ? ` Closest names: ${near.join(', ')}. Ask ${OWNER} if one of those is who they mean.` : ''} Use their exact name or @mention.`;
 }
 const clean = (s) => String(s ?? '').trim().replace(/^<#(\d+)>$/, '$1').replace(/^#/, '').toLowerCase();
-// What he hears in voice is a spoken name ("general chat"): spaces match the channel's dashes too.
+// What the assistant hears in voice is a spoken name ("general chat"): spaces match the channel's dashes too.
 const same = (a, b) => a === b || a.replace(/[\s_-]+/g, '-') === b.replace(/[\s_-]+/g, '-');
 function findChannel(guild, name, fallback) {
   const want = clean(name);
@@ -348,7 +348,7 @@ export async function moderate(args = {}, ctx = {}) {
       return rules.size ? rules.map((r) => `${r.name} (${r.id}): ${r.enabled ? 'on' : 'off'}${r.triggerMetadata?.keywordFilter?.length ? `, words: ${r.triggerMetadata.keywordFilter.join(', ')}` : ''}`).join('\n') : 'No AutoMod rules.';
     }
     // What was posted before: one channel as far back as asked (count up to 300; before: a message id, to go on from
-    // there), or channel "all": the latest of every channel at once. What's posted from now on he already has (index.js).
+    // there), or channel "all": the latest of every channel at once. What's posted from now on the assistant already has (index.js).
     case 'read_messages': {
       if (need(P.ReadMessageHistory, 'Read Message History')) return need(P.ReadMessageHistory, 'Read Message History');
       const member = args.user ? await findMember(guild, args.user) : null;
@@ -400,7 +400,7 @@ export async function moderate(args = {}, ctx = {}) {
       if (need(P.ManageChannels, 'Manage Channels')) return need(P.ManageChannels, 'Manage Channels');
       const t = chan(null);
       if (!t) return args.channel ? noChannel() : 'Error: which channel? Give its name.';
-      if (t.id === ctx.channel?.id && !isTrue(args.force)) return "Error: that's the channel we're talking in: the reply would have nowhere to go. Ask from another channel, or pass force true if he really means it.";
+      if (t.id === ctx.channel?.id && !isTrue(args.force)) return "Error: that's the channel we're talking in: the reply would have nowhere to go. Ask from another channel, or pass force true if they really mean it.";
       await t.delete(why);
       return done(`Deleted ${label(t)}.`, { channel: t.name });
     }
@@ -858,7 +858,7 @@ export async function moderate(args = {}, ctx = {}) {
 
 // ---- The spam guard: someone sending SPAM_COUNT messages within SPAM_WINDOW, or the same message three times in a
 // row, is stopped. The first offence is the one warning plus a 5-minute timeout; the next one while that warning is
-// active is a kick. Travis is never touched, bots neither, and only on his own server. ----
+// active is a kick. Travis is never touched, bots neither, and only on the owner's own server. ----
 const SPAM_COUNT = 6;
 const SPAM_WINDOW = 8000;
 const seen = new Map(); // userId -> [{ t, text }]
@@ -910,7 +910,7 @@ export const MODERATE_TOOL = {
   function: {
     name: 'moderate',
     description:
-      OWNER + "'s Discord server: every channel, every moderation task, and everything that was posted. Only on servers he owns (anywhere else, looking only). Do exactly what he says, the moment he says it; never on your own. A name that doesn't match comes back with the closest names: ask him which, never guess. reason: why, in a few words (his, if he gave one); it goes in the log and Discord's audit log. " +
+      OWNER + "'s Discord server: every channel, every moderation task, and everything that was posted. Only on servers they own (anywhere else, looking only). Do exactly what they say, the moment they say it; never on your own. A name that doesn't match comes back with the closest names: ask them which, never guess. reason: why, in a few words (theirs, if they gave one); it goes in the log and Discord's audit log. " +
       'Looking: server_info, list_channels, list_roles, list_members (role), member_info (user), warnings (user), log (count: the moderation log), bans, audit_log (count, type), list_invites, list_events, list_webhooks, list_automod, list_emojis. ' +
       'Reading what was posted: read_messages (channel: its name, or "all" for the latest of every channel at once; count: up to 300 in one channel, up to 30 per channel with "all"; user: only theirs; before: a message id, to go further back from there). Oldest first, each with its message id. What is posted from now on reaches you by itself; this reads back before that. ' +
       'Members (user): warn (reason: their one warning, DM\'d), kick, ban (minutes: how much of their recent messages to delete), unban, timeout (minutes) / untimeout, nickname (name; empty clears it), add_role / remove_role (role). ' +
@@ -918,7 +918,7 @@ export const MODERATE_TOOL = {
       'Channels (channel: its name; in a text channel, left out means the one ' + OWNER + ' wrote in; in voice or a DM always name it): create_channel (name, type text/voice/category/forum/announcement/stage, category, topic), edit_channel (name, topic, limit: voice user limit, on: age-restricted), delete_channel (channel), move_channel (category or "none", position: 1 is the top), clone_channel (name), channel_permissions (role or user; allow, deny, reset: permission names like "send messages, connect"; force true with neither clears them), lock / unlock (nobody without a role allowed in can post or join), slowmode (minutes). ' +
       'Threads: create_thread (channel, name, message_id to start from one), archive_thread / unarchive_thread / lock_thread / unlock_thread (channel: the thread). ' +
       'Roles: create_role (name, color #rrggbb, hoist, mentionable, allow: its permissions), edit_role (role, and name, color, hoist, mentionable, allow / deny, position), delete_role (role). ' +
-      'Messages: post (channel, text: you post it there, as yourself, in any channel), pin / unpin / delete_message (channel, message_id), clear (channel; count: how many of the newest, or all: true for every message in the channel however old; user: only theirs; before: a message id, only older than it; force: true deletes pinned ones too, otherwise they are kept), move_messages (channel: from, to: the channel or thread to move them to; message_id for one, or count of the newest, or all: true; user; before; force for pinned: each is copied there under its writer\'s name and picture with its files, then the original deleted). A big clear or move runs in the background and ' + OWNER + ' gets a DM when it\'s done: when the result says it started, tell him it\'s under way, never that it\'s done. ' +
+      'Messages: post (channel, text: you post it there, as yourself, in any channel), pin / unpin / delete_message (channel, message_id), clear (channel; count: how many of the newest, or all: true for every message in the channel however old; user: only theirs; before: a message id, only older than it; force: true deletes pinned ones too, otherwise they are kept), move_messages (channel: from, to: the channel or thread to move them to; message_id for one, or count of the newest, or all: true; user; before; force for pinned: each is copied there under its writer\'s name and picture with its files, then the original deleted). A big clear or move runs in the background and ' + OWNER + ' gets a DM when it\'s done: when the result says it started, tell them it\'s under way, never that it\'s done. ' +
       'Server: create_invite (channel, minutes: how long it lasts, 0 forever; count: how many uses, 0 unlimited), revoke_invite (code), edit_server (name, description, verification none/low/medium/high/veryhigh, channel: the AFK voice channel with minutes, to: the system messages channel, path or url: a new icon), add_emoji / add_sticker (name, path or url; tags for a sticker), rename_emoji (emoji, name), delete_emoji (emoji), delete_sticker (sticker), create_event (name, start and end: date and time with UTC offset, channel: a voice or stage channel, or location; description), cancel_event (name), create_webhook (channel, name), delete_webhook (name), create_automod (name, keywords, to: a channel for alerts, minutes: a timeout too), toggle_automod (rule, on), delete_automod (rule). ' +
       'If the bot lacks a permission, the result says which: tell ' + OWNER + ' plainly.',
     parameters: {

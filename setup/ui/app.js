@@ -40,7 +40,7 @@ export const fmtBytes = (n) => (n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(n >=
 
 // ---------- the line at the top, and voice previews ----------
 // say() puts one plain line at the top of the window: what this screen is for, or what just happened.
-// preview() is the only sound setup makes: a sample of a voice, on the screen where his voice is picked.
+// preview() is the only sound setup makes: a sample of a voice, on the screen where the assistant's voice is picked.
 const caption = $('#caption');
 const audio = new Audio();
 export function say(text) { caption.textContent = text ?? ''; $('#presence').hidden = !text; }
@@ -56,10 +56,10 @@ let current = 0;
 let overview = null;
 const stage = $('#stage');
 
-// ---------- his name ----------
-// He has no name until the owner gives him one on the Welcome screen (overview.assistant, '' before that). Every
+// ---------- the assistant's name ----------
+// The assistant has no name until the owner gives them one on the Welcome screen (overview.assistant, '' before that). Every
 // screen builds its words from these when it is drawn: name() inside a sentence, Name() where a sentence starts.
-// Until he is named they read "your assistant", and no other step opens.
+// Until a name is given the screens read "your assistant", and no other step opens.
 export const isNamed = () => Boolean(overview?.assistant);
 export const name = () => overview?.assistant || 'your assistant';
 export const Name = () => overview?.assistant || 'Your assistant';
@@ -85,7 +85,7 @@ async function refreshRail() {
   nav.replaceChildren(...STEPS.map((s, i) => el(`button.step-link${i === current ? '.active' : ''}${s.done?.(overview) ? '.done' : ''}${locked && i > 0 ? '.locked' : ''}`, { type: 'button', attrs: { 'aria-disabled': locked && i > 0 ? 'true' : null }, on: { click: () => go(i) } },
     el('span.dot', {}, el('span', { text: String(i + 1) })), el('span', { text: titleOf(s) }), s.optional ? el('span.opt', { text: 'optional' }) : null)));
   $('#brandMark').textContent = initial();
-  // OpenSteward is the application; the name the owner types is who lives in it. Until he is named the rail shows
+  // OpenSteward is the application; the name the owner types is who lives in it. Until they are named the rail shows
   // the application alone.
   $('#brandName').textContent = isNamed() ? overview.assistant : APP;
   $('#brandSub').textContent = isNamed() ? `${APP} Setup` : 'Setup';
@@ -96,8 +96,8 @@ async function refreshRail() {
 let rendering = 0;
 async function go(i) {
   if (i < 0 || i >= STEPS.length) return;
-  // Named first: until he has a name, only the Welcome screen opens.
-  if (i > 0 && !isNamed()) { toast('Give him a name first.'); return; }
+  // Named first: until they have a name, only the Welcome screen opens.
+  if (i > 0 && !isNamed()) { toast('Give them a name first.'); return; }
   current = i;
   const token = ++rendering;
   hush();
@@ -140,7 +140,7 @@ for (const type of ['hello', 'job', 'note']) es.addEventListener(type, (e) => bu
 (async () => {
   overview = await api.get('/api/overview');
   // Where they left off; a finished setup opens on the summary.
-  // With no name yet it always opens on Welcome, where he is named.
+  // With no name yet it always opens on Welcome, where they are named.
   const start = !isNamed() ? 0 : overview.finishedAt ? STEPS.length - 1 : Math.min(overview.step ?? 0, STEPS.length - 1);
   go(start);
 })();

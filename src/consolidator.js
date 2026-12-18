@@ -22,7 +22,7 @@ const CFG = {
   embedPerPass: 300, embedBatch: 32,
 };
 
-const IMPORTANCE = `You rate the long-term importance of conversation lines for an assistant's memory. The assistant is ${NAME}; the person he works for is ${OWNER}. Lines from other people in the room are rated the same way.
+const IMPORTANCE = `You rate the long-term importance of conversation lines for an assistant's memory. The assistant is ${NAME}; the person they work for is ${OWNER}. Lines from other people in the room are rated the same way.
 
 Each line gets a score 0.0-1.0:
 - 0.0-0.2: noise (greetings, acknowledgements, "ok", "thanks")
@@ -34,7 +34,7 @@ Return strictly a JSON object mapping each line's id to its score: {"id-1": 0.4,
 No prose, no fences. If you can't rate one, leave it out.`;
 
 // Each fact is filed under the person it is about (memory-db.js profiles). Until 2026-12-16 this asked for facts about
-// Travis only, and it gave him the room's stories: ultrahal's prison years and Michael Lynn's avatar preference.
+// Travis only, and it gave them the room's stories: ultrahal's prison years and Michael Lynn's avatar preference.
 const EXTRACT = `You are a quiet observer that draws lasting facts about the people in a conversation transcript. ${OWNER} owns the assistant ${NAME}; other people talk in the same Discord calls and channels. Every line starts with the name of the person who said it. Lines from ${NAME.toUpperCase()} are the assistant, NOTE lines are reports and updates: no facts about either.
 
 Every fact belongs to exactly one person: the one it is about. Each person has their own profile, and a fact filed under the wrong person is the worst mistake you can make here. So:
@@ -93,7 +93,7 @@ async function factsPass() {
     added += r.added; reinforced += r.reinforced;
     db.working.set('_facts_until', s.last);
   }
-  mind.learned(added); // new facts are things he learned (his pressure: growth, reflection)
+  mind.learned(added); // new facts are things the assistant learned (their pressure: growth, reflection)
   return { sessions: settled.length, added, reinforced };
 }
 
@@ -107,7 +107,7 @@ export async function factsFromSession(sessionId) {
     const speakers = new Map(); // lower-case name -> the name as labelled
     for (const l of lines) {
       // Every line under the person who said it (a guest's text line is theirs too, guests.js); Jarvis and the notes
-      // posted under his name are nobody's.
+      // posted under the assistant's name are nobody's.
       const person = l.role === 'assistant' ? null : l.role === 'user' ? db.personOf(l.who || db.OWNER) : db.personOf(l.who);
       const label = person ?? (l.role === 'assistant' || new RegExp(`^${NAME_RE}$`, 'i').test(String(l.who ?? '').trim()) ? NAME.toUpperCase() : 'NOTE');
       const t = `${label}: ${l.content.replace(/\s+/g, ' ').trim()}`;

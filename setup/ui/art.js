@@ -1,7 +1,7 @@
 // Drawings for the setup window: the welcome picture, the map of how Jarvis works, and pictures of each Discord
 // Developer Portal screen with the thing to click ringed. The portal pictures are drawn, not screenshots, so they stay
 // clear and show only what matters; the words on them match Discord's own labels.
-// The pictures that show his name are drawn when a screen opens, with the name the owner gave him: discordArt(name)
+// The pictures that show the assistant's name are drawn when a screen opens, with the name the owner gave them: discordArt(name)
 // and hero(letter).
 
 const F = 'font-family="Inter, Segoe UI, sans-serif"';
@@ -30,7 +30,7 @@ const field = (x, y, w, label, value, mono = false) => `<text x="${x}" y="${y}" 
 const button = (x, y, w, text, fill = blurple, color = '#fff') => `<rect x="${x}" y="${y}" width="${w}" height="32" rx="6" fill="${fill}"/><text x="${x + w / 2}" y="${y + 21}" ${F} font-size="12.5" font-weight="650" fill="${color}" text-anchor="middle">${text}</text>`;
 const toggle = (x, y, on) => `<rect x="${x}" y="${y}" width="40" height="24" rx="12" fill="${on ? '#23a55a' : '#80848e'}"/><circle cx="${on ? x + 28 : x + 12}" cy="${y + 12}" r="9" fill="#fff"/>`;
 
-// name: what the owner called him, as it shows in Discord's own screens.
+// name: what the owner called them, as it shows in Discord's own screens.
 export const discordArt = (name) => ({
   newApp: `<svg viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Applications page with the New Application button">
   <rect width="720" height="420" fill="#f7f8fb"/>
@@ -70,8 +70,8 @@ export const discordArt = (name) => ({
   <text x="230" y="112" ${F} font-size="13" font-weight="700" fill="#23262f">Privileged Gateway Intents</text>
   <text x="230" y="132" ${F} font-size="12" fill="#5c6070">Further down the Bot page. Turn on the two switches ringed below, then Save Changes.</text>
   <rect x="230" y="148" width="460" height="56" rx="8" fill="#fff" stroke="#e4e6ec"/><text x="246" y="172" ${F} font-size="13" font-weight="650" fill="#23262f">Presence Intent</text><text x="246" y="190" ${F} font-size="11" fill="#80848e">Not needed</text>${toggle(632, 164, false)}
-  <rect x="230" y="212" width="460" height="56" rx="8" fill="#fff" stroke="#e4e6ec"/><text x="246" y="236" ${F} font-size="13" font-weight="650" fill="#23262f">Server Members Intent</text><text x="246" y="254" ${F} font-size="11" fill="#5c6070">Lets him know who is in your server</text>${toggle(632, 228, true)}${ring(632, 228, 40, 24, 12)}
-  <rect x="230" y="276" width="460" height="56" rx="8" fill="#fff" stroke="#e4e6ec"/><text x="246" y="300" ${F} font-size="13" font-weight="650" fill="#23262f">Message Content Intent</text><text x="246" y="318" ${F} font-size="11" fill="#5c6070">Lets him read what people write</text>${toggle(632, 292, true)}${ring(632, 292, 40, 24, 12)}
+  <rect x="230" y="212" width="460" height="56" rx="8" fill="#fff" stroke="#e4e6ec"/><text x="246" y="236" ${F} font-size="13" font-weight="650" fill="#23262f">Server Members Intent</text><text x="246" y="254" ${F} font-size="11" fill="#5c6070">Lets them know who is in your server</text>${toggle(632, 228, true)}${ring(632, 228, 40, 24, 12)}
+  <rect x="230" y="276" width="460" height="56" rx="8" fill="#fff" stroke="#e4e6ec"/><text x="246" y="300" ${F} font-size="13" font-weight="650" fill="#23262f">Message Content Intent</text><text x="246" y="318" ${F} font-size="11" fill="#5c6070">Lets them read what people write</text>${toggle(632, 292, true)}${ring(632, 292, 40, 24, 12)}
   ${button(580, 352, 110, 'Save Changes', '#23a55a')}${ring(580, 352, 110, 32, 6)}`, name),
 
   authorize: `<svg viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Discord's Add to server page">
@@ -84,14 +84,14 @@ export const discordArt = (name) => ({
   <text x="224" y="190" ${F} font-size="10.5" font-weight="700" fill="#5c6070" letter-spacing="0.6">ADD TO SERVER:</text>
   <rect x="224" y="198" width="272" height="36" rx="6" fill="#fff" stroke="${blurple}" stroke-width="1.5"/><text x="238" y="221" ${F} font-size="12.5" fill="#23262f">Your server</text><path d="M478 212l5 5 5-5" stroke="#5c6070" stroke-width="1.8" fill="none"/>
   ${ring(224, 198, 272, 36, 6)}
-  <text x="224" y="256" ${F} font-size="11.5" fill="#5c6070">Pick the server you want him in. You need the</text>
+  <text x="224" y="256" ${F} font-size="11.5" fill="#5c6070">Pick the server you want them in. You need the</text>
   <text x="224" y="272" ${F} font-size="11.5" fill="#5c6070">Manage Server permission there (owners have it).</text>
   ${button(404, 342, 92, 'Continue')}${ring(404, 342, 92, 32, 6)}
   <text x="360" y="363" ${F} font-size="12.5" fill="#4e5468" text-anchor="end">Cancel</text>
   </svg>`,
 });
 
-// The welcome picture: his orb, with the first letter of his name in it. Before he is named the orb holds a plain
+// The welcome picture: the orb, with the first letter of the assistant's name in it. Before they are named the orb holds a plain
 // white dot.
 export const hero = (letter) => `<svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b2f6b"/><stop offset="1" stop-color="#1557d6"/></linearGradient>

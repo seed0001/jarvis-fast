@@ -1,7 +1,7 @@
 // Jarvis's window (gui/). Runs on the Electron in tools/screen/electron; start it with jarvis-gui.bat.
 // The page is gui/index.html: the areas down the left, the pages of the area across the top, the page itself in the
 // center. It talks to Jarvis through gui-link.js (127.0.0.1:4662) with the token Jarvis writes to data/gui-token,
-// read here fresh on every ask (it changes each time he starts).
+// read here fresh on every ask (it changes each time the assistant starts).
 const { app, BrowserWindow, Menu, ipcMain, shell, protocol, net } = require('electron');
 // draw on the RX 9070 XT, not the built-in graphics chip
 app.commandLine.appendSwitch('force_high_performance_gpu');
@@ -29,7 +29,7 @@ function serveScene(request) {
   }, () => new Response('missing', { status: 404 }));
 }
 
-// The name his owner gave him in setup (ASSISTANT_NAME in the project's .env): the window's title, and the name its
+// The name the owner gave the assistant in setup (ASSISTANT_NAME in the project's .env): the window's title, and the name its
 // notices come under. Only that one line is taken from the file.
 function assistantName() {
   try {
@@ -46,7 +46,7 @@ Menu.setApplicationMenu(null);
 app.setAppUserModelId(NAME);
 
 ipcMain.handle('jarvis:token', () => { try { return fs.readFileSync(TOKEN_FILE, 'utf8').trim(); } catch { return ''; } });
-// Starting Jarvis: his own start.bat (it asks Windows for administrator, as it always does).
+// Starting the assistant: their own start.bat (it asks Windows for administrator, as it always does).
 ipcMain.handle('jarvis:start', async () => { const err = await shell.openPath(path.join(ROOT, 'start.bat')); return err || 'started'; });
 
 function open() {
@@ -61,14 +61,14 @@ function open() {
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
-  // The mic is his ears in this window, and desktop notices are Home's alerts (Home / Alerts turns them off): the page
+  // The mic is the assistant's ears in this window, and desktop notices are Home's alerts (Home / Alerts turns them off): the page
   // may always have those two, and nothing else it asks for.
   const ses = win.webContents.session;
   const allowed = (p) => p === 'media' || p === 'notifications';
   ses.setPermissionRequestHandler((_wc, permission, done) => done(allowed(permission)));
   ses.setPermissionCheckHandler((_wc, permission) => allowed(permission));
   win.loadFile(path.join(__dirname, 'index.html'));
-  // Links in his replies open in the browser, never inside this window.
+  // Links in the replies open in the browser, never inside this window.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
 }
