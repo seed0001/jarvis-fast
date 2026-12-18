@@ -2,11 +2,12 @@
   <img src="branding/banner.png" alt="OpenSteward" width="100%">
 </p>
 
-<h1 align="center">OpenSteward</h1>
+<h1 align="center">OpenSteward: NVIDIA version</h1>
 
 <p align="center">
   <b>A voice-first AI assistant for Windows that you name yourself.</b><br>
-  They live in your Discord, hear you in calls, answer out loud, and run your PC for you.
+  They live in your Discord, hear you in calls, answer out loud, and run your PC for you.<br>
+  <i>This branch is tuned for NVIDIA GeForce RTX cards with 8 GB or more.</i>
 </p>
 
 <p align="center">
@@ -18,7 +19,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/seed0001/jarvis-fast/releases/latest/download/OpenSteward-Setup.exe"><b>Download OpenSteward for Windows</b></a>
+  <a href="#install"><b>Install the NVIDIA version</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/seed0001/jarvis-fast/tree/main">AMD version (main)</a>
   &nbsp;·&nbsp;
   <a href="https://seed0001.github.io/jarvis-fast/">Website</a>
   &nbsp;·&nbsp;
@@ -34,6 +37,39 @@
 ![The assistant's desktop window: home overview](docs/screenshots/home-overview.jpg)
 
 ---
+
+> [!IMPORTANT]
+> **You are on the NVIDIA version** (the `nvidia-version` branch). OpenSteward comes in two versions:
+>
+> | | NVIDIA version (this branch) | AMD version |
+> | --- | --- | --- |
+> | For | NVIDIA GeForce RTX with 8 GB or more | AMD Radeon with 16 GB (written on an RX 9070 XT) |
+> | Branch | [`nvidia-version`](https://github.com/seed0001/jarvis-fast/tree/nvidia-version) | [`main`](https://github.com/seed0001/jarvis-fast/tree/main) |
+> | Screen control engine | llama.cpp CUDA | llama.cpp Vulkan |
+> | Screen planner | Mage-VL 4-bit, about 5 GB on the card | Mage-VL 8-bit, about 10 GB |
+> | Local models on the card | Take turns, one big model at a time | Share the card |
+>
+> Built and tested on an Intel Core i5-12400F (6 cores), 16 GB of RAM and an RTX 3060 Ti with 8 GB. Everything this
+> branch changes, and why, is in [PC-BUILD.md](PC-BUILD.md).
+
+## What makes this version different
+
+- **One big local model on the card at a time.** On 8 GB the screen planner, the screen vision model and the music
+  generator each fit alone, not together. Loading one stops whichever other one holds the card. A song that is still
+  being made is never cut off: screen control waits and says why. Whenever one of them holds the card, the backup ear
+  (local Whisper) and memory search (bge-m3) move to the processor, then back to the card when it is free.
+- **The CUDA build of llama.cpp** for screen control, which reads the planner's pictures faster on NVIDIA cards than
+  Vulkan. Setup installs it on an NVIDIA card.
+- **A smaller planner and working memory.** Mage-VL as 4-bit with 16k of 8-bit context (about 5 GB, not 10), and the
+  vision model with its 8-bit image part, so each fits on 8 GB.
+- **CPU threads set to the real cores** (6), not 8.
+- **Music finds the NVIDIA card by itself.** The AMD-only settings are gone, and on 8 GB a song plays once it is
+  finished rather than stalling halfway through a live stream.
+- **The window's Home page reads your card and drive** instead of showing blanks for anything but the author's.
+- **Setup sizes it for 8 GB:** screen control is rated a fit, and downloads 9.3 GB instead of 11.2.
+
+All of it can be changed in `.env` for another NVIDIA card (more video memory, a different CPU):
+[This PC's profile](docs/CONFIGURATION.md#this-pcs-profile-rtx-3060-ti-build).
 
 ## What it is
 
@@ -57,6 +93,7 @@ calendar, research, music, your Discord server, and long projects that run for h
 
 ## Contents
 
+- [What makes this version different](#what-makes-this-version-different)
 - [What they can do](#what-they-can-do)
 - [Screenshots](#screenshots)
 - [Install](#install)
@@ -117,8 +154,25 @@ And around all of that:
 
 ## Install
 
-**[Download OpenSteward-Setup.exe](https://github.com/seed0001/jarvis-fast/releases/latest/download/OpenSteward-Setup.exe)
-and run it.** That is the whole install. You never edit a settings file by hand.
+The NVIDIA version goes on top of the normal OpenSteward 1.4.0 installer: install that, then put this branch's changes on
+top of it.
+
+1. **Install OpenSteward 1.4.0** with
+   [OpenSteward-Setup.exe](https://github.com/seed0001/jarvis-fast/releases/download/v1.4.0/OpenSteward-Setup.exe)
+   (the steps are below). Close OpenSteward from the icon by the clock when setup finishes.
+2. **Get this branch** ([download it as a zip](https://github.com/seed0001/jarvis-fast/archive/refs/heads/nvidia-version.zip),
+   or `git clone -b nvidia-version https://github.com/seed0001/jarvis-fast.git`) and run, from its folder:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File apply-to-install.ps1 -Install "C:\path\to\OpenSteward"
+   ```
+
+   It copies the NVIDIA changes into your install and keeps the files it replaces in
+   `data\backup-before-rtx3060ti`. `-Undo` puts them back. Your keys, memory, settings and models are not touched.
+3. **Start OpenSteward**, open Setup from the icon by the clock, and install the local models you want on the
+   **Models** screen. Screen control downloads the CUDA engine and the 8 GB model set.
+
+What the installer does:
 
 You need Windows 10 or 11 and about 2 GB of free disk space (more for the optional local models). Nothing else has to
 be installed first.
@@ -215,6 +269,12 @@ report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Updates
 
+> [!WARNING]
+> **Updates come from the AMD version.** The releases on this repository are built from `main`. Installing one with
+> **Update now** replaces the NVIDIA changes with the AMD version. When a new release is out, wait for this branch to
+> be brought up to it, then run `apply-to-install.ps1` again from the updated branch. Ignoring the update message is
+> safe: nothing installs without you.
+
 Your assistant keeps themselves up to date from this repository's [releases](https://github.com/seed0001/jarvis-fast/releases).
 
 - **Checking:** a minute after they start, and every 6 hours after that.
@@ -257,10 +317,14 @@ Still stuck? [Open a bug report](https://github.com/seed0001/jarvis-fast/issues/
 - **Windows only.** No macOS or Linux build.
 - **Pick your own name before you start.** Their memory files your profile under the name you give in setup; changing
   it later starts an empty profile.
-- **Music is automatic on NVIDIA cards only.** On AMD Radeon the music module needs a ROCm build of PyTorch set up by
-  hand (`tools/ace-music/README.md`).
-- **Some Home readings assume the author's hardware** (an RX 9070 XT and a Samsung 990 SSD). Other hardware shows
-  blanks on that card; the PC page shows everything.
+- **Built for NVIDIA.** On an AMD Radeon card use the [AMD version](https://github.com/seed0001/jarvis-fast/tree/main).
+- **8 GB means taking turns.** Screen control and music can't run at the same moment, and switching between the
+  planner and the vision model reloads one (a few seconds). With 12 GB or more, set `GPU_VRAM_GIB` in `.env` and
+  they share the card again.
+- **Music on 8 GB is slower than real time.** ACE Music makes a song part by part; it plays once it is finished.
+- **Home readings pick your card and C: drive by name** (`PC_GPU_MATCH`, `PC_DISK_MATCH` in `.env`; the defaults are
+  the RTX 3060 Ti and its drive). With no match they show the first card and drive found.
+- **No installer of its own yet.** It goes on top of the 1.4.0 installer (see [Install](#install)).
 - **No slash commands.** Say "`<name>`, join me" rather than `/join`.
 
 ## How it is built
