@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questions · OpenSteward</title>
+<meta name="description" content="Common questions about OpenSteward: what it costs, what it needs, whether it is safe, which models it uses, why Windows warns about the installer, and how to update or uninstall.">
+<meta property="og:title" content="OpenSteward questions">
+<meta property="og:image" content="https://seed0001.github.io/jarvis-fast/img/social-card.png">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="wrap bar">
+  <a class="brand" href="./"><img src="img/icon.svg" alt="">OpenSteward</a>
+  <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav class="main" id="nav" aria-label="Main">
+    <a href="features.html">Features</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="install.html">Install</a>
+    <a href="safety.html">Safety &amp; privacy</a>
+    <a href="faq.html" aria-current="page">Questions</a>
+    <a href="https://github.com/seed0001/jarvis-fast">GitHub</a>
+    <a class="btn primary sm" href="https://github.com/seed0001/jarvis-fast/releases/latest/download/OpenSteward-Setup.exe">Download</a>
+  </nav>
+</div></header>
+
+<main id="main">
+<div class="page-head"><div class="wrap">
+  <p class="eyebrow">Questions</p>
+  <h1>Questions people ask</h1>
+  <p class="lead">Not here? Ask in <a href="https://github.com/seed0001/jarvis-fast/discussions">Discussions</a>.</p>
+</div></div>
+
+<section>
+  <div class="wrap narrow">
+    <h2>The basics</h2>
+    <details open><summary>What is OpenSteward?</summary><div><p>A free Windows application. Inside it lives an AI assistant with full control of the PC it runs on. You talk to them in Discord, by text or in a voice call, and they do the work. OpenSteward is the application; the name you choose is who lives in it.</p></div></details>
+    <details><summary>Why do I name them?</summary><div><p>Because they are yours. There is no default name and no default personality. Setup's first question is what you will call them, and that name is what they answer to in Discord and in calls, and what every screen calls them.</p></div></details>
+    <details><summary>Why Discord?</summary><div><p>Discord already gives you text, voice calls, a phone app and a way to bring other people in. Your assistant is a bot account that belongs to you, so you can reach them from anywhere you have Discord, while they work on the PC at home.</p></div></details>
+    <details><summary>Does it work on Mac or Linux?</summary><div><p>No. Windows 10 and 11 only. They use PowerShell, Windows UI Automation and Windows hardware sensors.</p></div></details>
+
+    <h2 style="margin-top:48px">Cost</h2>
+    <details><summary>What does it cost?</summary><div><p>OpenSteward itself is free. Your assistant's brain is a language model on OpenRouter, paid as you go from $5 of credit; a normal day of talking costs cents. Their ears (Groq) have a free tier of about 2 hours of speech every hour. Their built-in voice is free. Character voices, web search beyond the free tier and so on are optional.</p></div></details>
+    <details><summary>How do I know what I am spending?</summary><div><p>The window's Analytics area costs every model call and shows your live OpenRouter balance. You can also just ask: "what have you cost me this week?"</p></div></details>
+    <details><summary>Can I use a different model?</summary><div><p>Yes. The brain is any model on OpenRouter; the default is DeepSeek V4 Flash, which is fast, good with tools and cheap. Change it in Settings → Models. Background work can also run on a ChatGPT or Claude plan you already pay for.</p></div></details>
+    <details><summary>Can it run without the cloud?</summary><div><p>Not entirely. Replies come from a model on OpenRouter. What can run on your own PC is the backup ear, memory search, screen control and music.</p></div></details>
+
+    <h2 style="margin-top:48px">Safety</h2>
+    <details><summary>Is it safe to give an AI control of my PC?</summary><div><p>It is as safe as the rules around it, so the rules are enforced in code. Looking runs. Changing asks you first. High-stakes actions ask and are refused if nobody answers. Only you give orders, guests get a short fixed list, and every action is in an audit log. Read <a href="safety.html">Safety &amp; privacy</a> before you start, and run it only on a PC you own.</p></div></details>
+    <details><summary>Why does Windows warn me about the installer?</summary><div><p>The installer is not code-signed yet, so Windows SmartScreen does not recognise the publisher. Choose <b>More info</b>, then <b>Run anyway</b>. Make sure you downloaded it from the project's GitHub releases.</p></div></details>
+    <details><summary>Why does it ask for administrator?</summary><div><p>The system monitor needs it to read hardware sensors, and it lets your assistant do anything you could do on the PC. Answering "No" still works, with fewer readings.</p></div></details>
+    <details><summary>Where is my data?</summary><div><p>In the install folder on your PC: their memory, your keys, the logs. Nothing is sent to the OpenSteward project. Conversations go to OpenRouter and call audio to Groq, with your own keys, so they can do their jobs.</p></div></details>
+    <details><summary>Can other people use my assistant?</summary><div><p>Only if you approve them. A guest can talk, search, hear music and look at projects. They cannot run commands, touch files or see anything about your PC.</p></div></details>
+
+    <h2 style="margin-top:48px">Using it</h2>
+    <details><summary>How do I get them into a voice call?</summary><div><p>Join a voice channel in your server, then say or type "<i>name</i>, join me". Say their name when you want an answer. When you leave, they leave.</p></div></details>
+    <details><summary>Do I have to keep the window open?</summary><div><p>No. Closing the window leaves them running, with an icon by the clock. Turn on <b>Start with Windows</b> in that icon's menu and they are there whenever the PC is on.</p></div></details>
+    <details><summary>What hardware do the local models need?</summary><div><p>None of them are required. The backup ear runs on any PC (faster with a graphics card with 2 GB). Screen control and music want a capable graphics card. Setup's Models screen tells you, for each one, whether your PC can run it.</p></div></details>
+    <details><summary>How do updates work?</summary><div><p>They check for a new release a minute after starting and every six hours. You get one DM per version. Say "update yourself" or press <b>Update now</b>; they download the installer, check it and install it over themselves. Your keys, memory and models are never touched.</p></div></details>
+    <details><summary>I have the older version with start.bat. What do I do?</summary><div><p>Update it the usual way ("update yourself"). The update finishes by installing the application over that same folder, and the <code>.bat</code> files go. Or download the new installer and point it at that folder. Everything of yours stays.</p></div></details>
+    <details><summary>How do I uninstall it?</summary><div><p>Windows Settings → Apps → OpenSteward. The uninstaller asks whether to also delete their memory, your settings and the models, and defaults to keeping them.</p></div></details>
+    <details><summary>Can I change their name or my name later?</summary><div><p>Their name: yes, in Setup. Your own name: pick it before you start. Their memory files your profile under the name you give, and changing it later starts an empty profile.</p></div></details>
+
+    <h2 style="margin-top:48px">The project</h2>
+    <details><summary>Can I read the code?</summary><div><p>Yes, all of it is on <a href="https://github.com/seed0001/jarvis-fast">GitHub</a>, along with guides to how it works and how to run it from source.</p></div></details>
+    <details><summary>How do I report a bug or ask for a feature?</summary><div><p><a href="https://github.com/seed0001/jarvis-fast/issues/new/choose">Open an issue</a>. For security problems, use private reporting on the repository's Security tab.</p></div></details>
+  </div>
+</section>
+
+<section class="dark cta">
+  <div class="wrap">
+    <h2>Ready to meet them?</h2>
+    <div class="btn-row" style="justify-content:center;margin-top:24px">
+      <a class="btn primary" href="https://github.com/seed0001/jarvis-fast/releases/latest/download/OpenSteward-Setup.exe">Download for Windows</a>
+      <a class="btn ghost" href="install.html">Install guide</a>
+    </div>
+    <p class="dl-note">Version <span data-version>1.3.0</span> · <span data-size>653 MB</span> · Windows 10 and 11</p>
+  </div>
+</section>
+</main>
+
+<footer class="site"><div class="wrap">
+  <div class="foot">
+    <div><a class="brand" href="./">OpenSteward</a><p>A voice-first AI assistant for Windows that you name yourself.</p></div>
+    <div><h4>Product</h4><ul><li><a href="features.html">Features</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="install.html">Install</a></li><li><a href="safety.html">Safety &amp; privacy</a></li><li><a href="faq.html">Questions</a></li></ul></div>
+    <div><h4>Project</h4><ul><li><a href="https://github.com/seed0001/jarvis-fast">GitHub</a></li><li><a href="https://github.com/seed0001/jarvis-fast/releases">Releases</a></li><li><a href="https://github.com/seed0001/jarvis-fast/blob/main/CHANGELOG.md">What's new</a></li><li><a href="https://github.com/seed0001/jarvis-fast/blob/main/CONTRIBUTING.md">Contributing</a></li></ul></div>
+    <div><h4>Help</h4><ul><li><a href="https://github.com/seed0001/jarvis-fast/discussions">Discussions</a></li><li><a href="https://github.com/seed0001/jarvis-fast/issues/new/choose">Report a bug</a></li><li><a href="https://github.com/seed0001/jarvis-fast/blob/main/SECURITY.md">Security</a></li><li><a href="https://aievolution.club">AIevolution.club</a></li></ul></div>
+  </div>
+  <p class="legal">OpenSteward runs on your own PC with your own keys. Discord, OpenRouter, Groq and the other services named here belong to their owners.</p>
+</div></footer>
+<script src="site.js" defer></script>
+</body>
+</html>

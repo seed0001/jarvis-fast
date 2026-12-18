@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safety and privacy · OpenSteward</title>
+<meta name="description" content="How an OpenSteward assistant is kept in check: the permission gate, guest limits and the audit log. What stays on your PC, what goes to which service, and what is sent to the project (nothing).">
+<meta property="og:title" content="OpenSteward safety and privacy">
+<meta property="og:image" content="https://seed0001.github.io/jarvis-fast/img/social-card.png">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="wrap bar">
+  <a class="brand" href="./"><img src="img/icon.svg" alt="">OpenSteward</a>
+  <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav class="main" id="nav" aria-label="Main">
+    <a href="features.html">Features</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="install.html">Install</a>
+    <a href="safety.html" aria-current="page">Safety &amp; privacy</a>
+    <a href="faq.html">Questions</a>
+    <a href="https://github.com/seed0001/jarvis-fast">GitHub</a>
+    <a class="btn primary sm" href="https://github.com/seed0001/jarvis-fast/releases/latest/download/OpenSteward-Setup.exe">Download</a>
+  </nav>
+</div></header>
+
+<main id="main">
+<div class="page-head"><div class="wrap">
+  <p class="eyebrow">Safety &amp; privacy</p>
+  <h1>Full control, kept in check</h1>
+  <p class="lead">Your assistant can run commands and change files on your PC. That is what makes them useful, and it is why every action goes through rules that are enforced in code.</p>
+</div></div>
+
+<section>
+  <div class="wrap">
+    <p class="eyebrow">The permission gate</p>
+    <h2>Three kinds of action, three rules</h2>
+    <div class="grid g3" style="margin-top:32px">
+      <div class="card gate"><h3>Looking</h3><p class="muted small">Reading a file, searching the web, checking the PC.</p><p><b>Runs straight away.</b></p></div>
+      <div class="card gate change"><h3>Changing</h3><p class="muted small">Writing a file, running a command, changing a setting.</p><p><b>They ask you first.</b> Approve the same kind of thing twice and they stop asking for it. If you do not answer in 90 seconds, they go ahead.</p></div>
+      <div class="card gate high"><h3>High stakes</h3><p class="muted small">Killing a program, banning a member, restarting or updating themselves.</p><p><b>They ask you first,</b> and keep asking until you have approved it five times. If you do not answer in 2 minutes, it is refused.</p></div>
+    </div>
+    <p style="margin-top:24px">Say no twice to the same kind of thing and it always asks from then on. You answer yes, no, or "no, do this instead". In a call, your next spoken line is the answer. The window's Approvals page shows what is waiting and what you have trusted.</p>
+  </div>
+</section>
+
+<section class="tint">
+  <div class="wrap">
+    <div class="grid g3">
+      <div class="card"><div class="icon navy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div><h3>One owner</h3><p>Only the Discord accounts you set as owner give orders. Keep that account secure, with two-factor on: whoever controls it controls your assistant.</p></div>
+      <div class="card"><div class="icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5 7-5s7 1.500 7 5M17 4.500a3.500 3.500 0 010 7M22 20c0-2.500-1.500-4-4-4.600"/></svg></div><h3>Guests are limited</h3><p>People you approve can talk to them, search, hear music and look at projects. Commands, files and everything on the PC are refused. The list is checked in code, never left to the prompt.</p></div>
+      <div class="card"><div class="icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg></div><h3>An audit log</h3><p>Every action is written when it starts and again when it ends: what it was, who let it run, how it finished. They can search it, so "did you do that?" has a real answer.</p></div>
+    </div>
+    <div class="note" style="margin-top:28px"><p><b>Public surfaces get nothing.</b> Anywhere strangers can reach your assistant, they answer with their personality and the model only: no tools, no memory, nothing from your PC.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="eyebrow">Privacy</p>
+    <h2>Where your data is</h2>
+    <div class="table-wrap" style="margin-top:28px">
+      <table>
+        <thead><tr><th>Where</th><th>What</th></tr></thead>
+        <tbody>
+          <tr><td><b>On your PC only</b></td><td>The program. Every conversation and everything they have learned. Your keys. Their personality and your rules. The logs and the audit log.</td></tr>
+          <tr><td><b>OpenRouter</b> <span class="tag red">needed</span></td><td>The conversation, so a model can write the reply.</td></tr>
+          <tr><td><b>Groq</b> <span class="tag red">needed</span></td><td>The audio of a voice call, to turn it into text.</td></tr>
+          <tr><td><b>Microsoft or Fish Audio</b></td><td>The words your assistant speaks, to turn them into sound.</td></tr>
+          <tr><td><b>Tavily</b> <span class="tag plain">optional</span></td><td>Search words.</td></tr>
+          <tr><td><b>Google, GitHub</b> <span class="tag plain">optional</span></td><td>Whatever you ask them to do there.</td></tr>
+          <tr><td><b>The OpenSteward project</b></td><td><b>Nothing.</b> No account, no server, no telemetry. The one call to GitHub is the check for a new release.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:20px">Every service is reached with a key that is yours, saved only in a file on your PC. With the optional local backup ear, speech can be heard without leaving the machine.</p>
+  </div>
+</section>
+
+<section class="tint">
+  <div class="wrap">
+    <p class="eyebrow">The software itself</p>
+    <h2>What gets installed, and how it stays honest</h2>
+    <div class="grid g2" style="margin-top:28px">
+      <div class="card"><h3>Checked downloads</h3><p>Updates come from the project's GitHub releases over HTTPS and are checked against the checksum GitHub publishes for the file before they run. Model downloads are checked against their published checksums too.</p></div>
+      <div class="card"><h3>Source you can read</h3><p>All of the code is on <a href="https://github.com/seed0001/jarvis-fast">GitHub</a>. The installer is built from it by a script in the repository that refuses to ship keys or personal data.</p></div>
+      <div class="card"><h3>A local-only window link</h3><p>The desktop window talks to the assistant on your PC only, with a token that is written fresh at each start. No web page can reach it.</p></div>
+      <div class="card"><h3>Not code-signed yet</h3><p>Windows warns before running the installer for that reason. It is a known gap, not a sign of tampering: check that you downloaded from the project's GitHub releases.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap narrow">
+    <h2>Use it with care</h2>
+    <ul class="checks">
+      <li>Run OpenSteward only on a PC you own.</li>
+      <li>They run as administrator. Treat them like any program with administrator rights.</li>
+      <li>Read what the gate asks before you say yes. Two yeses to the same kind of thing means it stops asking.</li>
+      <li>Approve only guests you trust.</li>
+    </ul>
+    <div class="note warn" style="margin-top:20px"><p><b>Found a security problem?</b> Report it privately through the repository's <a href="https://github.com/seed0001/jarvis-fast/security/advisories/new">Security tab</a>, not in a public issue. The <a href="https://github.com/seed0001/jarvis-fast/blob/main/SECURITY.md">security policy</a> says what counts.</p></div>
+  </div>
+</section>
+</main>
+
+<footer class="site"><div class="wrap">
+  <div class="foot">
+    <div><a class="brand" href="./">OpenSteward</a><p>A voice-first AI assistant for Windows that you name yourself.</p></div>
+    <div><h4>Product</h4><ul><li><a href="features.html">Features</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="install.html">Install</a></li><li><a href="safety.html">Safety &amp; privacy</a></li><li><a href="faq.html">Questions</a></li></ul></div>
+    <div><h4>Project</h4><ul><li><a href="https://github.com/seed0001/jarvis-fast">GitHub</a></li><li><a href="https://github.com/seed0001/jarvis-fast/releases">Releases</a></li><li><a href="https://github.com/seed0001/jarvis-fast/blob/main/CHANGELOG.md">What's new</a></li><li><a href="https://github.com/seed0001/jarvis-fast/blob/main/CONTRIBUTING.md">Contributing</a></li></ul></div>
+    <div><h4>Help</h4><ul><li><a href="https://github.com/seed0001/jarvis-fast/discussions">Discussions</a></li><li><a href="https://github.com/seed0001/jarvis-fast/issues/new/choose">Report a bug</a></li><li><a href="https://github.com/seed0001/jarvis-fast/blob/main/SECURITY.md">Security</a></li><li><a href="https://aievolution.club">AIevolution.club</a></li></ul></div>
+  </div>
+  <p class="legal">OpenSteward runs on your own PC with your own keys. Discord, OpenRouter, Groq and the other services named here belong to their owners.</p>
+</div></footer>
+<script src="site.js" defer></script>
+</body>
+</html>
