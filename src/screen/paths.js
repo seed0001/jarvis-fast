@@ -10,14 +10,16 @@
 //   models/screen/ui-tars        the vision model (UI-TARS-1.5-7B) for windows Windows can't read
 //   data/screen                  logs, and workflows/ (one .json per saved workflow)
 import path from 'node:path';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const TOOLS = path.join(ROOT, 'tools', 'screen');
 export const EXE = path.join(TOOLS, 'eyes-hands', 'eyes-hands.exe');
 export const ENGINE = path.join(TOOLS, 'engine');
-export const ELECTRON = path.join(TOOLS, 'electron', 'electron.exe');
+// The installed application is itself Electron (OpenSteward.exe in the folder, gui/desktop.js): it runs the overlay too.
+const APP_EXE = path.join(ROOT, 'OpenSteward.exe');
+export const ELECTRON = existsSync(APP_EXE) ? APP_EXE : path.join(TOOLS, 'electron', 'electron.exe');
 export const OVERLAY_MAIN = path.join(TOOLS, 'overlay', 'main.cjs');
 export const MODELS = path.join(ROOT, 'models', 'screen');
 export const DATA = path.join(ROOT, 'data', 'screen');

@@ -38,6 +38,8 @@ async function hfInto(ctx, repo, files, dir, what) {
 
 async function ensureElectron(ctx) {
   const dir = path.join(TOOLS, 'screen', 'electron');
+  // The installed application is Electron itself (OpenSteward.exe) and comes with the window's packages.
+  if (has(ROOT, 'OpenSteward.exe')) return;
   if (!has(dir, 'electron.exe')) {
     const a = await githubAsset(ELECTRON.repo, ELECTRON.tag, ELECTRON.file);
     const zip = await download(ctx, { url: a.url, dest: tmpFile(a.name), size: a.size, sha: a.sha, label: 'Electron 45.7.0' });
@@ -121,11 +123,11 @@ export const MODULES = [
   {
     id: 'window', name: 'Desktop window', icon: 'window', recommended: true,
     tagline: '{Assistant}\'s own window: home, talk, music, PC readings, projects and more.',
-    what: 'A full window over animated 3D scenes: talk to them by voice or text, see their day and alerts, play their music, read every sensor in your PC, run projects and screen tasks, read their memory and change their settings. Opens with jarvis-gui.bat.',
+    what: 'A full window over animated 3D scenes: talk to them by voice or text, see their day and alerts, play their music, read every sensor in your PC, run projects and screen tasks, read their memory and change their settings. It opens when you start OpenSteward.',
     downloads: 'Electron 45.7.0 (the engine the window runs in) and its 3D packages.',
     size: 0.2 * GB, needs: 'Any PC.',
     fit: () => ({ level: 'ok', text: 'Runs on any PC.' }),
-    installed: () => has(TOOLS, 'screen', 'electron', 'electron.exe') && has(ROOT, 'gui', 'node_modules', 'three'),
+    installed: () => (has(ROOT, 'OpenSteward.exe') || has(TOOLS, 'screen', 'electron', 'electron.exe')) && has(ROOT, 'gui', 'node_modules', 'three'),
     install: ensureElectron,
   },
   {

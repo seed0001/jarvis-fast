@@ -110,10 +110,12 @@ export async function requirements() {
       status: !g ? 'warn' : g.vram >= 11.5 * GB ? 'ok' : 'warn',
       why: 'Not needed to talk to {assistant}: their brain runs in the cloud. The card runs the optional local models: the backup ear works on any card (or the processor), screen control wants 12 GB, music wants an NVIDIA card with 10 GB or more.' },
     { id: 'admin', label: 'Administrator', found: m.admin ? 'running as administrator' : 'not administrator now', status: m.admin ? 'ok' : 'info',
-      why: '{Assistant} runs as administrator (start.bat asks Windows once) so their system monitor can read every temperature, fan and drive. Setup itself does not need it.' },
+      why: '{Assistant} runs as administrator (Windows asks once at each start) so their system monitor can read every temperature, fan and drive. Setup itself does not need it.' },
     { id: 'edge', label: 'Microsoft Edge', found: m.edge ? 'installed' : 'not found', status: m.edge ? 'ok' : 'warn',
       why: 'The setup window and {assistant}\'s voice preview use Edge, which comes with Windows.' },
   ];
+  // The installed application brings its own Node and updates through its installer: Git is not part of it.
+  if (existsSync(path.join(ROOT, 'OpenSteward.exe'))) return { machine: m, checks: out.filter((c) => c.id !== 'git') };
   return { machine: m, checks: out };
 }
 

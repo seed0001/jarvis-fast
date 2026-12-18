@@ -46,16 +46,27 @@ Menu.setApplicationMenu(null);
 app.setAppUserModelId(NAME);
 
 ipcMain.handle('jarvis:token', () => { try { return fs.readFileSync(TOKEN_FILE, 'utf8').trim(); } catch { return ''; } });
-// Starting the assistant: their own start.bat (it asks Windows for administrator, as it always does).
-ipcMain.handle('jarvis:start', async () => { const err = await shell.openPath(path.join(ROOT, 'start.bat')); return err || 'started'; });
+// Inside the installed application (gui/desktop.js) the application runs the assistant and decides when this window
+// opens; in a source checkout this file is the whole program and start.bat runs the assistant.
+const host = global.openSteward ?? null;
+// Starting the assistant: the application does it, or their own start.bat (it asks Windows for administrator).
+ipcMain.handle('jarvis:start', async () => {
+  if (host) return host.startAssistant();
+  const err = await shell.openPath(path.join(ROOT, 'start.bat')); return err || 'started';
+});
 
+let current = null;
 function open() {
+  if (current && !current.isDestroyed()) { current.show(); current.focus(); return; }
+  // The name as it is now: in the installed application this file loads before setup has asked for it.
+  const name = assistantName();
+  app.setAppUserModelId(name);
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 960,
     minHeight: 600,
-    title: NAME,
+    title: name,
     icon: path.join(__dirname, '..', 'branding', 'icon.ico'),
     backgroundColor: '#f6f8fb',
     autoHideMenuBar: true,
@@ -67,6 +78,14 @@ function open() {
   const allowed = (p) => p === 'media' || p === 'notifications';
   ses.setPermissionRequestHandler((_wc, permission, done) => done(allowed(permission)));
   ses.setPermissionCheckHandler((_wc, permission) => allowed(permission));
+  // A file the page saves (Analytics' spreadsheet) goes straight into Downloads, and the folder opens on it once it is there.
+  ses.on('will-download', (_e, item) => {
+    const to = path.join(app.getPath('downloads'), item.getFilename());
+    item.setSavePath(to);
+    item.once('done', (_d, state) => { if (state === 'completed') shell.showItemInFolder(to); });
+  });
+  current = win;
+  win.on('closed', () => { if (current === win) current = null; });
   win.loadFile(path.join(__dirname, 'index.html'));
   // Links in the replies open in the browser, never inside this window.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -74,6 +93,8 @@ function open() {
 }
 
 app.whenReady().then(() => {
-  protocol.handle('scene', serveScene); open();
+  protocol.handle('scene', serveScene);
+  if (!host) open();
 });
-app.on('window-all-closed', () => app.quit());
+if (host) host.register({ open, current: () => (current && !current.isDestroyed() ? current : null) });
+else app.on('window-all-closed', () => app.quit());

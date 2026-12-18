@@ -5,6 +5,7 @@
 const S = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const AREAS = [
   { id: 'home', name: 'Home', pages: ['Overview', 'Activity', 'Alerts'], color: '#2563eb', icon: S('<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5v-6h4v6"/>') },
+  { id: 'analytics', name: 'Analytics', pages: ['Overview', 'Cost', 'Talk', 'Tools', 'Voice', 'Quality', 'Mind', 'Work', 'System'], color: '#059669', icon: S('<path d="M3 20.5h18"/><path d="M6.5 20.5v-7M11 20.5v-13M15.5 20.5v-9.5M20 20.5V4.5"/>') },
   { id: 'talk', name: 'Talk', pages: ['Conversations', 'Voice', 'Guests'], color: '#7c3aed', icon: S('<path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L3.5 20l1.3-4.6a8 8 0 1 1 15.7-3.9z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>') },
   { id: 'music', name: 'Music', pages: ['Library', 'Playlists', 'Now playing'], color: '#db2777', icon: S('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/>') },
   { id: 'screen', name: 'Screen', pages: ['Tasks', 'Workflows', 'Schedules'], color: '#0d9488', icon: S('<rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8 21h8M12 17v4"/>') },

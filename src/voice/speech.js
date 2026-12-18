@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { config } from '../config.js';
 import { log } from '../log.js';
 import { voiceId as currentVoice } from '../self.js';
+import { note } from '../analytics.js';
 
 // Text to speech for the call, one sentence at a time. edge:<name> is a Microsoft neural voice (Jarvis's Ryan), streamed
 // as WebM Opus that the call plays as it arrives. A 32-character id is a Fish Audio voice, streamed as Ogg Opus; when
@@ -16,18 +17,20 @@ function edge(text, name) {
   const body = new PassThrough();
   body.on('error', () => {});
   const parts = [];
+  const out = { body, type: 'webm', ready: Promise.resolve(), cancel: () => body.destroy(), firstAt: 0 }; // firstAt: when the first sound came (analytics)
   const whole = (async () => {
     const tts = new MsEdgeTTS();
     await tts.setMetadata(name, OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS);
     const { audioStream } = tts.toStream(String(text));
-    for await (const chunk of audioStream) { parts.push(chunk); if (!body.destroyed) body.write(chunk); }
+    for await (const chunk of audioStream) { out.firstAt ||= Date.now(); parts.push(chunk); if (!body.destroyed) body.write(chunk); }
     if (!body.destroyed) body.end();
     const clip = Buffer.concat(parts);
     if (!clip.length) throw new Error(`the neural voice ${name} sent no sound`);
     return clip;
   })();
   whole.catch((err) => body.destroy(err));
-  return { body, type: 'webm', whole, ready: Promise.resolve(), cancel: () => body.destroy() };
+  out.whole = whole;
+  return out;
 }
 
 function fish(text, voiceId) {
@@ -49,7 +52,7 @@ function fish(text, voiceId) {
       out.body = body;
       settle();
       const parts = [];
-      for await (const chunk of res.body) { clearTimeout(quiet); const b = Buffer.from(chunk); parts.push(b); if (!body.destroyed) body.write(b); }
+      for await (const chunk of res.body) { clearTimeout(quiet); out.firstAt ||= Date.now(); const b = Buffer.from(chunk); parts.push(b); if (!body.destroyed) body.write(b); }
       if (!body.destroyed) body.end();
       return Buffer.concat(parts);
     } catch (err) {
@@ -60,7 +63,7 @@ function fish(text, voiceId) {
       const e = edge(text, config.fallbackVoiceId.slice(5));
       out.body = e.body; out.type = 'webm';
       settle();
-      return e.whole;
+      return e.whole.then((clip) => { out.firstAt = e.firstAt; return clip; });
     } finally { clearTimeout(quiet); }
   })();
   out.whole.catch(() => {});
@@ -69,9 +72,14 @@ function fish(text, voiceId) {
 
 // The voice is read for every sentence (self.js: config/voice.json), so a change is heard at once.
 export function speak(text, voiceId = currentVoice()) {
-  if (String(voiceId).startsWith('edge:')) return edge(text, voiceId.slice(5));
-  if (!config.fish.apiKey) return edge(text, config.fallbackVoiceId.slice(5));
-  return fish(text, voiceId);
+  const useFish = !String(voiceId).startsWith('edge:') && config.fish.apiKey;
+  const s = useFish ? fish(text, voiceId) : edge(text, (String(voiceId).startsWith('edge:') ? voiceId : config.fallbackVoiceId).slice(5));
+  // For the analytics: every sentence spoken, by the engine that really spoke it (Fish, or the neural voice when Fish
+  // failed), its characters, and how long until the first sound.
+  const asked = Date.now();
+  const chars = String(text).length, bytes = Buffer.byteLength(String(text));
+  s.whole.then(() => note('tts', { engine: s.type === 'ogg' ? 'fish' : 'edge', chars, bytes, ms: s.firstAt ? s.firstAt - asked : null }), () => { if (!s.cancelled) note('tts', { engine: useFish ? 'fish' : 'edge', failed: true }); });
+  return s;
 }
 
 // Markdown and code never get spoken: what's said is the words.

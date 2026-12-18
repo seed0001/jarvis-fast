@@ -50,7 +50,7 @@ const journey = (N) => [
 
 const PLACES = [
   { icon: 'pc', where: 'pc', title: 'On this PC', sub: 'Yours. Nothing here leaves unless a job needs it.', rows: [
-    ['The program', 'Started by start.bat, in this folder. If it ever stops, it restarts itself within seconds.'],
+    ['The program', 'OpenSteward, installed in this folder. If the assistant ever stops, it is back within seconds.'],
     ['Their memory', 'Every conversation and everything they have learned, in data/memory.db.'],
     ['Settings and logs', 'Your keys, their personality, your rules and the audit log of everything they do.'],
     ['Local models (optional)', 'A backup ear, memory search, screen control and music, on your own hardware.'],
@@ -152,7 +152,7 @@ export const tour = {
 
     page.append(section('Day to day', 'Always on, always current', null,
       el('div.grid.two', {},
-        el('div.card.how-keep', {}, icon('loop'), el('div', {}, el('h3', { text: 'They keep themselves running' }), el('p', { text: 'start.bat watches them. If they crash or you tell them to restart, they are back within seconds, and long jobs carry on where they were.' }))),
+        el('div.card.how-keep', {}, icon('loop'), el('div', {}, el('h3', { text: 'They keep themselves running' }), el('p', { text: 'OpenSteward watches them. If they crash or you tell them to restart, they are back within seconds, and long jobs carry on where they were.' }))),
         el('div.card.how-keep', {}, icon('up'), el('div', {}, el('h3', { text: 'They keep themselves current' }), el('p', { text: 'They check for a new release every 6 hours and tell you in a DM. One click, or "update yourself", updates them. Your keys, settings and memory are kept.' }))))));
 
     setNext({ hint: 'Next: create their Discord bot.' });

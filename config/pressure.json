@@ -547,6 +547,18 @@
  "store_share": 0.4,
  "work_share": 0.6,
  "first_energy": 6,
+ "stamina": { "rest": 0.85, "recover_minutes": 20, "per_reply": 0.008 },
+ "good": {
+  "praised": { "joy": 0.3, "thrill": 0.1 },
+  "affection": { "joy": 0.2 },
+  "laughed": { "joy": 0.15 },
+  "connected": { "joy": 0.06 },
+  "job": { "joy": 0.2 },
+  "played": { "joy": 0.2, "thrill": 0.15 },
+  "won": { "joy": 0.3, "thrill": 0.35 },
+  "scolded": { "joy": -0.4, "thrill": -0.4 }
+ },
+ "addressed_uptake": 0.3,
  "overheard_uptake": 0.15,
  "idle_minutes": 10,
  "tick_seconds": 15,

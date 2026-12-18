@@ -100,9 +100,11 @@ front of it. Memory consolidation, intake, pressure and background thinking all 
 **Required**
 
 - Windows 10 or 11
-- [Node.js](https://nodejs.org/) **22.5 or newer** (uses the built-in `node:sqlite`; developed on Node 24)
 - A Discord bot application with the **Message Content** and **Server Members** privileged intents enabled
 - An [OpenRouter](https://openrouter.ai/) API key
+
+Nothing else has to be installed first: the application brings its own Node.js and its window. (Running from source
+needs [Node.js](https://nodejs.org/) 22.5 or newer.)
 
 **Optional, by feature**
 
@@ -119,17 +121,19 @@ front of it. Memory consolidation, intake, pressure and background thinking all 
 | Decision engine | Python 3 venv in `tools/laya/venv` with `laya` and `vegaml` |
 | Music | ACE Music V1 Flash and its weights in `tools/ace-music` |
 | Subscriptions | Codex CLI and/or Claude Code, signed in |
-| Full system monitor | Run as administrator (`start.bat` does this) |
+| Full system monitor | Run as administrator (OpenSteward asks Windows once at each start) |
 
 ## Installation
 
 **Download [OpenSteward-Setup.exe](https://github.com/seed0001/jarvis-fast/releases/latest/download/OpenSteward-Setup.exe) and
 run it.** That is the whole install. You never edit a settings file by hand.
 
-1. **OpenSteward-Setup.exe** asks where your assistant should live (default: an `OpenSteward` folder in your user
-   folder), installs Node.js if the PC doesn't have it, downloads the latest release (about 460 MB) and installs
-   its parts.
-2. **The guided setup** opens in its own window: one screen at a time, each with a line saying what it is for.
+1. **OpenSteward-Setup.exe** is a normal Windows installer. It asks where your assistant should live (default: an
+   `OpenSteward` folder in your user folder) and installs the whole application there: no administrator rights, nothing
+   else to download or install first. You get **OpenSteward** in the Start menu, a desktop icon if you want one, and
+   an entry in Windows' installed apps with an uninstaller.
+2. **Open OpenSteward.** Windows asks once to run it as administrator (the system monitor needs that; "No" still
+   works, with fewer readings). **The guided setup** opens in its own window: one screen at a time, each with a line saying what it is for.
    Its first screen asks what you will call them, before anything else. It covers, in order:
 
    | Screen | What happens |
@@ -144,16 +148,26 @@ run it.** That is the whole install. You never edit a settings file by hand.
    | Connections | Google, GitHub, coding subscriptions, the system monitor |
    | Finish | A summary, then they start, come online in Discord and send you a hello |
 
-3. **Come back any time.** `setup.bat` in the install folder opens the same setup again: it shows what is set, lets you
-   change anything, and carries on where you stopped.
+3. **Come back any time.** Right-click the OpenSteward icon by the clock and choose **Setup** (or open
+   **OpenSteward setup** from the Start menu): it shows what is set, lets you change anything, and carries on where
+   you stopped.
 
-> Windows may show "Windows protected your PC" the first time, because the exe is not code-signed. Choose
-> **More info**, then **Run anyway**. The exe asks for administrator rights because installing Node.js needs them.
+> Windows may show "Windows protected your PC" the first time, because the installer is not code-signed yet. Choose
+> **More info**, then **Run anyway**.
+
+**Already have the 1.2 folder copy** (the one run by `start.bat`)? Update it the usual way ("update yourself", or
+**Update now** in the window). The update finishes by installing the application over that same folder: your keys,
+their memory and your models stay where they are, and the `.bat` files go. You can also just run the new
+OpenSteward-Setup.exe and point it at that folder.
+
+**Uninstalling:** Windows Settings → Apps → OpenSteward. The uninstaller removes the program and asks whether to
+also delete the assistant's memory, your settings and the downloaded models; the answer defaults to keeping them.
 
 The [onboarding guide](docs/ONBOARDING.md) describes every screen in detail.
 
 **From source** (for developers): `git clone https://github.com/seed0001/jarvis-fast.git`, `npm install`, then run
-`setup.bat` (or `start.bat`, which opens setup by itself when there is no `.env` yet).
+`setup.bat` (or `start.bat`, which opens setup by itself when there is no `.env` yet). The `.bat` files are only for
+a source checkout; the installed application does not have them.
 
 ### Large files not in the repository
 
@@ -246,6 +260,12 @@ asking them. Other live settings are in `config/` (`names.json`, `pressure.json`
 
 ## Running
 
+**The installed application.** Open **OpenSteward** (Start menu or desktop). It starts your assistant, brings them
+back within seconds if they ever stop, and opens their window. Closing the window leaves them running: the
+OpenSteward icon by the clock stays, and its menu has the window, Setup, Restart, **Start with Windows** and Quit.
+
+**From a source checkout:**
+
 | Start | What it does |
 | --- | --- |
 | `start.bat` | Starts your assistant as administrator and restarts them if they exit. Opens the guided setup instead when they aren't set up yet |
@@ -269,12 +289,16 @@ Your assistant keeps themselves up to date from this repository's [GitHub releas
   window's Home page shows the version and an **Update now** button, and Home → Alerts lists it too.
 - **Updating:** press **Update now**, or tell them "update yourself". Updating replaces their own code, so the
   permission gate asks you every time. Then they restart into the new version.
+  - **The installed application:** they download the release's installer, check it against the checksum GitHub
+    publishes for it, and the application runs it quietly over its own folder and comes back on the new version.
+    Your own things are never touched: `.env`, `data/`, `models/`, downloaded tools, and any `config/` file you have.
   - **Installed with `git clone`:** they move the checkout ahead to the release's tag. If you've changed any of the
     tracked files, they stop and tell you, rather than overwrite your work.
-  - **Installed from a downloaded zip:** they lay the release's files over the install folder. Your own things are never
+  - **A 1.2 folder copy (from the old downloader):** they lay the release's files over the install folder. Your own things are never
     touched: `.env`, `data/`, `models/`, installed packages and tools, and any `config/` file you already have.
-    Files a previous update installed that the new release no longer has are removed.
-  - Either way, they run `npm install` again wherever a `package.json` changed.
+    Files a previous update installed that the new release no longer has are removed. Then, once, they install the
+    application over that folder and become the installed application.
+  - With git or a folder copy, they run `npm install` again wherever a `package.json` changed.
 - `JARVIS_UPDATE_REPO` points a copy at a fork (`owner/name`). A private repository needs `GITHUB_TOKEN`, or the `gh`
   CLI signed in to an account that can read it.
 
@@ -287,8 +311,13 @@ npm run release -- patch
 ```
 
 Use `minor`, `major` or an exact version like `1.2.0` in place of `patch`. Add `--notes "what changed"` to write the
-notes yourself; otherwise GitHub writes them from the commits. The script sets the version, commits, tags, pushes
-and publishes the release. Every running copy hears about it at its next check.
+notes yourself; otherwise GitHub writes them from the commits. The script sets the version, builds the installer
+(`installer/build.mjs`: OpenSteward-Setup.exe, about a third of a gigabyte), commits, tags, pushes and publishes the
+release with the installer attached. Every running copy hears about it at its next check.
+
+Building the installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`)
+and `npm install` run once in `installer/`. To sign it, set `OPENSTEWARD_SIGN` to your signing command with `{file}`
+where the file goes; without it the build is unsigned.
 
 `npm run check:update` tests updating against the real latest release, on throwaway copies (a zip install and a git
 clone), and touches nothing here.
@@ -313,7 +342,8 @@ jarvis-fast/
 ├── src/                 bot source (Node.js, ES modules)
 │   ├── voice/           hearing, speech, calls, music mixer, face link
 │   └── screen/          screen planner, vision, workflows, overlay link
-├── gui/                 Electron desktop window and 3D scenes
+├── gui/                 Electron desktop window and 3D scenes; desktop.js is the installed application
+├── installer/           builds OpenSteward-Setup.exe (Inno Setup)
 ├── config/              persona, voice, names, pressure and monitor settings
 ├── scripts/             live checks and setup helpers
 ├── tools/               local helpers (screen, laya, ace-music, monitor, share)

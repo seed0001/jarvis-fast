@@ -578,3 +578,52 @@ h3.sub { font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 0 
 .alert-text { margin: 6px 0 8px; overflow-wrap: anywhere; }
 .alert .btn.small { margin-left: 0; }
 .btn.small.primary { color: var(--on-accent); }
+
+/* ---- Analytics (pages/analytics.js): the time picker, bars over time, ranked lists, the week grid, tables ---- */
+.an-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.an-bar .an-chips { flex: 0 1 auto; }
+.an-bar .field { width: 150px; }
+.an-note { color: var(--muted); font-size: 12px; }
+.an-tile { cursor: default; }
+.an-tile:hover { background: var(--panel); }
+.an-tile .tile-num { font-variant-numeric: tabular-nums; }
+.an-plot { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; }
+.an-y { display: flex; flex-direction: column; justify-content: space-between; text-align: right; color: var(--muted); font-size: 11px; height: 170px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.an-cols { display: flex; align-items: stretch; gap: 2px; height: 190px; min-width: 0; }
+.an-colw { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.an-colw:hover .an-col { background: var(--hover); }
+.an-col { flex: none; height: 170px; display: flex; justify-content: center; border-bottom: 1px solid var(--line); border-radius: 4px 4px 0 0; }
+.an-col.later { opacity: 0.35; }
+.an-stack { width: 100%; max-width: 46px; height: 100%; display: flex; flex-direction: column-reverse; gap: 2px; }
+.an-seg { flex: none; min-height: 2px; border-radius: 0; }
+.an-seg:last-child { border-radius: 4px 4px 0 0; }
+.an-seg.s1, .an-key.s1::before { background: var(--accent); }
+.an-seg.s2, .an-key.s2::before { background: var(--accent-2); }
+.an-seg.s3, .an-key.s3::before { background: var(--muted); }
+.an-key::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.an-xl { height: 20px; line-height: 20px; font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; overflow: visible; }
+.an-rank { display: flex; flex-direction: column; gap: 8px; }
+.an-rrow { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; align-items: center; }
+.an-rname { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.an-row .rval { white-space: normal; overflow: visible; text-align: right; overflow-wrap: anywhere; }
+.an-bar .field, .field.an-price { flex: none; width: 150px; }
+.field.an-price { width: 110px; }
+p.an-note { margin: 10px 0 0; }
+.an-rtrack { height: 10px; background: var(--hover); border-radius: 999px; overflow: hidden; }
+.an-rfill { height: 100%; background: var(--accent); border-radius: 999px; }
+.an-rval { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.an-rsub { grid-column: 1 / -1; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.an-heat { display: grid; grid-template-columns: 40px repeat(24, 1fr); gap: 2px; margin-bottom: 8px; }
+.an-hh, .an-hd { font-size: 11px; color: var(--muted); }
+.an-hd { align-self: center; }
+.an-cell { height: 22px; background: var(--hover); border-radius: 3px; overflow: hidden; }
+.an-cell > i { display: block; width: 100%; height: 100%; background: var(--accent); }
+.an-table { overflow-x: auto; }
+.an-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.an-table th { text-align: left; color: var(--muted); font-size: 12px; font-weight: 600; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.an-table td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.an-table tr:last-child td { border-bottom: 0; }
+.an-table .r { text-align: right; padding-right: 0; padding-left: 14px; }
+.an-tip { position: fixed; z-index: 1000; pointer-events: none; max-width: 340px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); overflow-wrap: anywhere; }
+.an-tip[hidden] { display: none; }
+.an-tip-head { font-weight: 600; margin-bottom: 2px; }

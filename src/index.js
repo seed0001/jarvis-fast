@@ -2,7 +2,7 @@ import { Client, Events, GatewayIntentBits, Partials, MessageFlags, ChannelType,
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { config, isOwner, DATA_DIR, OWNER } from './config.js';
+import { config, isOwner, DATA_DIR, OWNER, INSTALLED } from './config.js';
 import { log } from './log.js';
 import { turn, setDiscordTools } from './brain.js';
 import { onBlocked } from './llm.js';
@@ -27,6 +27,11 @@ import * as guiLink from './gui-link.js';
 import * as updater from './updater.js';
 import { killAll as killWorkers } from './subscriptions.js';
 import { addFooter } from './grounding.js';
+import * as analytics from './analytics.js';
+
+// The analytics (analytics.js): every logged row counted by the hour from here on, and what the log still holds
+// counted first.
+analytics.start();
 
 // Jarvis, fast: the workshop Jarvis's Discord login, voice and keys, with nothing in front of the reply but the model
 // and full control of this PC. The assistant answers Travis (OWNER_IDS): in DMs, in a server channel when they're named, mentioned
@@ -68,7 +73,7 @@ async function voiceTool({ action }) {
 }
 
 function restartSelf() {
-  if (process.env.JARVIS_SUPERVISED !== '1') return "Error: I wasn't started by start.bat, so nothing would bring me back. Restart me by hand.";
+  if (process.env.JARVIS_SUPERVISED !== '1') return `Error: I wasn't started by ${INSTALLED ? 'the OpenSteward application' : 'start.bat'}, so nothing would bring me back. Restart me by hand.`;
   writeFileSync(RESTART, JSON.stringify({ at: Date.now(), voice: current()?.channelId ?? null, text: lastText?.id ?? null }));
   log('restart', { message: 'asked for' });
   setTimeout(() => { current()?.leave('restart'); setTimeout(() => process.exit(0), 1500); }, 3000);
@@ -100,6 +105,7 @@ scholar.setAnnouncer(async ({ topic, failed, spoken, short, file, name, asked, p
     return;
   }
   mind.learned(1); // a report compiled is something the assistant learned (their pressure: growth, reflection)
+  mind.good('job'); // and a job done
   const head = `📚 **${asked ? 'Report' : 'Compiled for you'}: ${topic}**\n${short}`.slice(0, 2000);
   if (channel) await channel.send({ content: head, files: [{ attachment: file, name }], allowedMentions: { parse: [] } });
   else log('research', { message: 'no channel to post the report in', topic, file });
@@ -205,6 +211,7 @@ projects.setDiscord({
     }));
   },
   post: async (p, text, { file, spoken, milestone } = {}) => {
+    if (milestone && p.status === 'done') mind.good('job'); // the project is finished
     const targets = await projectTargets(p);
     // Stuck or needing the owner: a DM as well, every time. 2026-12-14: a project stuck with the notice only in
     // #projects-and-progress and the spoken line waiting on a quiet room; Travis wasn't told.
@@ -328,7 +335,7 @@ client.once(Events.ClientReady, async (c) => {
     try {
       const dm = await ownerDm();
       if (dm) {
-        await dm.send(`Hello, ${OWNER}. Setup is finished and I'm online. Talk to me here, in any channel of your server, or join a voice channel and say my name. To change anything you chose, open setup.bat in my folder.`);
+        await dm.send(`Hello, ${OWNER}. Setup is finished and I'm online. Talk to me here, in any channel of your server, or join a voice channel and say my name. To change anything you chose, ${INSTALLED ? 'right-click the OpenSteward icon by the clock and choose Setup' : 'open setup.bat in my folder'}.`);
         rmSync(greet, { force: true });
         log('setup', { message: 'said hello to the owner after setup' });
       } else log('error', { where: 'setup hello', message: 'no DM with the owner could be opened (OWNER_IDS)' });
@@ -376,6 +383,7 @@ guiLink.start();
 // Updates (updater.js): a new release is told to Travis in a DM once per version; updating restarts the assistant into it.
 updater.setHooks({
   restart: restartSelf,
+  tell: async (text) => { const dm = await ownerDm(); await dm?.send({ content: text, allowedMentions: { parse: [] } }); },
   notify: async (s) => {
     const dm = await ownerDm();
     const notes = s.notes ? `\n\n${s.notes.length > 1200 ? `${s.notes.slice(0, 1200)}…` : s.notes}` : '';
@@ -527,6 +535,8 @@ process.on('unhandledRejection', (err) => log('error', { where: 'unhandled', mes
 // How the assistant went down, kept every time (2026-12-01: twice they were gone with nothing in the log). Closing the window is
 // SIGHUP, Ctrl+C SIGINT, Ctrl+Break SIGBREAK; a crash is the uncaught error itself.
 for (const sig of ['SIGHUP', 'SIGINT', 'SIGBREAK', 'SIGTERM']) process.on(sig, () => { log('exit', { why: `${sig}${sig === 'SIGHUP' ? ' (the window was closed)' : ''}` }); process.exit(0); });
+// The installed application (gui/desktop.js) asks them to stop this way when the owner quits it or an update goes in.
+process.on('message', (m) => { if (m?.type === 'quit') { log('exit', { why: 'the application asked (quit or update)' }); process.exit(0); } });
 process.on('uncaughtException', (err) => { log('exit', { why: 'crashed', message: String(err?.stack ?? err).slice(0, 800) }); process.exit(1); });
 // The screen's models, overlay and decision engine go with the assistant, and so does every project worker (subscriptions.js)
 // with all it started.

@@ -48,6 +48,21 @@
 - `data/energy-ledger.jsonl`
 - `data/journal.jsonl`
 
+## Energy and happiness (2026-12-18)
+Travis: "it's always, I'm tired ... Why doesn't he ever feel good or happy?" Three faults, all fixed:
+- **Energy only ever faded.** It sat at 0.0001, and under 0.35 the mood line says "tired". Now it is stamina, as Amy's has
+  been since Dec 2: it rests back toward 0.85 in about 20 minutes, and each reply spends 0.008 (config `stamina`).
+- **Joy was carried off** into the wants by the flows and pushes within minutes. Energy, joy and thrill are now held
+  feelings: nothing draws from them, they only fade.
+- **Most lines counted for nothing:** the reader gives plain lines a resonance of exactly 0. A line said to the assistant
+  now always gets through some (`addressed_uptake`), and praise and affection get through as warmth.
+
+Good moments lift joy directly (config `good`): praise, affection, a laugh, a line that connects, a finished project or
+report, a game played or won. A scolding takes it down. The mood line also says "in good spirits" for joy from 0.15 to
+0.35, and "fine: rested, with nothing weighing on me" when nothing is strong and energy is up.
+
+`node scripts/check-feelings.mjs`: six simulated days on copies of the real state, real line reader and model, 6 of 6.
+
 ## Checked
 `npm run check`: 22 of 22 pass against the real services. The new checks:
 - **Hostile line:** a hostile line read by the intake raised tension from 0.21 to 0.68 and temperature from 0.43 to 0.61.

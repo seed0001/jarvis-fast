@@ -1,0 +1,8 @@
+{
+  "name": "opensteward-installer",
+  "private": true,
+  "description": "Build tools for OpenSteward-Setup.exe (installer/build.mjs). Not part of the application.",
+  "devDependencies": {
+    "rcedit": "^4.0.1"
+  }
+}

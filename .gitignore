@@ -30,3 +30,5 @@ tools/share/.share-fingerprints.json
 tools/uv/
 tools/ace-music/runtime/
 dist/
+installer/stage/
+installer/stage-config/

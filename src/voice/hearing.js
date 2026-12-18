@@ -2,6 +2,7 @@ import { config } from '../config.js';
 import { log } from '../log.js';
 import { transcribeLocal } from './whisper-local.js';
 import { fixNames } from './names.js';
+import { note } from '../analytics.js';
 
 // Speech to text on Groq's Whisper, as the workshop Jarvis hears: its model first, then the other Groq Whisper models
 // when one is rate limited. When none of them can take the line (all rate limited, or Groq failing), Whisper on this
@@ -17,8 +18,10 @@ export async function hear(pcm48k) {
     const wav = toWav(downsample16k(pcm48k), 16000);
     for (const model of MODELS()) {
       if (Date.now() < (pausedUntil.get(model) ?? 0)) continue;
-      try { return fixNames(clean(await groq(wav, model))); }
+      const asked = Date.now();
+      try { const text = fixNames(clean(await groq(wav, model))); note('stt', { engine: 'groq', model, ms: Date.now() - asked, seconds: pcm48k.length / 96000 }); return text; }
       catch (err) {
+        note('stt', { engine: 'groq', failed: true });
         if (err.retryAfterMs) { pausedUntil.set(model, Date.now() + err.retryAfterMs); log('error', { where: 'hearing', message: `${model} rate limited; trying the next one` }); continue; }
         why = err.message;
         break;
@@ -30,8 +33,9 @@ export async function hear(pcm48k) {
   try {
     const text = fixNames(clean(await transcribeLocal(pcm48k)));
     log('hearing', { message: `heard on this PC (${why})`, ms: Date.now() - started });
+    note('stt', { engine: 'local', ms: Date.now() - started, seconds: pcm48k.length / 96000 });
     return text;
-  } catch (err) { throw new Error(`Groq couldn't (${why}) and neither could local Whisper (${err.message})`); }
+  } catch (err) { note('stt', { engine: 'local', failed: true }); throw new Error(`Groq couldn't (${why}) and neither could local Whisper (${err.message})`); }
 }
 
 // Loads the backup ear at start, so the first line it takes isn't held up by the load.

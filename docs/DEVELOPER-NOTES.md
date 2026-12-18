@@ -135,6 +135,14 @@ the site (`C:\Bots\store-site`, live on Railway) under the name "jarvis", with t
 - From Discord, Travis works the site through the `site` tool: status, rooms, read, say, call (listen in on a room's
   call; the assistant answers in the room's chat), forum, forum_post, projects, task. Reading runs at once; writing asks first
   (reflex gate, standard tier).
+- Brinebreak (2026-12-18): with the **Brinebreak** permission ticked under Your AIs, the owner can duel the assistant in
+  the site's arena game or bring them into an invite room. The site asks for a move about every second in a round
+  (`brinebreak-ask`); `fight` in `site-link.js` has the conversation model answer with an order and sometimes a line.
+  No tools and no memory go into a move. The game is remembered (`game-memory.js`): that it's being played, with the live
+  score in every reply while it is (`memory.setNow`), and each round, finished or left partway: score, who was ahead, the
+  knockouts and what the assistant said. These lines go in with `memory.happened` (metadata `mine`) and are shown in the
+  conversation as the assistant's own doing, apart from what the room said. `node scripts/check-game-memory.mjs`: four games
+  at once on copies of the real memory, real model; 4 of 4 three times in a row, 2026-12-18.
 - `node scripts/check-site.mjs`: connects with the real key and reads; writes nothing on the site. 11 of 11 passed
   2026-12-06. Not checked: the assistant answering a named line in a room, a workflow step, a call (the phone's
   `tools/check-site.mjs` covers the same `site.js` for those).

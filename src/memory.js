@@ -30,6 +30,12 @@ const HEARD = '(Since your last reply: heard in the call, said in the room, and 
 const ROOM_TAKE = 150; // room lines carried into one message at most
 const clock = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'short', timeStyle: 'short' });
 const roomLines = (rows) => rows.slice(-ROOM_TAKE).map((r) => `[${clock(r.created_at)}] ${r.who}: ${r.content}`).join('\n');
+// What the assistant did themself in between (happened() below) goes under its own heading, after what the room said.
+const DID = '(Since your last reply, this is what you yourself were doing, newer than everything above; your own memory of it:)';
+function between(rows) {
+  const heard = rows.filter((r) => !r.metadata?.mine), mine = rows.filter((r) => r.metadata?.mine);
+  return [heard.length && `${HEARD}\n${roomLines(heard)}`, mine.length && `${DID}\n${mine.map((r) => `[${clock(r.created_at)}] ${r.content}`).join('\n')}`].filter(Boolean).join('\n\n');
+}
 
 // A turn that got stuck on one failing call (40 identical wiki saves, 2026-12-09), as it is shown back to the assistant: each
 // failing call once, and the start of what they said. Seen whole, they copy it. The database keeps all of it.
@@ -57,7 +63,7 @@ export function conversation() {
     if (r.role === 'room') { room.push(r); continue; }
     if (r.role === 'user') {
       const line = r.metadata.imported ? r.content : `[${clock(r.created_at)}, ${r.metadata.where ?? 'text'}] ${r.who || OWNER}${r.metadata.guest ? ` (approved guest, not ${OWNER}), talking to you` : ''}: ${r.content}`;
-      messages.push({ role: 'user', content: `${room.length ? `${HEARD}\n${roomLines(room)}\n\n` : ''}${line}` });
+      messages.push({ role: 'user', content: `${room.length ? `${between(room)}\n\n` : ''}${line}` });
       room = [];
     } else {
       // What the tools did that turn, as the tool calls and results they were (never as text in the reply: the model copied it).
@@ -73,14 +79,19 @@ export function conversation() {
   // Keep the last historyKeep messages, starting on one of Travis's.
   let kept = messages.slice(-config.historyKeep);
   while (kept.length && kept[0].role !== 'user') kept = kept.slice(1);
-  return { messages: kept, pendingRoom: room.length ? `${HEARD}\n${roomLines(room)}` : '', ids };
+  return { messages: kept, pendingRoom: room.length ? between(room) : '', ids };
 }
 
 // The memory context for one turn (the system prompt carries it).
 const STOP = new Set('this that with from have your they them their what when where would could should about like just want really thing stuff some more very into over then than also back still been were good look kind sort here there doing make made take tell told said says user reply message sir you the and for are but not can did does was how why who its it\'s i\'m'.split(' ').concat(config.wakeWords));
 export const terms = (text) => [...new Set((String(text).match(/[A-Za-z][A-Za-z0-9_'-]{2,}/g) ?? []).map((t) => t.toLowerCase()).filter((t) => !STOP.has(t)))].slice(0, 12);
+// Something going on this very moment that every reply should know (a game being played: game-memory.js). fn() -> text or ''.
+let nowFn = () => '';
+export function setNow(fn) { nowFn = fn; }
 export function context(text, shownIds = new Set()) {
   const parts = [];
+  const going = nowFn();
+  if (going) parts.push(`Happening right now:\n${going}`);
   const shown = [...shownIds];
   const line = (r) => `- [${clock(r.created_at)}] ${r.role === 'room' ? r.who : r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? 'You' : 'Note'}: ${r.content.replace(/\s+/g, ' ').slice(0, 400)}`;
   const important = db.episodic.topInSession(session, 8, shown);
@@ -176,6 +187,13 @@ export function roomLine(who, text, source = 'voice') {
   db.episodic.insert({ session, role: 'room', who, content: String(text), source });
   tell();
   for (const fn of roomListeners) try { fn(who, String(text)); } catch (err) { log('error', { where: 'room listener', message: err.message }); }
+}
+
+// Something the assistant did or that happened to them, in their own words (a game they played: game-memory.js). It sits in the
+// conversation where it happened, marked as their own memory so it isn't read as a line somebody said in the room.
+export function happened(text, source) {
+  db.sessions.touch(session);
+  db.episodic.insert({ session, role: 'room', who: `${NAME} (your own memory)`, content: String(text), source, importance: 0.8, metadata: { mine: true } });
 }
 
 // remember / forget: notes kept in a person's profile (Travis's unless another person is named), in the words given

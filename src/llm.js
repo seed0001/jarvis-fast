@@ -144,7 +144,7 @@ export async function reply(messages, { tools = [], runTool, onSentence, onTools
     signal?.addEventListener('abort', onOuter, { once: true });
     let looped = false;
     try {
-      for await (const part of stream(messages, offer ? tools : null, roundCtrl.signal, temp, effort, model)) {
+      for await (const part of stream(messages, offer ? tools : null, roundCtrl.signal, temp, effort, model, where)) {
         if (part.tool_calls) { calls = part.tool_calls; continue; }
         const chunk = part.content ?? '';
         if (!chunk) continue;
@@ -248,6 +248,7 @@ const refusedNoThinking = (status, text) => status === 400 && !mustThink && /rea
 // model: an OpenRouter model id in place of the conversation model (the claim check's slots, slots.js).
 export async function complete(messages, { maxTokens = 600, timeoutMs = 60_000, temperature, reasoning, model = config.openrouter.model } = {}) {
   const temp = typeof temperature === 'function' ? temperature() : temperature;
+  const asked = Date.now();
   const res = await fetch(`${OPENROUTER}/chat/completions`, {
     method: 'POST', headers: headers(), signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({ model, messages, max_tokens: maxTokens + (mustThink && !reasoning ? THINK_ROOM : 0), ...(Number.isFinite(temp) && { temperature: temp }), reasoning: thinking(reasoning), usage: { include: true } }),
@@ -259,15 +260,25 @@ export async function complete(messages, { maxTokens = 600, timeoutMs = 60_000, 
   }
   const data = await res.json();
   if (data.error) throw new Error(`OpenRouter error: ${data.error.message ?? JSON.stringify(data.error)}`);
-  if (data.usage) log('spend', { model, prompt: data.usage.prompt_tokens, completion: data.usage.completion_tokens, cost: data.usage.cost, where: 'complete' });
+  // for: the part of the assistant that asked (consolidator.js, grounding.js...), so the analytics say what the money went on.
+  if (data.usage) log('spend', { model, prompt: data.usage.prompt_tokens, completion: data.usage.completion_tokens, cost: data.usage.cost, where: 'complete', for: callerFile(), ms: Date.now() - asked, ...usageExtras(data.usage, data.provider) });
   const content = data.choices?.[0]?.message?.content ?? '';
   // Empty: Travis is told; callers already treat '' as nothing came back, so it's still returned, not thrown.
   if (!String(content).trim()) tellBlocked(emptyAnswer({ model, finish: data.choices?.[0]?.finish_reason, cost: data.usage?.cost, where: callerFile() }).info);
   return content;
 }
 
+// What else OpenRouter says about a call, for the analytics (analytics.js): who served it, tokens read from cache,
+// tokens spent thinking.
+const usageExtras = (u, provider) => ({
+  ...(provider && { provider }),
+  ...(u?.prompt_tokens_details?.cached_tokens > 0 && { cached: u.prompt_tokens_details.cached_tokens }),
+  ...(u?.completion_tokens_details?.reasoning_tokens > 0 && { reasoning: u.completion_tokens_details.reasoning_tokens }),
+});
+
 // Yields { content } pieces, then { tool_calls } once at the end when the model called tools.
-async function* stream(messages, tools, outer, temperature, effort = config.openrouter.reasoning, model = config.openrouter.model) {
+// where: what the call is for (the place of a reply, or the file that asked), kept with what it cost.
+async function* stream(messages, tools, outer, temperature, effort = config.openrouter.reasoning, model = config.openrouter.model, where = '') {
   if (!config.openrouter.apiKey) throw new Error('OPENROUTER_API_KEY is empty in .env');
   const body = {
     model,
@@ -283,7 +294,7 @@ async function* stream(messages, tools, outer, temperature, effort = config.open
   for (let attempt = 1; ; attempt++) {
     let yielded = false;
     try {
-      for await (const part of watched(body, outer)) { yielded = true; yield part; }
+      for await (const part of watched(body, outer, where)) { yielded = true; yield part; }
       return;
     } catch (err) {
       if (!err.stalled || yielded || attempt >= 2) throw err;
@@ -292,7 +303,9 @@ async function* stream(messages, tools, outer, temperature, effort = config.open
   }
 }
 
-async function* watched(body, outer) {
+async function* watched(body, outer, where = '') {
+  const asked = Date.now();
+  let firstAt = 0, provider = '';
   const ctrl = new AbortController();
   const stop = () => ctrl.abort();
   outer?.addEventListener('abort', stop, { once: true });
@@ -306,7 +319,7 @@ async function* watched(body, outer) {
     catch (err) { if (stalled) throw stallError(); throw err; }
     if (!res.ok) {
       const why = await res.text().catch(() => '');
-      if (refusedNoThinking(res.status, why)) { yield* watched({ ...body, reasoning: thinking('none') }, outer); return; }
+      if (refusedNoThinking(res.status, why)) { yield* watched({ ...body, reasoning: thinking('none') }, outer, where); return; }
       throw new Error(`OpenRouter answered ${res.status}: ${why.slice(0, 300)}`);
     }
     const calls = [];
@@ -329,6 +342,8 @@ async function* watched(body, outer) {
           const delta = chunk.choices?.[0]?.delta ?? {};
           if (chunk.choices?.[0]?.finish_reason) finish = chunk.choices[0].finish_reason;
           if (chunk.usage) cost = chunk.usage.cost;
+          if (chunk.provider) provider = chunk.provider;
+          if (!firstAt && (delta.content || delta.tool_calls?.length)) firstAt = Date.now();
           if (delta.content) wrote = true;
           for (const tc of delta.tool_calls ?? []) {
             const c = (calls[tc.index ?? 0] ??= { id: '', function: { name: '', arguments: '' } });
@@ -337,7 +352,7 @@ async function* watched(body, outer) {
             if (tc.function?.arguments) c.function.arguments += tc.function.arguments;
           }
           if (delta.content) yield { content: delta.content };
-          if (chunk.usage) log('spend', { model: body.model, prompt: chunk.usage.prompt_tokens, completion: chunk.usage.completion_tokens, cost: chunk.usage.cost, ...(body.temperature != null && { temperature: body.temperature }) });
+          if (chunk.usage) log('spend', { model: body.model, prompt: chunk.usage.prompt_tokens, completion: chunk.usage.completion_tokens, cost: chunk.usage.cost, ...(body.temperature != null && { temperature: body.temperature }), ...(where && { for: where }), ms: Date.now() - asked, ...(firstAt && { ttft: firstAt - asked }), ...usageExtras(chunk.usage, provider) });
         }
       }
     } catch (err) { if (stalled) throw stallError(); throw err; }

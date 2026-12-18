@@ -1,11 +1,15 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import dotenv from 'dotenv';
 
 // Everything this bot needs is in this folder: its .env (the same keys and Discord login as Jarvis in the workshop),
 // its data/ (history, notes, jobs, log) and its node_modules.
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// The installed application (OpenSteward.exe in this folder, put there by its installer; gui/desktop.js): the
+// application starts the assistant, brings them back, opens setup and installs updates. Without it this is a source
+// checkout or an older folder copy, run by start.bat, setup.bat and jarvis-gui.bat.
+export const INSTALLED = existsSync(path.join(ROOT, 'OpenSteward.exe'));
 // JARVIS_DATA_DIR: a throwaway data folder (scripts/check.mjs), so a check never writes into the real thread.
 export const DATA_DIR = process.env.JARVIS_DATA_DIR || path.join(ROOT, 'data');
 mkdirSync(DATA_DIR, { recursive: true });

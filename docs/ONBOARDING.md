@@ -11,7 +11,7 @@ This guide describes what each screen does, so you know what to expect and what 
 
 | | Screen | What you get | Needed? |
 | --- | --- | --- | --- |
-| | [OpenSteward-Setup.exe](#opensteward-setupexe) | Node.js, OpenSteward on the PC, setup opened | Required |
+| | [OpenSteward-Setup.exe](#opensteward-setupexe) | OpenSteward installed on the PC, like any Windows program | Required |
 | 1 | [Welcome](#1-welcome) | Their name, asked before anything else; what they are, what's ahead | Required |
 | 2 | [Your PC](#2-your-pc) | Requirements checked and fixed | Required |
 | 3 | [How they work](#3-how-they-work) | The tour of the whole system | |
@@ -32,23 +32,26 @@ that run in the background while you carry on.
 Download **[OpenSteward-Setup.exe](https://github.com/seed0001/jarvis-fast/releases/latest/download/OpenSteward-Setup.exe)**
 and run it.
 
-- **Windows' warning.** The exe isn't code-signed, so Windows may show "Windows protected your PC". Choose
+- **Windows' warning.** The installer isn't code-signed yet, so Windows may show "Windows protected your PC". Choose
   **More info**, then **Run anyway**.
-- **Administrator.** It asks for administrator rights, because installing Node.js needs them. Your assistant
-  also runs as administrator.
+- **No administrator rights.** It installs for you alone, into your own folder.
 
-It asks one question, where your assistant should live (default: an `OpenSteward` folder in your user folder), and then does four
-things, showing each as it goes:
+It is a normal Windows installer. It asks where your assistant should live (default: an `OpenSteward` folder in your
+user folder), whether you want a desktop icon, and whether OpenSteward should start when you sign in to Windows.
+Then it installs everything in one go: the program, the engine it runs on, and its window. Nothing else is downloaded
+or installed first.
 
-1. **Node.js**, the engine they run on. If the PC has version 22.5 or newer, it's used. If not, it is installed with
-   the Windows package manager, or straight from nodejs.org with the download checked against nodejs.org's published
-   checksum.
-2. **Downloads the latest release** of OpenSteward (about 460 MB) and unpacks it into the folder.
-3. **Installs their parts** (the libraries they are built from).
-4. **Opens the guided setup** in its own window.
+When it finishes you have:
 
-If anything fails, the window says what and why; running it again carries on from where it stopped. **Show the log**
-opens the full record (`%TEMP%\OpenSteward-Setup.log`).
+- **OpenSteward** in the Start menu (and on the desktop, if you chose that);
+- **OpenSteward** in Windows' installed apps, with an uninstaller;
+- everything the assistant will keep (their memory, your settings, the models you download) in that one folder.
+
+Open OpenSteward. Windows asks once to run it as administrator: the assistant's system monitor needs that ("No"
+still works, with fewer readings). **The guided setup** opens in its own window.
+
+If the folder already holds an older OpenSteward (including the 1.2 folder copy run by `start.bat`), the installer
+brings it up to date and keeps everything of yours.
 
 ## The setup window
 
@@ -56,7 +59,7 @@ A line at the top of each screen says what the screen is for and what just happe
 still off). The only sound is on the "Make them yours" screen, where clicking a voice plays a sample of it.
 
 The rail on the left shows every screen and which are done. You can close the window at any point: opening
-`setup.bat` in the install folder brings you back to where you stopped.
+OpenSteward again (or **Setup** from its icon by the clock) brings you back to where you stopped.
 
 ### 1. Welcome
 
@@ -73,8 +76,7 @@ Every requirement, each with a plain explanation of why they need it and whether
 | Check | Why |
 | --- | --- |
 | Windows 10 or 11 | They are built for Windows |
-| Node.js 22.5+ | The engine they run on (installed by OpenSteward-Setup.exe) |
-| Git | Optional; lets them work with code repositories. One click installs it |
+| Node.js 22.5+ | The engine they run on (it comes with OpenSteward) |
 | Memory and free disk | What the base install and each optional model need |
 | Graphics card | Which local models this PC can run, by the card's memory |
 | Administrator | Needed for the full system monitor |
@@ -159,7 +161,7 @@ commands and files.
 - **Coding subscriptions.** If Codex CLI or Claude Code is installed and signed in, their background work and project
   workers run on that plan instead of OpenRouter credit.
 - **System monitor.** Temperatures, fans, drive health and the home network. Works when they run as administrator,
-  which `start.bat` does.
+  which OpenSteward asks Windows for at each start.
 
 ### 9. Finish
 
@@ -176,11 +178,13 @@ From then on:
 
 ## Day to day
 
-| File in the install folder | What it does |
+| Where | What it does |
 | --- | --- |
-| `start.bat` | Starts your assistant (as administrator) and restarts them if they exit |
-| `setup.bat` | Opens the guided setup again: change keys, voice, persona, models, connections |
-| `jarvis-gui.bat` | Opens their desktop window (after installing it on the Models screen) |
+| **OpenSteward** (Start menu, desktop) | Starts your assistant, brings them back within seconds if they stop, and opens their window |
+| Closing the window | Leaves them running. The OpenSteward icon by the clock stays |
+| The icon by the clock (right-click) | Their window, Setup, Restart, Start with Windows, Quit |
+| **OpenSteward setup** (Start menu) | Opens the guided setup again: change keys, voice, persona, models, connections |
+| Windows Settings → Apps → OpenSteward | Uninstalls. It asks before deleting their memory, your settings and models, and keeps them unless you say otherwise |
 
 ## Staying up to date
 
@@ -195,7 +199,7 @@ The README's [Updates](../README.md#updates) section has the details.
 
 ## Known limits for new owners
 
-- **OpenSteward-Setup.exe is not code-signed**, so Windows warns before running it (More info, Run anyway).
+- **OpenSteward-Setup.exe is not code-signed yet**, so Windows warns before running it (More info, Run anyway).
 - **Change your name before you start, not after.** Their memory files your profile under the name you gave. Changing
   `OWNER_NAME` later starts a new, empty profile for the new name.
 - **Music is automatic on NVIDIA cards only.** On an AMD Radeon card the music module needs a ROCm build of PyTorch
@@ -210,9 +214,9 @@ The README's [Updates](../README.md#updates) section has the details.
 
 | Symptom | Look at |
 | --- | --- |
-| The installer stopped | **Show the log** in its window; run it again to carry on |
+| The installer stopped | Its message says why (most often: OpenSteward is still running). Quit it, run the installer again |
 | A setup step failed | `data\setup\setup.log` in the install folder |
-| They won't start | The `start.bat` window. Open `setup.bat`: the Finish screen lists anything missing |
+| They won't start | `data\app\assistant.log` and `data\app\app.log` in the install folder. Open Setup: the Finish screen lists anything missing |
 | They're online but ignore you | Setup's Discord screen shows whose orders they take; in channels, start with their name or @mention them |
 | They don't hear you in voice | The Groq key on setup's Keys screen, and the `hearing` lines in `data/log.jsonl` |
 | Everything they did | `data/log.jsonl` (every turn, tool call and voice event) and `data/audit.jsonl` (every action, with who approved it) |

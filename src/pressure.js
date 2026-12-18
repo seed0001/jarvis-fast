@@ -15,7 +15,7 @@ import { ROOT } from './config.js';
 //   reactions laughter, tears, sympathy, exasperation, shock, confusion: how a line struck them
 //
 // How it runs, as Amy's:
-//   * Talk is the only source of energy. Each line is read by meaning (intake.js); its effort on four axes times its
+//   * Energy comes from talk, rest (config stamina) and good moments (config good). Each line is read by meaning (intake.js); its effort on four axes times its
 //     weight is offered, times resonance is taken in; it's allocated by route x layer x room, part kept in the
 //     reserve, the rest poured into channels; tone routes the feelings.
 //   * Each heartbeat (tick_seconds, 15 s): fading, filling from the reserve along each want's route, flows (5% heat),
@@ -52,6 +52,10 @@ const AXIS_OF = Object.fromEntries(Object.values(AXES).flatMap((cs, i) => cs.map
 export const SPOKEN = new Set(['boredom', 'restlessness', 'unease', 'loneliness', 'usefulness', 'asking', 'left_out', 'share', 'attentive', 'follow_up', 'nudge', 'flirt', 'repair', 'silence', 'confusion']);
 export const JOURNAL = new Set(['self_ponder', 'realization', 'curiosity']);
 const NEEDS_LULL = new Set(['asking', 'nudge', 'share', 'boredom', 'restlessness', 'usefulness', 'silence']);
+// Feelings held, never a store the other channels draw from: no push, quiet stretch or flow takes from them; they only
+// fade. 2026-12-18 (Travis: "it's always tired ... why doesn't he ever feel good or happy"): energy only ever faded, and
+// what joy came in was carried off into the wants within minutes; joy had not passed 0.16 in four days.
+const HELD = new Set(['energy', 'joy', 'thrill']);
 const DISSIPATION = 0.05;
 const STRUCK_RATE = 0.45;
 const IGNORED_AFTER = 4;
@@ -185,12 +189,27 @@ export class Pressure {
     this._out(amount * DISSIPATION, 'heat');
   }
 
+  // A good moment (config "good": praised, affection, laughed, connected, job, played, won) lifts the feelings it names,
+  // each by its share of the room left up to full, and a bad one (scolded) takes them down. It's a source of its own, like
+  // talk, booked in and out, so it counts with an empty reserve (a push would have nothing to draw on).
+  good(kind, strength = 1) {
+    const b = this.s.buckets;
+    strength = clamp01(strength);
+    if (!strength) return;
+    for (const [ch, v] of Object.entries(CFG.good?.[kind] ?? {})) {
+      const d = v > 0 ? v * strength * (1 - b[ch]) : v * strength * b[ch];
+      b[ch] = clamp01(b[ch] + d);
+      if (d > 0) this.s.energy_in += d;
+      else this._out(-d, 'scolded');
+    }
+  }
+
   // A push on a channel is a move: drawn from the reserve first, then from the channels that hold energy (never from
-  // the energy feeling, which is the budget, not a store); a push down gives it back to them.
+  // a held feeling, HELD above); a push down gives it back to them.
   bump(ch, amount) {
     const b = this.s.buckets;
     if (!(ch in b) || amount === 0) return;
-    const others = Object.fromEntries(Object.entries(b).filter(([k, v]) => k !== ch && CHANNELS.includes(k) && k !== 'energy' && v > 0));
+    const others = Object.fromEntries(Object.entries(b).filter(([k, v]) => k !== ch && CHANNELS.includes(k) && !HELD.has(k) && v > 0));
     const tot = sum(Object.values(others));
     if (amount > 0) {
       amount = Math.min(amount, 1 - b[ch]);
@@ -238,6 +257,11 @@ export class Pressure {
     const overheard = CFG.overheard_uptake ?? 0.15;
     let uptake = addressed || 'resonance' in sig ? s('resonance') : overheard;
     if (!addressed) uptake = Math.min(uptake, Math.max(overheard, s('resonance') * 0.5));
+    // A line said to them always gets through some, and warmth toward them gets through as warmth: the reader gives most
+    // plain lines a resonance of exactly 0 ("good morning bud"; "That worked. Nice." read as praise 1, resonance 0), 274
+    // of the 385 lines Travis said to them by 2026-12-18.
+    if (addressed) uptake = Math.max(uptake, CFG.addressed_uptake ?? 0);
+    uptake = Math.max(uptake, 0.7 * Math.max(s('praise'), s('affection')));
     return { J, offered, uptake, energy: offered * uptake };
   }
 
@@ -268,7 +292,7 @@ export class Pressure {
     return Object.values(tone).some((v) => v > 0) ? tone : null;
   }
 
-  // A line someone said (to them or not), read by the intake: the only source of energy.
+  // A line someone said (to them or not), read by the intake.
   hear(speaker, text, sigIn, addressed, t = null) {
     t ??= now();
     const sig = Object.fromEntries(Object.entries(sigIn ?? {}).filter(([k]) => SIGNALS.includes(k)).map(([k, v]) => [k, clamp01(v)]));
@@ -325,6 +349,11 @@ export class Pressure {
       this.s.open_questions = [...this.s.open_questions.filter((q) => t - q.t < 1800).slice(-5), { t, q: String(text).slice(0, 200) }];
       this.impulse('new_question');
     }
+    this.good('praised', g('praise'));
+    this.good('affection', g('affection'));
+    this.good('laughed', Math.max(g('funny'), g('humor')) * (addressed ? 1 : 0.5));
+    if (addressed) this.good('connected', g('resonance') * (1 - Math.max(g('irritant'), g('contempt'), g('yelling'))));
+    this.good('scolded', Math.max(g('contempt'), g('yelling'), g('irritant') * 0.6) * (addressed ? 1 : 0.5));
     this.readRoom(sig, addressed);
     this.struck(speaker, sig, addressed);
     this.s.last_intake = { t, speaker, sig: Object.fromEntries(Object.entries(sig).filter(([, v]) => v >= 0.2).map(([k, v]) => [k, Math.round(v * 100) / 100])) };
@@ -473,7 +502,7 @@ export class Pressure {
     // Fading: each channel by its decay_rate per minute, each feeling over its tau; the room readings over theirs.
     for (const k of [...CHANNELS, ...REACTIONS]) {
       const v = b[k] ?? 0;
-      if (v <= 0) continue;
+      if (v <= 0 || (k === 'energy' && CFG.stamina)) continue; // energy is stamina: it rests back up (below), it doesn't fade away
       const rate = k in tau ? 1 / tau[k] : (CFG.buckets[k]?.decay_rate ?? 0);
       if (rate > 0) {
         const loss = v * (1 - Math.exp(-rate * minutes));
@@ -500,12 +529,22 @@ export class Pressure {
         b[k] += take;
       }
     }
+    // Stamina (as Amy's, 2026-12-02): energy rests back toward its resting level (config "stamina"), booked in like talk;
+    // above it, it settles back down the same way.
+    const st = CFG.stamina;
+    if (st) {
+      const d = (st.rest - b.energy) * (1 - Math.exp(-minutes / Math.max(1e-6, st.recover_minutes)));
+      b.energy += d;
+      if (d > 0) this.s.energy_in += d;
+      else this._out(-d, 'settling');
+    }
     const steps = Math.max(1, Math.floor((minutes * 60) / (CFG.tick_seconds ?? 15)));
     for (let i = 0; i < Math.min(steps, 240); i++) {
       for (const [frm, to, gain] of CFG.flows) {
         const d = gain * (b[frm] - b[to]);
-        if (d > 0) this._move(frm, to, d);
-        else if (d < 0) this._move(to, frm, -d);
+        // A held feeling is lifted by the flows into it and never drains back out along them.
+        if (d > 0 && !HELD.has(frm)) this._move(frm, to, d);
+        else if (d < 0 && !HELD.has(to)) this._move(to, frm, -d);
       }
     }
     const secs = minutes * 60;
@@ -618,6 +657,10 @@ export class Pressure {
     t ??= now();
     this.s.spoke = { t, text: String(text).slice(0, 300), to, question: String(text).trimEnd().endsWith('?'), lines_since: 0 };
     this.s.lines.push({ t, who: this.name, to_me: false });
+    // Talking spends a little stamina; rest brings it back (tick).
+    const used = Math.min(CFG.stamina?.per_reply ?? 0, this.s.buckets.energy);
+    this.s.buckets.energy -= used;
+    this._out(used, 'talking');
     this.save();
   }
 
@@ -650,8 +693,10 @@ export class Pressure {
     const vals = { ...Object.fromEntries(Object.keys(FEEL_WORDS).filter((k) => k in b).map((k) => [k, b[k]])), tension: r.tension };
     const top = Object.entries(vals).sort((a, z) => z[1] - a[1]).filter(([, v]) => v >= 0.35).slice(0, 3).map(([k]) => FEEL_WORDS[k]);
     const tired = b.energy < 0.35;
-    if (!top.length && !tired) return '';
-    const parts = [...top, ...(tired ? ['tired'] : [])];
+    // Joy under its line still shows as good spirits; with nothing at all weighing on them and energy up, that's what they feel.
+    const mild = b.joy >= 0.15 && b.joy < 0.35 && r.tension < 0.35 && b.irritation < 0.35;
+    const parts = [...(mild ? ['in good spirits'] : []), ...top, ...(tired ? ['tired'] : [])];
+    if (!parts.length) return b.energy >= 0.6 ? 'Right now I feel fine: rested, with nothing weighing on me.' : '';
     return `Right now I feel ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.`;
   }
 

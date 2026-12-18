@@ -169,6 +169,9 @@ export function journal(n = 20) {
 // Things the assistant learned (facts drawn out by the consolidator, reports compiled) feed growth and reflection.
 export const learned = (n = 1) => { if (n > 0) PRESS.learned(n); };
 
+// Something good that happened outside the talk (pressure.js good()): a job finished, a game played or won.
+export const good = (kind, strength = 1) => { PRESS.good(kind, strength); PRESS.save(); log('pressure', { message: `good: ${kind}`, joy: Math.round(PRESS.s.buckets.joy * 100) / 100 }); };
+
 // ---- As data, for the window (Mind / Thinking) ----
 export function mindData(n = 40) {
   const s = PRESS.snapshot();

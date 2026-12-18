@@ -7,7 +7,7 @@
 // gui/package.json, commits it, tags it vX.Y.Z, pushes the branch and the tag, and publishes the GitHub release
 // (notes: --notes, else GitHub writes them from the commits since the last release) with OpenSteward-Setup.exe attached.
 // Needs git and the gh CLI signed in.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,14 +37,6 @@ try { sh('gh', ['auth', 'status']); } catch { fail('The gh CLI is not signed in 
 if (sh('git', ['tag', '--list', tag])) fail(`${tag} already exists.`);
 const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
 
-// OpenSteward-Setup.exe, the file new owners download (bootstrap/): built now, attached to the release below. It always
-// installs the latest release, so the same exe works for every version.
-console.log('[*] building OpenSteward-Setup.exe');
-try { console.log(`    ${sh('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'bootstrap', 'build.ps1')])}`); }
-catch (err) { fail(`OpenSteward-Setup.exe didn't build:\n${err.stdout ?? ''}${err.stderr ?? err.message}`); }
-const setupExe = path.join(ROOT, 'dist', 'OpenSteward-Setup.exe');
-if (!existsSync(setupExe)) fail('OpenSteward-Setup.exe is missing after the build.');
-
 console.log(`[*] ${pkg.version} → ${next} on ${branch}`);
 pkg.version = next;
 writeJson('package.json', pkg);
@@ -61,6 +53,17 @@ if (existsSync(path.join(ROOT, 'gui', 'package.json'))) {
   gui.version = next;
   writeJson('gui/package.json', gui);
   files.push('gui/package.json');
+}
+
+// OpenSteward-Setup.exe, the installer new owners download and every installed copy updates with (installer/build.mjs):
+// built now, with the new version in it, and attached to the release below. If it doesn't build, nothing is released
+// and the version goes back.
+console.log('[*] building OpenSteward-Setup.exe (the installer)');
+const built = spawnSync(process.execPath, [path.join(ROOT, 'installer', 'build.mjs')], { cwd: ROOT, stdio: 'inherit' });
+const setupExe = path.join(ROOT, 'dist', 'OpenSteward-Setup.exe');
+if (built.status !== 0 || !existsSync(setupExe)) {
+  sh('git', ['checkout', '--', ...files]);
+  fail('OpenSteward-Setup.exe didn\'t build. Nothing was released; the version is back where it was.');
 }
 
 sh('git', ['add', ...files]);

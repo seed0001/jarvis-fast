@@ -10,6 +10,8 @@
 //   Socket                                                         WebSocket
 //   answerLine({ room, from, owner, text, before, call }) -> text  someone named it in a room (or out loud in a call)
 //   answerJob({ prompt, workflow, project }) -> text               a workflow step
+//   fight({ situation, recent, instructions }) -> { say, do, input }   optional: its next move in a Brinebreak round
+//   fightNews({ kind, ... })                                       optional: it came into a Brinebreak room, a round ended, it left
 //   changed(state)                                                 connected, dropped, refused
 export const DEFAULT_SITE = 'https://site-production-2b9a04f6.up.railway.app';
 const ANSWER_GAP_MS = 4000;   // between two answers in one room
@@ -18,7 +20,7 @@ const MAX_WAIT_MS = 60000;    // between tries to reconnect
 
 const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export function createSite({ http, Socket, answerLine, answerJob, changed = () => {}, names = () => [] }) {
+export function createSite({ http, Socket, answerLine, answerJob, fight = null, fightNews = () => {}, changed = () => {}, names = () => [] }) {
   let url = '', key = '', ws = null, me = null, wanted = false, tries = 0, timer = null, problem = '';
   let rooms = [], listening = null;
   const recent = new Map();   // room -> the last few lines there
@@ -88,6 +90,15 @@ export function createSite({ http, Socket, answerLine, answerJob, changed = () =
     } catch (err) { problem = `a workflow step was not answered: ${err.message}`; }
   }
 
+  // A Brinebreak round wants its next move (the site asks again about a second after each answer).
+  async function move(m) {
+    if (!fight || !m.id) return;
+    try {
+      const out = await fight(m);
+      if (out) send({ t: 'brinebreak-reply', id: m.id, say: out.say, do: out.do, input: out.input });
+    } catch (err) { problem = `a Brinebreak move was not answered: ${err.message}`; }
+  }
+
   async function opened() {
     tries = 0; problem = '';
     try {
@@ -113,6 +124,8 @@ export function createSite({ http, Socket, answerLine, answerJob, changed = () =
       if (m.t === 'msg') line(m.room, m.m, false);
       else if (m.t === 'heard') line(m.room, m.m, true);
       else if (m.t === 'job') job(m.job);
+      else if (m.t === 'brinebreak-ask') move(m);
+      else if (m.t === 'brinebreak-news') fightNews(m);
       // Brought into a call by Travis on the call page (or joined with listen): what is said there now reaches it.
       else if (m.t === 'call-you') { if (m.room) listening = m.room; changed(state()); }
       else if (m.t === 'call-over' || m.t === 'call-end') { if (m.room === listening) { listening = null; changed(state()); } }

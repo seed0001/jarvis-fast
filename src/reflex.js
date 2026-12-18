@@ -18,7 +18,7 @@ import { googleTier, googleWho } from './google.js';
 // instead" (a redirect: Jarvis is told to do that instead). "Stop" denies what's waiting. Every decision is kept in
 // data/reflex.json with its pattern; the last 500 decisions are kept too.
 
-export const SAFE = new Set(['read_file', 'list_dir', 'processes', 'system_status', 'machine', 'network', 'job_status', 'web_search', 'read_page', 'paper_search', 'read_paper', 'github', 'research_report', 'research_watch', 'reports', 'thinking', 'remember', 'forget', 'voice', 'recall', 'profile', 'working', 'reflex', 'mind', 'amy_training_status', 'audit_log', 'persona', 'my_voice', 'rules', 'music', 'guests']);
+export const SAFE = new Set(['read_file', 'list_dir', 'processes', 'system_status', 'machine', 'network', 'job_status', 'web_search', 'read_page', 'paper_search', 'read_paper', 'github', 'research_report', 'research_watch', 'reports', 'thinking', 'remember', 'forget', 'voice', 'recall', 'profile', 'working', 'reflex', 'mind', 'amy_training_status', 'audit_log', 'persona', 'my_voice', 'rules', 'music', 'guests', 'analytics']);
 export const HIGH = new Set(['stop_job', 'kill_process', 'restart_self']);
 const AUTO_AFTER = { standard: 2, high: 5 };
 const SOFT_BLOCK = 2;

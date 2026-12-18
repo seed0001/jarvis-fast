@@ -31,6 +31,8 @@ import * as subscriptions from './subscriptions.js';
 import * as home from './home.js';
 import { label as slotLabel } from './slots.js';
 import * as updater from './updater.js';
+import * as report from './analytics-report.js';
+import { note } from './analytics.js';
 
 let modelCache = null;
 let neuralCache = null;
@@ -693,6 +695,15 @@ async function route(req, res) {
     const text = await updater.apply();
     return json(res, /^Error/.test(text) ? 409 : 200, /^Error/.test(text) ? { error: text.replace(/^Error:\s*/, '') } : { text });
   }
+  // ---- Analytics (analytics.js counts, analytics-report.js reads back) ----
+  if (req.method === 'GET' && p === '/api/analytics') {
+    return json(res, 200, await report.view({ range: url.searchParams.get('range') || 'today', from: url.searchParams.get('from'), to: url.searchParams.get('to') }));
+  }
+  if (req.method === 'GET' && p === '/api/analytics/csv') return json(res, 200, report.csv({ range: url.searchParams.get('range') || 'today', from: url.searchParams.get('from'), to: url.searchParams.get('to') }));
+  if (req.method === 'POST' && p === '/api/analytics/settings') {
+    const s = report.setSettings(await body(req));
+    return json(res, 200, { settings: s, text: s.kwhPrice ? `Electricity is counted at $${s.kwhPrice} a kWh.` : 'No electricity price: energy is shown in kWh only.' });
+  }
   if (req.method === 'GET' && p === '/api/activity') {
     return json(res, 200, home.activity({ before: Number(url.searchParams.get('before')) || Infinity, limit: Math.min(500, Number(url.searchParams.get('limit')) || 150), cat: url.searchParams.get('cat') || '' }));
   }
@@ -796,6 +807,8 @@ export function start() {
   onLog((row) => { if (!home.quiet(row.type)) { try { send({ kind: 'activity', item: home.line(row) }); } catch {} } });
   onLog((row) => { if (LIVE.has(row.type)) send({ kind: 'log', row: row.type === 'claim-check' ? { type: row.type, time: row.time, started: row.started, claim: claimOf(row) } : row }); });
   const server = http.createServer((req, res) => {
+    // Every request from the window is counted (analytics.js), the live stream aside.
+    if (!req.url.startsWith('/api/events') && req.method !== 'OPTIONS') { const t0 = Date.now(); res.on('finish', () => note('gui', { ms: Date.now() - t0, error: res.statusCode >= 500 })); }
     route(req, res).catch((err) => { log('error', { where: 'gui link', message: err.message }); if (!res.headersSent) json(res, 500, { error: err.message }); else res.end(); });
   });
   server.on('error', (err) => log('error', { where: 'gui link', message: `couldn't open port ${PORT}: ${err.message}` }));

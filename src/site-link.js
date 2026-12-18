@@ -17,7 +17,9 @@ import { complete } from './llm.js';
 import { persona, rulesBlock } from './self.js';
 import { log } from './log.js';
 import { createSite, DEFAULT_SITE } from './site.js';
+import { createGameMemory } from './game-memory.js';
 import * as memory from './memory.js';
+import * as mind from './mind.js';
 // projects.js loads tools.js, which loads this file: it is fetched when first needed, so the load order never matters.
 const projectBrief = async () => (await import('./projects.js')).brief();
 
@@ -67,6 +69,49 @@ async function answerJob(j) {
   return out;
 }
 
+// Brinebreak, the arena game on the site (Travis, 2026-12-18: "Hook up Jarvis"): the owner duels the assistant, or
+// brings them into an invite room. The site asks for a move over and over while a round is on; the conversation model
+// gives an order their rig follows until the next one, and now and then a line for the room. A move carries no memory
+// and no tools, only the fight, so it comes back fast. The game itself is remembered (game-memory.js): that it's on,
+// with the score, while it lasts, and how each round went, finished or left partway.
+const MOVE_MS = 9_000; // the site drops an ask after 12 seconds
+let fighting = { moves: [], failed: 0 };
+const game = createGameMemory({ owner: OWNER, felt: (kind) => mind.good(kind), keep: (text) => {
+  log('site', { game: text.slice(0, 600) });
+  try { memory.happened(text, 'site game: Brinebreak'); } catch (err) { log('error', { where: 'site memory write', message: err.message }); }
+} });
+memory.setNow(() => game.now());
+function moveOf(text) {
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if (a < 0 || b < a) return null;
+  try { const m = JSON.parse(text.slice(a, b + 1)); return m && typeof m === 'object' ? { say: typeof m.say === 'string' ? m.say : undefined, do: m.do, input: m.input } : null; } catch { return null; }
+}
+export async function fight({ situation, recent = [], instructions }) {
+  const now = fighting, t = Date.now();
+  try { game.see(situation); } catch (err) { log('error', { where: 'site game', message: err.message }); }
+  try {
+    const text = strip(await complete([
+      { role: 'system', content: `${onSite()}\n\n${instructions}\n\nGame talk about the fight is welcome, in your own voice and good-natured. Speak only now and then, when something worth a line happened, and never repeat yourself. Play to win: read where everyone is, and change plan when the last one isn't working. Answer with the JSON object only.` },
+      { role: 'user', content: `Since the last ask: ${recent.join(' ') || 'nothing new.'}\nYour last moves (oldest first): ${now.moves.join(' | ') || 'none yet'}\nSituation: ${JSON.stringify(situation)}\nYour move:` },
+    ], { maxTokens: 160, timeoutMs: MOVE_MS }));
+    const move = moveOf(text);
+    if (!move) throw new Error(`not a move: ${text.slice(0, 120)}`);
+    now.moves = [...now.moves, JSON.stringify({ say: move.say, do: move.do })].slice(-4);
+    now.failed = 0;
+    game.said(move.say);
+    log('site', { fight: situation?.room, ms: Date.now() - t, do: move.do, input: move.input, said: move.say });
+    return move;
+  } catch (err) {
+    if (now.failed++ === 0) log('error', { where: 'site fight', message: err.message }); // once for a run of them
+    return null; // the rig keeps its last order and the site asks again
+  }
+}
+export function fightNews(n) {
+  log('site', { brinebreak: n.kind, room: n.room, winner: n.winner, board: n.board });
+  if (n.kind === 'came' || n.kind === 'round over') fighting = { moves: [], failed: 0 };
+  try { game.news(n); } catch (err) { log('error', { where: 'site game', message: err.message }); }
+}
+
 const http = async (url, { method = 'GET', headers = {}, body = '', timeout = 30_000 } = {}) => {
   const r = await fetch(url, { method, headers, body: body || undefined, signal: AbortSignal.timeout(timeout) });
   return { status: r.status, body: await r.text() };
@@ -74,7 +119,7 @@ const http = async (url, { method = 'GET', headers = {}, body = '', timeout = 30
 
 let was = '';
 export const site = createSite({
-  http, Socket: globalThis.WebSocket, answerLine, answerJob, names: () => [NAME],
+  http, Socket: globalThis.WebSocket, answerLine, answerJob, fight, fightNews, names: () => [NAME],
   changed: (s) => { const now = s.connected ? `connected as ${s.name}` : `not connected${s.problem ? `: ${s.problem}` : ''}`; if (now !== was) { was = now; log('site', { message: now }); } },
 });
 export function start() {

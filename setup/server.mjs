@@ -198,6 +198,9 @@ async function startJarvis() {
     const r = await fetch(`http://127.0.0.1:4662/api/settings/restart?token=${encodeURIComponent(tok)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null);
     return { ok: Boolean(r?.ok), restarted: true };
   }
+  // Inside the installed application (gui/desktop.js opened this setup): the application starts them and keeps them
+  // running. It reads this line.
+  if (process.env.OPENSTEWARD_APP === '1') { console.log('@@start-assistant'); return { ok: true, started: true, app: true }; }
   // The line is given to cmd as written (windowsVerbatimArguments), so a folder with spaces in its name still works.
   spawn('cmd.exe', ['/d', '/s', '/c', `"start "OpenSteward" "${path.join(ROOT, 'start.bat')}""`], { cwd: ROOT, detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref();
   return { ok: true, started: true };

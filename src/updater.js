@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { ROOT, DATA_DIR, config } from './config.js';
+import { spawn } from 'node:child_process';
+import { ROOT, DATA_DIR, INSTALLED, config } from './config.js';
 import { log } from './log.js';
 
 // Updates (Travis, 2026-12-17: "make this a release that can receive updates whenever we push updates to it. So they
@@ -25,7 +26,16 @@ import { log } from './log.js';
 //               touched: .env, data/, models/, installed packages and tools, and config/ files that already exist
 //               (persona, voice, rules...: only new ones are added). Files the last update put here that the new
 //               release no longer has are removed (data/update-manifest.json keeps that list).
-// Either way, packages are installed again when a package.json changed, and the assistant restarts into the new version.
+//   installed   the application (OpenSteward.exe, put here by OpenSteward-Setup.exe): the release's installer is
+//               downloaded, checked against the checksum GitHub publishes for it, and handed to the application,
+//               which stops the assistant, runs the installer quietly over this folder and comes back on the new
+//               version. The installer never touches .env, data/, models/ or config/ files that already exist.
+// With git and download, packages are installed again when a package.json changed, and the assistant restarts into the
+// new version.
+//
+// A download copy from before the application existed (1.2.x: a folder run by start.bat) becomes the application by
+// itself: the first time a version that has the installer runs in such a folder, it tells the owner, downloads the
+// installer and runs it over its own folder (becomeApp below). Everything of the owner's stays as it is.
 
 const REPO = (process.env.JARVIS_UPDATE_REPO || readPkg(ROOT).repository?.url || 'seed0001/jarvis-fast')
   .replace(/^git\+/, '').replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '');
@@ -43,12 +53,19 @@ const usersOwn = (rel) => rel.startsWith('config/'); // kept when it exists, add
 const PACKAGE_DIRS = ['', 'gui/', 'tools/share/'];
 
 let state = { current: version(), latest: null, available: false, name: null, notes: null, url: null, publishedAt: null, checkedAt: null, error: null, busy: null };
-let hooks = { notify: async () => {}, restart: () => 'Error: not ready' };
+let hooks = { notify: async () => {}, restart: () => 'Error: not ready', tell: async () => {} };
 let timer = null;
+// The installer attached to the latest release (set by check): { url, size, digest }.
+let installer = null;
+const INSTALLER = 'OpenSteward-Setup.exe';
+// The real installer carries the whole application (hundreds of MB). The file of that name on releases before it was a
+// small downloader, which is not something to run over a folder.
+const INSTALLER_MIN = 20 * 1024 * 1024;
 
 export function setHooks(h) { hooks = { ...hooks, ...h }; }
 export const repo = () => REPO;
-export const status = () => ({ ...state, current: version(), repo: REPO, method: existsSync(path.join(ROOT, '.git')) ? 'git' : 'download' });
+export const method = () => (existsSync(path.join(ROOT, '.git')) ? 'git' : INSTALLED ? 'installed' : 'download');
+export const status = () => ({ ...state, current: version(), repo: REPO, method: method() });
 
 function readPkg(root) { try { return JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')); } catch { return {}; } }
 export function version(root = ROOT) { return String(readPkg(root).version ?? '0.0.0'); }
@@ -94,6 +111,8 @@ export async function check({ notify = false } = {}) {
     if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
     const rel = await r.json();
     const latest = String(rel.tag_name ?? '').replace(/^v/i, '');
+    const a = (rel.assets ?? []).find((x) => x.name === INSTALLER && x.size >= INSTALLER_MIN);
+    installer = a ? { url: a.url, size: a.size, digest: a.digest ?? null, version: latest } : null;
     Object.assign(state, { current, latest, tag: rel.tag_name, available: compare(latest, current) > 0, name: rel.name || rel.tag_name, notes: String(rel.body ?? '').trim(), url: rel.html_url, publishedAt: rel.published_at, checkedAt: Date.now(), error: null });
     log('update', { message: state.available ? `update ${latest} available (running ${current})` : `up to date (${current}; latest release ${latest})`, latest, current });
     if (notify && state.available && saved().notified !== latest) {
@@ -109,7 +128,7 @@ export async function check({ notify = false } = {}) {
 
 export function start() {
   if (timer) return;
-  setTimeout(() => check({ notify: true }), 60_000);
+  setTimeout(() => check({ notify: true }).then(() => becomeApp()).catch((err) => log('update', { message: `becoming the application failed: ${err.message}` })), 60_000);
   timer = setInterval(() => check({ notify: true }), EVERY_H * 3600_000);
   timer.unref?.();
 }
@@ -130,6 +149,43 @@ async function download(tag, dest) {
   const r = await gh(`/repos/${REPO}/zipball/${encodeURIComponent(tag)}`, { timeout: 30 * 60_000, accept: 'application/vnd.github+json' });
   if (!r.ok) throw new Error(`downloading ${tag}: GitHub answered ${r.status}`);
   await pipeline(Readable.fromWeb(r.body), createWriteStream(dest));
+}
+
+/** Downloads the latest release's installer to the temp folder and checks it. Returns its path. */
+async function fetchInstaller() {
+  if (!installer) throw new Error(`the latest release has no ${INSTALLER}`);
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'opensteward-update-'));
+  const file = path.join(dir, INSTALLER);
+  const r = await gh(installer.url, { timeout: 60 * 60_000, accept: 'application/octet-stream' });
+  if (!r.ok) throw new Error(`downloading the installer: GitHub answered ${r.status}`);
+  const hash = createHash('sha256');
+  const body = Readable.fromWeb(r.body);
+  body.on('data', (c) => hash.update(c));
+  await pipeline(body, createWriteStream(file));
+  const size = statSync(file).size;
+  if (size !== installer.size) { rmSync(dir, { recursive: true, force: true }); throw new Error(`the installer arrived incomplete (${size} of ${installer.size} bytes)`); }
+  const want = String(installer.digest ?? '').replace(/^sha256:/, '').toLowerCase();
+  if (want && hash.digest('hex') !== want) { rmSync(dir, { recursive: true, force: true }); throw new Error('the installer arrived damaged (its checksum does not match the one GitHub publishes)'); }
+  return file;
+}
+
+/** Runs the installer over this folder by itself: it ends whatever runs from here, installs, and starts the application. */
+function runInstaller(file) {
+  spawn(file, ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/RELAUNCH', `/DIR=${ROOT}`], { detached: true, stdio: 'ignore', cwd: os.tmpdir() }).unref();
+}
+
+/** A folder copy from before the application existed turns itself into the application, once per version. Never a git
+ *  checkout (a developer's), never a copy that already is the application. */
+export async function becomeApp() {
+  if (method() !== 'download' || process.env.JARVIS_SUPERVISED !== '1') return false;
+  if (!installer || compare(installer.version, version()) < 0) return false;
+  if (saved().appTried === installer.version) return false;
+  save({ appTried: installer.version });
+  log('update', { message: `this copy is a folder run by start.bat: installing the OpenSteward application ${installer.version} over it` });
+  await hooks.tell(`⬆️ One more step of this update: I'm installing the OpenSteward desktop application over my folder, so I become a real installed program (Start menu, an icon by the clock, no more .bat files). Your keys, my memory and the models stay as they are. I'll be gone for a minute or two and come back by myself.`).catch(() => {});
+  const file = await fetchInstaller();
+  runInstaller(file);
+  return true;
 }
 
 /** Lays an unpacked release (src) over root. Returns what it did. */
@@ -180,6 +236,14 @@ export async function apply({ root = ROOT, install = true, restart = root === RO
     if (st.error) return `Error: couldn't reach the releases: ${st.error}`;
     const from = version(root);
     if (compare(st.latest, from) <= 0) return `Already up to date: ${from} (latest release ${st.latest}).`;
+    if (root === ROOT && method() === 'installed') {
+      state.busy = 'downloading the update';
+      const file = await fetchInstaller();
+      log('update', { message: `installer for ${st.latest} downloaded; handing it to the application`, from, to: st.latest });
+      // The application stops me, installs and comes back. Started some other way: the installer does it by itself.
+      setTimeout(() => { if (process.send) process.send({ type: 'install-update', file }); else runInstaller(file); }, 4000);
+      return `Downloaded ${st.latest} and checked it. Installing now: I'll be gone for a minute or two and come back on ${st.latest}.`;
+    }
     const before = packageHashes(root);
     let how;
     if (existsSync(path.join(root, '.git'))) {

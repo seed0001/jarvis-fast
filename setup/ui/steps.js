@@ -497,7 +497,7 @@ const connections = {
     // System monitor
     page.append(el('div.card', {}, el('div.mod', {}, el('div.mod-icon', {}, icon('gauge')),
       el('div', {}, el('div.key-head', {}, el('h2', { text: 'System monitor' }), el('span.badge.ok', { text: 'Included' })),
-        el('p.mod-what', { text: 'They watch your PC\'s health: temperatures, clocks, fans, power, drive health, memory and failed sign-ins, and warn you when something runs hot or fails. It uses LibreHardwareMonitor, which comes with them. It needs them to run as administrator, which start.bat asks Windows for once each start.' })))));
+        el('p.mod-what', { text: 'They watch your PC\'s health: temperatures, clocks, fans, power, drive health, memory and failed sign-ins, and warn you when something runs hot or fails. It uses LibreHardwareMonitor, which comes with them. It needs them to run as administrator, which OpenSteward asks Windows for once each start.' })))));
     setNext({});
   },
 };
@@ -528,17 +528,17 @@ const finish = {
     const start = el('button.btn.primary', { type: 'button', text: ready.running ? `Restart ${n}` : `Start ${n}`, disabled: !ready.ready, on: { click: async () => {
       start.disabled = true;
       const r = await api.post('/api/finish');
-      if (!r.ok) { out.replaceChildren(status(el, 'bad', 'They couldn\'t be started from here. Double-click start.bat in their folder.')); start.disabled = false; return; }
+      if (!r.ok) { out.replaceChildren(status(el, 'bad', 'They couldn\'t be started from here. Close setup and open OpenSteward again.')); start.disabled = false; return; }
       ctxRefresh();
       out.replaceChildren(el('div.card.big-done.space', {}, el('div.orb.talking', {}, el('span'), el('span'), el('span')),
         el('h1', { text: r.restarted ? 'Restarting…' : `${N} is starting…` }),
-        el('p.lead', { style: 'margin:10px auto 0', text: r.restarted ? 'They\'re restarting with your changes. Back in about ten seconds.' : 'A window opens and Windows asks once to run them as administrator: say Yes. In about a minute they come online and send you a DM on Discord.' }),
+        el('p.lead', { style: 'margin:10px auto 0', text: r.restarted ? 'They\'re restarting with your changes. Back in about ten seconds.' : 'In about a minute they come online and send you a DM on Discord. If Windows asks to run them as administrator, say Yes.' }),
         el('div.tips', {},
           el('div.card', {}, el('h3', { text: 'Talk to them' }), el('p.small.muted.space-s', { text: `DM them, or start a message with "${n}" in your server.` })),
           el('div.card', {}, el('h3', { text: 'Call them' }), el('p.small.muted.space-s', { text: `Join a voice channel and say "${N}, join me". They join and listen.` })),
-          el('div.card', {}, el('h3', { text: 'Change anything' }), el('p.small.muted.space-s', { text: 'Tell them, or open setup.bat again to add keys, models and connections.' }))),
+          el('div.card', {}, el('h3', { text: 'Change anything' }), el('p.small.muted.space-s', { text: 'Tell them, or open Setup again from the OpenSteward icon by the clock to add keys, models and connections.' }))),
         el('div.btn-row.space', { style: 'justify-content:center' }, el('button.btn', { type: 'button', text: 'Close setup', on: { click: async () => { await api.post('/api/quit'); window.close(); } } }))));
-      say(r.restarted ? 'Restarting now with your changes.' : 'Starting up. Say yes when Windows asks. I\'ll message you on Discord in about a minute.');
+      say(r.restarted ? 'Restarting now with your changes.' : 'Starting up. I\'ll message you on Discord in about a minute.');
     } } });
     const ctxRefresh = () => document.querySelector('.step-link.active')?.classList.add('done');
     page.append(el('div.card.space', {},
