@@ -86,6 +86,11 @@ export function conversation() {
 const STOP = new Set('this that with from have your they them their what when where would could should about like just want really thing stuff some more very into over then than also back still been were good look kind sort here there doing make made take tell told said says user reply message sir you the and for are but not can did does was how why who its it\'s i\'m'.split(' ').concat(config.wakeWords));
 export const terms = (text) => [...new Set((String(text).match(/[A-Za-z][A-Za-z0-9_'-]{2,}/g) ?? []).map((t) => t.toLowerCase()).filter((t) => !STOP.has(t)))].slice(0, 12);
 // Something going on this very moment that every reply should know (a game being played: game-memory.js). fn() -> text or ''.
+// Told each time the memory is really used, as it happens (the window's Brain page lights up what was used:
+// gui-link.js): what = 'recall' (pulled up to answer), 'heard' (a line taken in), 'speak' (a reply kept).
+const useListeners = [];
+export function onUse(fn) { useListeners.push(fn); }
+const used = (what, lines = [], facts = [], label = '') => { for (const fn of useListeners) try { fn({ what, lines, facts, label }); } catch { /* the window's own trouble */ } };
 let nowFn = () => '';
 export function setNow(fn) { nowFn = fn; }
 export function context(text, shownIds = new Set()) {
@@ -114,6 +119,7 @@ export function context(text, shownIds = new Set()) {
     parts.push(`What you know about the other people here (each one's own profile; never ${OWNER}'s, never mix them):\n\n${others.map(({ person, facts: fs }) => `${person}:\n${fs.map(fact).join('\n')}`).join('\n\n')}`);
     db.profile.reinforce(others.flatMap(({ facts: fs }) => fs.map((f) => f.key)));
   }
+  used('recall', [...important, ...earlier, ...matched].map((r) => r.id), [...facts, ...others.flatMap((o) => o.facts)].map((f) => f.id), String(text ?? '').replace(/\s+/g, ' ').slice(0, 60));
   const summary = read(path.join(DATA_DIR, 'summary.md')).trim();
   if (summary) parts.push(`Summary of the conversation from before the memory database:\n${summary}`);
   return parts.join('\n\n');
@@ -149,9 +155,10 @@ const RESULT_KEEP = 300;
 // who: Travis, or the approved guest the line was from (guests.js).
 export function add({ text, where, at, reply, actions = [], who = OWNER }) {
   db.sessions.touch(session);
-  db.episodic.insert({ session, role: 'user', who, content: text, source: where, metadata: { where, ...(who !== OWNER && { guest: true }) }, at });
+  const heardId = db.episodic.insert({ session, role: 'user', who, content: text, source: where, metadata: { where, ...(who !== OWNER && { guest: true }) }, at });
   const kept = actions.map((a) => ({ tool: a.tool, args: a.args ?? {}, result: String(a.result).replace(/\s+/g, ' ').slice(0, RESULT_KEEP) }));
-  db.episodic.insert({ session, role: 'assistant', who: NAME, content: reply || '(nothing said)', source: where, metadata: { where, tools: actions.map((a) => a.tool), actions: kept } });
+  const saidId = db.episodic.insert({ session, role: 'assistant', who: NAME, content: reply || '(nothing said)', source: where, metadata: { where, tools: actions.map((a) => a.tool), actions: kept } });
+  used('speak', [heardId, saidId], [], where);
   tell(); tell();
 }
 
@@ -184,7 +191,7 @@ export function onRoom(fn) { roomListeners.push(fn); }
 // message in every channel the assistant can see, with who posted it and where).
 export function roomLine(who, text, source = 'voice') {
   db.sessions.touch(session);
-  db.episodic.insert({ session, role: 'room', who, content: String(text), source });
+  used('heard', [db.episodic.insert({ session, role: 'room', who, content: String(text), source })], [], `${who} · ${source}`);
   tell();
   for (const fn of roomListeners) try { fn(who, String(text)); } catch (err) { log('error', { where: 'room listener', message: err.message }); }
 }
@@ -260,11 +267,13 @@ export const linesById = (ids) => db.episodic.get(ids).map(lineRow);
 // The brain map (Mind / Brain in the window): every line as one short row [id, at, role, who, where, importance, size,
 // start of the text] and every fact [id, at, person, category, confidence, in their own words, the fact]. Newest
 // `limit` lines; `more` says how many older ones were left out.
+// the tools a reply used, by name (kept beside the reply in its metadata: add())
+const toolsOf = (meta) => { try { const m = typeof meta === 'string' ? JSON.parse(meta) : meta; return Array.isArray(m?.tools) ? [...new Set(m.tools)] : []; } catch { return []; } };
 export function map(limit = 20000) {
   const where = (r) => { try { return JSON.parse(r.metadata)?.where ?? r.source; } catch { return r.source; } };
   const lines = db.mapLines(limit).map((r) => [r.id, Date.parse(r.created_at), r.role,
     r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? NAME : r.role === 'system' ? 'Note' : (db.personOf(r.who) ?? (String(r.who ?? '').startsWith(NAME) ? NAME : r.who || 'Note')),
-    where(r), r.scored_at ? Math.round(r.importance * 100) / 100 : null, r.size, r.snippet]);
+    where(r), r.scored_at ? Math.round(r.importance * 100) / 100 : null, r.size, r.snippet, toolsOf(r.metadata)]);
   const facts = db.mapFacts().map((f) => [f.id, Date.parse(f.updated_at || f.created_at), f.person || OWNER, f.category, Math.round(f.confidence * 100) / 100, f.protected ? 1 : 0, f.value]);
   const stats = db.stats();
   return { owner: OWNER, assistant: NAME, lines, facts, stats, more: Math.max(0, stats.lines - lines.length) };

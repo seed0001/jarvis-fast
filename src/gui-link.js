@@ -809,6 +809,16 @@ export function start() {
   home.warm();
   onLog((row) => { if (!home.quiet(row.type)) { try { send({ kind: 'activity', item: home.line(row) }); } catch {} } });
   onLog((row) => { if (LIVE.has(row.type)) send({ kind: 'log', row: row.type === 'claim-check' ? { type: row.type, time: row.time, started: row.started, claim: claimOf(row) } : row }); });
+  // Mind / Brain: his brain in use, as it happens. The memory says which lines and facts it just used (memory.js onUse);
+  // the log says what else he is doing: a thought, a tool, a project, research, a look at the screen.
+  memory.onUse((u) => { try { send({ kind: 'brain', ...u, at: Date.now() }); } catch {} });
+  const BRAIN = { thought: 'think', thinking: 'think', nudge: 'think', tool: 'tool', project: 'project', 'project-plan': 'project', 'project-step': 'project', 'project-post': 'project', research: 'research', screen: 'look', hybrid: 'look', 'screen-look': 'look' };
+  onLog((row) => {
+    let what = BRAIN[row.type];
+    if (!what) return;
+    if (what === 'tool' && /search|research|web|browse|fetch|scholar|read_page/i.test(String(row.tool ?? ''))) what = 'research';
+    try { send({ kind: 'brain', what, lines: [], facts: [], label: String(row.tool ?? row.project ?? row.question ?? row.message ?? row.text ?? '').replace(/\s+/g, ' ').slice(0, 60), at: row.time ?? Date.now() }); } catch {}
+  });
   const server = http.createServer((req, res) => {
     // Every request from the window is counted (analytics.js), the live stream aside.
     if (!req.url.startsWith('/api/events') && req.method !== 'OPTIONS') { const t0 = Date.now(); res.on('finish', () => note('gui', { ms: Date.now() - t0, error: res.statusCode >= 500 })); }
