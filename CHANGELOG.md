@@ -3,6 +3,21 @@
 Every release of OpenSteward, newest first. Each one is also on the
 [releases page](https://github.com/seed0001/jarvis-fast/releases) with its installer.
 
+## 1.4.0 (2026-12-18)
+
+**Mind / Brain: watch your assistant's mind work.**
+
+- **A galaxy of memories.** Every line they remember and every fact they know is a star inside the shape of a brain,
+  in clusters with a colour for each region and a glow where they crowd.
+- **Fly in.** The mouse wheel zooms up to 60 times toward the pointer. Close up, the stars say who said what; click
+  one to read it and what was said around it.
+- **It fires when they use it.** Branching bolts run to the memories they pull up to answer, the lines they hear and
+  say, and when they think, use a tool, work a project, research or look at the screen, each in its own colour.
+  Nothing fires by itself.
+- **Fourteen ways to divide it:** who, where, when, kind, weight, topic, conversation, actions, questions, mood, time
+  of day, weekday, length and freshness.
+- **Search** by words or by meaning lights up what matches, and the page follows whichever theme the window is in.
+
 ## 1.3.0 (2026-12-18)
 
 **OpenSteward is now a real installed Windows application.**
