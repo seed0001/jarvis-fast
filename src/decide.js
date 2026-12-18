@@ -10,7 +10,7 @@
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, openSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, ROOT } from './config.js';
+import { DATA_DIR, ROOT, OWNER } from './config.js';
 import { log } from './log.js';
 import { killTree as killTreeAsync, killTreeSync } from './proc-tree.js';
 
@@ -89,7 +89,7 @@ export async function decide(state, questions, { timeoutMs = 1500 } = {}) {
 const taken = (a) => a?.route === 'auto';
 
 const LINE_Q = { line: { type: 'choice',
-  instructions: 'Jarvis is in the middle of doing a task for Travis. What does Travis\'s new line mean for that task?',
+  instructions: 'Jarvis is in the middle of doing a task for ' + OWNER + '. What does ' + OWNER + '\'s new line mean for that task?',
   criteria: {
     keep_going: 'he tells Jarvis to carry on: yes, go ahead, do it, that\'s right, there you go, approving or encouraging what it is doing',
     guide: 'he adds information or a correction for the task in progress: which person, which item, where it is, what to pick',
@@ -132,7 +132,7 @@ export function routeOutcome(step, gold, how = {}) { keep({ kind: 'route_step', 
 /** Travis spoke while Jarvis works on `task`. Returns { choice, sure, ms } or null; choice is keep_going, guide,
  *  stop or new, and only counts when sure is true. */
 export async function lineDuringWork(task, line) {
-  const state = `Task in progress: ${task}\nTravis just said: "${line}"`;
+  const state = `Task in progress: ${task}\n${OWNER} just said: "${line}"`;
   const j = await decide(state, LINE_Q, { timeoutMs: 1200 });
   const a = j?.answers?.line;
   if (!a) return null;

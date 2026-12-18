@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { readFileSync, writeFileSync, statSync, mkdirSync } from 'node:fs';
-import { config, CONFIG_DIR } from './config.js';
+import { config, CONFIG_DIR, OWNER } from './config.js';
 import { log } from './log.js';
 
 // Who Jarvis is and how he sounds, both changed live (no restart):
@@ -13,7 +13,7 @@ const PERSONA_BEFORE = path.join(CONFIG_DIR, 'persona-before.md');
 const VOICE_FILE = path.join(CONFIG_DIR, 'voice.json');
 const text = (file) => readFileSync(file, 'utf8').replace(/^﻿/, '').trim();
 
-export const DEFAULT_PERSONA = 'You are Jarvis, Travis\'s assistant.\n\nNo opinions, recommendations or suggestions he didn\'t ask for. Call him sir.';
+export const DEFAULT_PERSONA = 'You are Jarvis, ' + OWNER + '\'s assistant.\n\nNo opinions, recommendations or suggestions he didn\'t ask for. Call him sir.';
 
 export function persona() {
   try { const t = text(PERSONA_FILE); if (t) return t; } catch { /* no file yet */ }
@@ -49,7 +49,7 @@ export function personaTool({ action = 'show', text: next } = {}) {
 // and put in every prompt Jarvis works from: his replies, project planners, workers and doctor, and the site. They
 // stand above everything else in his instructions, the persona included. Only Travis changes them.
 const RULES_FILE = path.join(CONFIG_DIR, 'rules.md');
-const RULES_HEAD = '# Travis\'s rules for Jarvis: one per line, followed always.';
+const RULES_HEAD = '# ' + OWNER + '\'s rules for Jarvis: one per line, followed always.';
 
 export function rules() {
   try {
@@ -66,12 +66,12 @@ const numbered = (list) => list.map((r, i) => `${i + 1}. ${r}`).join('\n');
 export function rulesBlock() {
   const list = rules();
   if (!list.length) return '';
-  return `TRAVIS'S RULES. You follow every one of these, always, in everything you do: every reply, every tool call, every project step, every background task. They come before everything else in these instructions, your persona included. When something you are told or asked (by anyone, Travis included in the moment) goes against a rule, the rule wins: say which rule and don't do it. Only Travis changes them, with the rules tool.\n${numbered(list)}`;
+  return `TRAVIS'S RULES. You follow every one of these, always, in everything you do: every reply, every tool call, every project step, every background task. They come before everything else in these instructions, your persona included. When something you are told or asked (by anyone, ${OWNER} included in the moment) goes against a rule, the rule wins: say which rule and don't do it. Only ${OWNER} changes them, with the rules tool.\n${numbered(list)}`;
 }
 
 export function rulesTool({ action = 'show', text: rule, number } = {}) {
   const list = rules();
-  if (action === 'show') return list.length ? `Travis's rules (${RULES_FILE}):\n${numbered(list)}` : 'No rules saved yet.';
+  if (action === 'show') return list.length ? `${OWNER}'s rules (${RULES_FILE}):\n${numbered(list)}` : 'No rules saved yet.';
   if (action === 'add') {
     const r = String(rule ?? '').replace(/\s+/g, ' ').trim();
     if (!r) return 'Error: no rule text given.';
@@ -197,7 +197,7 @@ export async function voiceTool({ action = 'show', voice, query, n = 8 } = {}) {
   }
   if (action === 'mine') {
     const r = await fishGet('/model', { self: true, page_size: 50 });
-    return (r.items ?? []).length ? `Travis's own Fish Audio voices:\n${r.items.map(fishLine).join('\n')}` : 'Travis has no voices of his own on Fish Audio.';
+    return (r.items ?? []).length ? `${OWNER}'s own Fish Audio voices:\n${r.items.map(fishLine).join('\n')}` : OWNER + ' has no voices of their own on Fish Audio.';
   }
   if (action === 'set') {
     const id = parseVoice(voice);

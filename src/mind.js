@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR, OWNER } from './config.js';
 import { log } from './log.js';
 import { complete } from './llm.js';
 import * as intake from './intake.js';
@@ -52,7 +52,7 @@ export function heard(who, text, addressed = false) {
 }
 
 // What he said (a reply to Travis, or a report he spoke up with). onMind: what was on his mind for that reply.
-export function said(text, to = 'Travis', onMind = null) {
+export function said(text, to = OWNER, onMind = null) {
   text = String(text ?? '').trim();
   if (!text) return;
   ring.push([NAME, text]); if (ring.length > 20) ring.shift();
@@ -101,7 +101,7 @@ export function head() {
   if (last && t - last.t < 3600 && last.text) parts.push(`The last thing I wrote in my journal (${minutesAgo(last.t)}): "${last.text.slice(0, 500)}"`);
   if (!parts.length) return { text: '', onMind: null };
   return {
-    text: `How you are inside right now (your pressure; it colours how you sound and is never announced; bring what's on your mind up only if it fits what Travis said, briefly, in your own words):\n${parts.join('\n')}`,
+    text: `How you are inside right now (your pressure; it colours how you sound and is never announced; bring what's on your mind up only if it fits what ${OWNER} said, briefly, in your own words):\n${parts.join('\n')}`,
     onMind,
   };
 }
@@ -145,11 +145,11 @@ export async function act(want) {
   }
   const [lo, hi] = want.sentences ?? [2, 4];
   const lines = db.episodic.recent(RECENT, ['user', 'assistant', 'room'])
-    .map((r) => `${r.role === 'room' ? r.who : r.role === 'user' ? 'Travis' : 'Jarvis'}: ${r.content.replace(/\s+/g, ' ').slice(0, 400)}`).join('\n');
+    .map((r) => `${r.role === 'room' ? r.who : r.role === 'user' ? OWNER : 'Jarvis'}: ${r.content.replace(/\s+/g, ' ').slice(0, 400)}`).join('\n');
   const mood = PRESS.moodLine();
   const opener = JOURNAL_STARTS[want.want] ?? '';
   const temp = temperature();
-  const system = `You are Jarvis, Travis's assistant on his PC, writing privately in your own journal: thinking in the background, for nobody but yourself. Write ${lo === hi ? lo : `${lo} to ${hi}`} sentence${hi === 1 ? '' : 's'} in the first person, plain prose, no headings or lists, no greeting, nothing addressed to anyone.${opener ? ` Carry on from "${opener}".` : ' What is on your mind about what has been happening.'} Only what you actually think; don't invent events that aren't in the conversation.`;
+  const system = `You are Jarvis, ${OWNER}'s assistant on their PC, writing privately in your own journal: thinking in the background, for nobody but yourself. Write ${lo === hi ? lo : `${lo} to ${hi}`} sentence${hi === 1 ? '' : 's'} in the first person, plain prose, no headings or lists, no greeting, nothing addressed to anyone.${opener ? ` Carry on from "${opener}".` : ' What is on your mind about what has been happening.'} Only what you actually think; don't invent events that aren't in the conversation.`;
   const user = `${mood ? `${mood}\n\n` : ''}${lines ? `What was just said, oldest first:\n${lines}\n\n` : '(Nothing has been said lately.)\n\n'}Your journal entry${opener ? `, starting "${opener}"` : ''}:`;
   const started = Date.now();
   let text = (await complete([{ role: 'system', content: system }, { role: 'user', content: user }], { maxTokens: 60 * Math.max(hi, 1) + 80, temperature: temp })).trim();

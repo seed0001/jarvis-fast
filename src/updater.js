@@ -223,7 +223,7 @@ export const UPDATE_TOOL = {
   type: 'function',
   function: {
     name: 'update',
-    description: 'Your own updates from GitHub releases. status: your version and the latest release, as last checked. check: ask GitHub now (what\'s new in the latest release, and whether it is newer). apply: update yourself to the latest release and restart into it (only when Travis says to update).',
+    description: 'Your own updates from GitHub releases. status: your version and the latest release, as last checked. check: ask GitHub now (what\'s new in the latest release, and whether it is newer). apply: update yourself to the latest release and restart into it (only when the owner says to update).',
     parameters: { type: 'object', properties: { action: { type: 'string', enum: ['status', 'check', 'apply'] } }, required: ['action'] },
   },
 };

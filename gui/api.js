@@ -8,7 +8,13 @@
   let source = null;
 
   const emit = (kind, data) => { for (const fn of listeners[kind]) { try { fn(data); } catch (err) { console.error(err); } } };
-  function setOnline(v) { if (online === v) return; online = v; emit(v ? 'online' : 'offline'); }
+  function setOnline(v) { if (online === v) return; online = v; emit(v ? 'online' : 'offline'); if (v) learnOwner(); }
+
+  // The owner's name (OWNER_NAME in Jarvis's .env), as the pages show it. Kept from the last time he was online.
+  let owner = localStorage.getItem('jarvis-owner') || 'You';
+  async function learnOwner() {
+    try { const r = await request('GET', '/api/owner'); if (r.name && r.name !== owner) { owner = r.name; localStorage.setItem('jarvis-owner', owner); } } catch { /* next time he's online */ }
+  }
 
   async function freshToken() { token = await window.jarvisHost.token(); return token; }
 
@@ -63,6 +69,7 @@
     postForBlob: (path, data) => rawRequest(path, { data, want: 'blob' }),
     on: (kind, fn) => { listeners[kind].add(fn); return () => listeners[kind].delete(fn); },
     isOnline: () => online,
+    get owner() { return owner; },
     // A link the page can hand straight to an <audio> (the token in the address, as the event stream has it).
     mediaUrl: async (path, fresh = false) => { if (!token || fresh) await freshToken(); return `${BASE}${path}?token=${encodeURIComponent(token)}`; },
     start: connect,

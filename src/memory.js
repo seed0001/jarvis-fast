@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { config, DATA_DIR } from './config.js';
+import { config, DATA_DIR, OWNER } from './config.js';
 import { log } from './log.js';
 import * as db from './memory-db.js';
 
@@ -56,7 +56,7 @@ export function conversation() {
     ids.add(r.id);
     if (r.role === 'room') { room.push(r); continue; }
     if (r.role === 'user') {
-      const line = r.metadata.imported ? r.content : `[${clock(r.created_at)}, ${r.metadata.where ?? 'text'}] ${r.who || 'Travis'}${r.metadata.guest ? ' (approved guest, not Travis), talking to you' : ''}: ${r.content}`;
+      const line = r.metadata.imported ? r.content : `[${clock(r.created_at)}, ${r.metadata.where ?? 'text'}] ${r.who || OWNER}${r.metadata.guest ? ` (approved guest, not ${OWNER}), talking to you` : ''}: ${r.content}`;
       messages.push({ role: 'user', content: `${room.length ? `${HEARD}\n${roomLines(room)}\n\n` : ''}${line}` });
       room = [];
     } else {
@@ -82,25 +82,25 @@ export const terms = (text) => [...new Set((String(text).match(/[A-Za-z][A-Za-z0
 export function context(text, shownIds = new Set()) {
   const parts = [];
   const shown = [...shownIds];
-  const line = (r) => `- [${clock(r.created_at)}] ${r.role === 'room' ? r.who : r.role === 'user' ? (r.who || 'Travis') : r.role === 'assistant' ? 'You' : 'Note'}: ${r.content.replace(/\s+/g, ' ').slice(0, 400)}`;
+  const line = (r) => `- [${clock(r.created_at)}] ${r.role === 'room' ? r.who : r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? 'You' : 'Note'}: ${r.content.replace(/\s+/g, ' ').slice(0, 400)}`;
   const important = db.episodic.topInSession(session, 8, shown);
   if (important.length) { parts.push(`Important earlier in this session:\n${important.map(line).join('\n')}`); important.forEach((r) => shown.push(r.id)); }
   const earlier = db.episodic.acrossSessions(10, 7, session, shown);
   if (earlier.length) { parts.push(`Earlier sessions (last 7 days, the most important):\n${earlier.map(line).join('\n')}`); earlier.forEach((r) => shown.push(r.id)); }
   const matched = db.episodic.words(terms(text), 6, shown);
-  if (matched.length) parts.push(`From any time, sharing words with what Travis just said:\n${matched.map(line).join('\n')}`);
+  if (matched.length) parts.push(`From any time, sharing words with what ${OWNER} just said:\n${matched.map(line).join('\n')}`);
   const state = db.working.all();
   const task = Object.entries(state).filter(([k]) => !k.startsWith('_'));
   if (task.length) parts.push(`Working state (the active task):\n${task.map(([k, v]) => `- ${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n')}`);
   const fact = (f) => `- (${f.category}${f.protected ? ', in their own words' : `, confidence ${f.confidence.toFixed(2)}`}) ${f.value}`;
   const facts = db.profile.top(30);
   if (facts.length) {
-    parts.push(`What you know about Travis (his profile; only these are about him):\n${facts.map(fact).join('\n')}`);
+    parts.push(`What you know about ${OWNER} (their profile; only these are about them):\n${facts.map(fact).join('\n')}`);
     db.profile.reinforce(facts.map((f) => f.key));
   }
   const others = otherProfiles(text);
   if (others.length) {
-    parts.push(`What you know about the other people here (each one's own profile; never Travis's, never mix them):\n\n${others.map(({ person, facts: fs }) => `${person}:\n${fs.map(fact).join('\n')}`).join('\n\n')}`);
+    parts.push(`What you know about the other people here (each one's own profile; never ${OWNER}'s, never mix them):\n\n${others.map(({ person, facts: fs }) => `${person}:\n${fs.map(fact).join('\n')}`).join('\n\n')}`);
     db.profile.reinforce(others.flatMap(({ facts: fs }) => fs.map((f) => f.key)));
   }
   const summary = read(path.join(DATA_DIR, 'summary.md')).trim();
@@ -136,9 +136,9 @@ const tell = () => { for (const fn of lineListeners) try { fn(); } catch (err) {
 // "[done this turn: amy_training(action=\"compile\" ...)]" in the reply and no tool called at all.
 const RESULT_KEEP = 300;
 // who: Travis, or the approved guest the line was from (guests.js).
-export function add({ text, where, at, reply, actions = [], who = 'Travis' }) {
+export function add({ text, where, at, reply, actions = [], who = OWNER }) {
   db.sessions.touch(session);
-  db.episodic.insert({ session, role: 'user', who, content: text, source: where, metadata: { where, ...(who !== 'Travis' && { guest: true }) }, at });
+  db.episodic.insert({ session, role: 'user', who, content: text, source: where, metadata: { where, ...(who !== OWNER && { guest: true }) }, at });
   const kept = actions.map((a) => ({ tool: a.tool, args: a.args ?? {}, result: String(a.result).replace(/\s+/g, ' ').slice(0, RESULT_KEEP) }));
   db.episodic.insert({ session, role: 'assistant', who: 'Jarvis', content: reply || '(nothing said)', source: where, metadata: { where, tools: actions.map((a) => a.tool), actions: kept } });
   tell(); tell();
@@ -195,7 +195,7 @@ export function forget(text, person = null) {
 
 // ---- As data, for his window (Mind / Memory) ----
 const fact = (f) => ({ id: f.id, key: f.key, person: f.person, category: f.category, value: f.value, confidence: f.confidence, source: f.source, protected: Boolean(f.protected), version: f.version, used: f.last_referenced_at, created: f.created_at, updated: f.updated_at });
-const lineRow = (r) => ({ id: r.id, role: r.role, who: r.role === 'user' ? (r.who || 'Travis') : r.role === 'assistant' ? 'Jarvis' : r.role === 'system' ? 'Note' : r.who, text: r.content, where: r.metadata?.where ?? r.source, importance: r.importance, at: r.created_at });
+const lineRow = (r) => ({ id: r.id, role: r.role, who: r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? 'Jarvis' : r.role === 'system' ? 'Note' : r.who, text: r.content, where: r.metadata?.where ?? r.source, importance: r.importance, at: r.created_at });
 export function overview() {
   const working = Object.entries(db.working.all()).filter(([k]) => !k.startsWith('_')).map(([key, value]) => ({ key, value }));
   return { stats: db.stats(), people: db.profile.people(), categories: db.PROFILE.categories, working, system: system(), systemFile: SYSTEM, audit: db.auditRows(60), profile: { ...db.PROFILE } };
@@ -257,7 +257,7 @@ function importOnce() {
   const base = (() => { try { return statSync(path.join(DATA_DIR, 'history.json')).mtimeMs; } catch { return Date.now(); } })();
   history.forEach((m, i) => {
     if (m.role !== 'user' && m.role !== 'assistant') return;
-    db.episodic.insert({ session: s, role: m.role, who: m.role === 'user' ? 'Travis' : 'Jarvis', content: m.content, source: 'import', metadata: { imported: true }, at: new Date(base - (history.length - i) * 1000).toISOString() });
+    db.episodic.insert({ session: s, role: m.role, who: m.role === 'user' ? OWNER : 'Jarvis', content: m.content, source: 'import', metadata: { imported: true }, at: new Date(base - (history.length - i) * 1000).toISOString() });
     n++;
   });
   // Room lines he never got to (the ones he did are inside the history above).

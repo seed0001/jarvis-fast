@@ -12,7 +12,7 @@
       // ---- the call ----
       const callState = el('div.stat-line');
       const travisState = el('div.stat-sub');
-      const joinBtn = action('Join Travis\'s channel', async () => { const r = await api.post('/api/voice/join'); toast(r.text); await refresh(); }, 'primary');
+      const joinBtn = action('Join my channel', async () => { const r = await api.post('/api/voice/join'); toast(r.text); await refresh(); }, 'primary');
       const leaveBtn = action('Leave the call', async () => { const r = await api.post('/api/voice/leave'); toast(r.text); await refresh(); });
       const hushBtn = action('Stop talking', async () => { await api.post('/api/voice/hush'); toast('He stopped.'); await refresh(); });
       const musicBtn = action('Stop the music', async () => { await api.post('/api/voice/hush', { music: true }); toast('Music stopped.'); await refresh(); });
@@ -76,7 +76,7 @@
       const room = el('div.room', { 'aria-live': 'polite' });
       const roomCard = el('section.card.wide', {}, el('h2', { text: 'The room' }), el('p.hint', { text: 'Every line he hears in the call, and what he says back, as it happens.' }), room);
       function roomLine(r) {
-        return el(`div.room-line${r.who === 'Jarvis' ? '.jarvis' : r.who === 'Travis' ? '.travis' : ''}`, {},
+        return el(`div.room-line${r.who === 'Jarvis' ? '.jarvis' : r.who === api.owner ? '.travis' : ''}`, {},
           el('span.room-time', { text: time(r.time) }), el('span.room-who', { text: r.who }), el('span.room-text', { html: rich(r.text) }));
       }
       function addRoom(r) {
@@ -92,7 +92,7 @@
       function draw() {
         if (!st) return;
         callState.textContent = st.inCall ? `In #${st.channel.name}${st.channel.guild ? ` on ${st.channel.guild}` : ''}` : 'Not in a call';
-        travisState.textContent = st.travisIn ? `Travis is in #${st.travisIn.name}${st.travisIn.guild ? ` on ${st.travisIn.guild}` : ''}.` : 'Travis isn\'t in a voice channel.';
+        travisState.textContent = st.travisIn ? `${api.owner} is in #${st.travisIn.name}${st.travisIn.guild ? ` on ${st.travisIn.guild}` : ''}.` : `${api.owner} isn't in a voice channel.`;
         flags.replaceChildren(...[st.speaking && 'Talking', st.working && 'Working on an answer', st.listeningTo > 0 && `Hearing ${st.listeningTo} ${st.listeningTo === 1 ? 'person' : 'people'}`, st.music && 'Music playing']
           .filter(Boolean).map((f) => el('span.flag', { text: f })));
         joinBtn.hidden = !st.travisIn || (st.inCall && st.channel.id === st.travisIn.id);

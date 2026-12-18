@@ -15,6 +15,10 @@ dotenv.config({ path: path.join(ROOT, '.env'), quiet: true });
 
 const env = process.env;
 const list = (v) => String(v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+
+// The owner's name: what Jarvis calls the person he works for, everywhere he talks about them (his instructions,
+// replies, memory). The setup app asks for it; an install from before setup existed keeps the original owner's.
+export const OWNER = String(env.OWNER_NAME ?? '').trim() || 'Owner';
 const num = (v, d) => (Number.isFinite(Number(v)) && String(v ?? '').trim() !== '' ? Number(v) : d);
 
 export const config = {

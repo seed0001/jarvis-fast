@@ -20,6 +20,7 @@ import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { DATA } from './paths.js';
 import { ask } from '../subscriptions.js';
 import { log } from '../log.js';
+import { OWNER } from '../config.js';
 
 const DIR = path.join(DATA, 'look');
 const PIECE_W = 1920;
@@ -27,7 +28,7 @@ const FRONT_TEXT_MAX = 8000;   // the front window's text, for the reader
 const FRONT_TEXT_BACK = 3000;  // the same, word for word in the answer to Jarvis
 const TIMEOUT_MS = 4 * 60_000;
 
-const SYSTEM = 'You are Jarvis\'s eyes on Travis\'s Windows PC. You are given pictures of his whole screen, the list of open windows, and the text Windows reports for the window in front. Answer his question only from what is actually visible. When he asks you to read something, give the words as written. A window can show another computer\'s screen (a Discord stream or screen share, a video call, a remote desktop, a video): say so and whose it is when that shows, and describe what that other screen shows; it is only a picture of that computer. If something is too small or hidden to read, say so; never guess. Plain sentences, no markdown, no lists of headings.';
+const SYSTEM = 'You are Jarvis\'s eyes on ' + OWNER + '\'s Windows PC. You are given pictures of his whole screen, the list of open windows, and the text Windows reports for the window in front. Answer his question only from what is actually visible. When he asks you to read something, give the words as written. A window can show another computer\'s screen (a Discord stream or screen share, a video call, a remote desktop, a video): say so and whose it is when that shows, and describe what that other screen shows; it is only a picture of that computer. If something is too small or hidden to read, say so; never guess. Plain sentences, no markdown, no lists of headings.';
 
 /** Reads the screen for a question. eh: eyes-hands (screen/eyes-hands.js). Returns the answer for Jarvis's brain. */
 export async function look(eh, question, { signal } = {}) {
@@ -55,7 +56,7 @@ export async function look(eh, question, { signal } = {}) {
   if (front?.hwnd) { try { frontText = String((await eh.tree(front.hwnd, 400)).text ?? '').trim(); } catch { /* a window with no element list */ } }
 
   const prompt = [
-    `Travis asks: ${question}`,
+    `${OWNER} asks: ${question}`,
     `The screen is ${vw}x${vh} pixels, given as ${n} picture${n > 1 ? 's' : ''}${n > 1 ? ', left to right, each the next part of the same screen' : ''}.`,
     `Window in front: "${front?.title ?? 'none'}"${front?.process ? ` (${front.process})` : ''}.`,
     `Open windows: ${wins.map((w) => `"${w.title}"${w.process ? ` (${w.process})` : ''}`).join('; ').slice(0, 3000) || 'none listed'}.`,

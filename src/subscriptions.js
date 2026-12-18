@@ -211,7 +211,7 @@ async function withEngine(job, what, { order = ORDER, wait = true } = {}) {
       } catch (err) {
         if (err.aborted) throw err;
         if (err.limit) { state[name] = { downUntil: Date.now() + err.limit, why: `at its plan's limit until ${new Date(Date.now() + err.limit).toLocaleTimeString('en-US')}` }; }
-        else if (err.signedOut || err.missing) { state[name] = { downUntil: Date.now() + 10 * 60_000, why: err.missing ? 'not installed' : 'signed out (Travis needs to log in once)' }; }
+        else if (err.signedOut || err.missing) { state[name] = { downUntil: Date.now() + 10 * 60_000, why: err.missing ? 'not installed' : 'signed out (the owner needs to log in once)' }; }
         else if (!err.timeout) { state[name] = { downUntil: Date.now() + 60_000, why: `failing (${err.message.slice(0, 160)})` }; }
         log('error', { where: 'subscription', engine: name, what, message: err.message });
         failures.push(`${name}: ${state[name].why || err.message}`);
@@ -243,7 +243,7 @@ const REPORT_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['outcome', 'summary', 'files'],
   properties: { outcome: { type: 'string', enum: ['done', 'failed', 'blocked'] }, summary: { type: 'string' }, files: { type: 'array', items: { type: 'string' } } },
 };
-const REPORT_RULE = 'When you finish, your FINAL message must be ONLY this JSON object and nothing else: {"outcome": "done" | "failed" | "blocked", "summary": "what you did, where it is (paths), how you checked it, and anything the steps after you must know; for blocked, the question for Travis", "files": ["the main files or folders you made or changed, absolute paths"]}';
+const REPORT_RULE = 'When you finish, your FINAL message must be ONLY this JSON object and nothing else: {"outcome": "done" | "failed" | "blocked", "summary": "what you did, where it is (paths), how you checked it, and anything the steps after you must know; for blocked, the question for the owner", "files": ["the main files or folders you made or changed, absolute paths"]}';
 
 // A full agent run in a folder: the step's instructions and task, with full control of the PC. Returns the report
 // ({ outcome, summary, files }, or null when it wrote none), the last words, and which engine did it.

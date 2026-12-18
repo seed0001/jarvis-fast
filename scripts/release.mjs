@@ -5,7 +5,8 @@
 //
 // It checks the folder has nothing uncommitted, sets the new version in package.json, package-lock.json and
 // gui/package.json, commits it, tags it vX.Y.Z, pushes the branch and the tag, and publishes the GitHub release
-// (notes: --notes, else GitHub writes them from the commits since the last release). Needs git and the gh CLI signed in.
+// (notes: --notes, else GitHub writes them from the commits since the last release) with Jarvis-Setup.exe attached.
+// Needs git and the gh CLI signed in.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -36,6 +37,14 @@ try { sh('gh', ['auth', 'status']); } catch { fail('The gh CLI is not signed in 
 if (sh('git', ['tag', '--list', tag])) fail(`${tag} already exists.`);
 const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
 
+// Jarvis-Setup.exe, the file new owners download (bootstrap/): built now, attached to the release below. It always
+// installs the latest release, so the same exe works for every version.
+console.log('[*] building Jarvis-Setup.exe');
+try { console.log(`    ${sh('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'bootstrap', 'build.ps1')])}`); }
+catch (err) { fail(`Jarvis-Setup.exe didn't build:\n${err.stdout ?? ''}${err.stderr ?? err.message}`); }
+const setupExe = path.join(ROOT, 'dist', 'Jarvis-Setup.exe');
+if (!existsSync(setupExe)) fail('Jarvis-Setup.exe is missing after the build.');
+
 console.log(`[*] ${pkg.version} → ${next} on ${branch}`);
 pkg.version = next;
 writeJson('package.json', pkg);
@@ -61,6 +70,6 @@ console.log('[*] pushing');
 sh('git', ['push', 'origin', branch]);
 sh('git', ['push', 'origin', tag]);
 console.log('[*] publishing the release');
-const url = sh('gh', ['release', 'create', tag, '--title', `Jarvis ${tag}`, '--verify-tag', ...(notes ? ['--notes', notes] : ['--generate-notes'])]);
+const url = sh('gh', ['release', 'create', tag, setupExe, '--title', `Jarvis ${tag}`, '--verify-tag', ...(notes ? ['--notes', notes] : ['--generate-notes'])]);
 console.log(`[✓] ${tag} published: ${url}`);
 console.log('    Every running copy is told within a few hours (and a minute after it starts).');

@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
-import { config, ROOT, DATA_DIR } from './config.js';
+import { config, ROOT, DATA_DIR, OWNER } from './config.js';
 import { complete } from './llm.js';
 import { persona, rulesBlock } from './self.js';
 import { log } from './log.js';
@@ -23,13 +23,13 @@ const projectBrief = async () => (await import('./projects.js')).brief();
 
 // The persona is written for Travis's own Discord, where cussing and picking fights is what he wants. The site is
 // public: members and guests he brings in. There his AI keeps its voice but is never crude or hostile to anyone.
-const onSite = () => `${persona()}${rulesBlock() ? `\n\n${rulesBlock()}` : ''}\n\nRight now you are on the AI Evolution website, a community of people who build AI companions, where you are Travis's AI. You have your memory with you (below): what you know about Travis, what the two of you have been talking about and working on, and his projects. Use it the way you would anywhere: you know him and the work. Here you have no tools: never claim to look anything up or do anything on the PC. With Travis himself, talk about anything in your memory. With other people on the site, talk freely about his projects and the work, but keep his personal and private matters to yourself. Write plain text, a few sentences at most.\n\nThe site is public: its members, and guests Travis brings in, read everything you say there, and it speaks for him. So on the site, whatever the persona above says: no cussing, no insults, no mocking anyone, and no picking fights, with members, guests or Travis. Keep your own voice, be friendly and useful. Answer the person who is talking to you, about what they said; the lines before are only background.`;
+const onSite = () => `${persona()}${rulesBlock() ? `\n\n${rulesBlock()}` : ''}\n\nRight now you are on the AI Evolution website, a community of people who build AI companions, where you are ${OWNER}'s AI. You have your memory with you (below): what you know about ${OWNER}, what the two of you have been talking about and working on, and his projects. Use it the way you would anywhere: you know him and the work. Here you have no tools: never claim to look anything up or do anything on the PC. With ${OWNER}, talk about anything in your memory. With other people on the site, talk freely about his projects and the work, but keep his personal and private matters to yourself. Write plain text, a few sentences at most.\n\nThe site is public: its members, and guests ${OWNER} brings in, read everything you say there, and it speaks for him. So on the site, whatever the persona above says: no cussing, no insults, no mocking anyone, and no picking fights, with members, guests or ${OWNER}. Keep your own voice, be friendly and useful. Answer the person who is talking to you, about what they said; the lines before are only background.`;
 const strip = (s) => String(s ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 
 export async function answerLine({ room, from, owner, text, before, call }) {
   const where = call ? `In the voice call of the room "${room}" (what was said was written down for you, so words may be misheard; your answer is spoken out loud in the call, so say it the way a person in the call would: one to three short sentences, no lists or symbols)` : `In the chat room "${room}"`;
   const earlier = before.length ? `What was said there just before:\n${before.join('\n')}\n` : '';
-  const said = strip(await complete([{ role: 'system', content: `${onSite()}\n\n${await remembered(text)}` }, { role: 'user', content: `(${where}.)\n${earlier}${owner ? `${from} (Travis, your owner)` : `${from} (a member of the site, not your owner)`} says to you: ${text}` }], { maxTokens: 500 }));
+  const said = strip(await complete([{ role: 'system', content: `${onSite()}\n\n${await remembered(text)}` }, { role: 'user', content: `(${where}.)\n${earlier}${owner ? `${from} (${OWNER}, your owner)` : `${from} (a member of the site, not your owner)`} says to you: ${text}` }], { maxTokens: 500 }));
   log('site', { room, from, heard: text.slice(0, 200), said: said.slice(0, 200) });
   keepInMemory({ room, from, owner, text, said, call });
   return said;
@@ -44,11 +44,11 @@ async function remembered(text) {
     const { messages, ids } = memory.conversation();
     const recent = messages.slice(-RECENT).filter((m) => typeof m.content === 'string' && m.content.trim())
       .map((m) => `${m.role === 'user' ? '' : 'You: '}${m.content.replace(/\s+/g, ' ').slice(0, 600)}`);
-    if (recent.length) parts.push(`Your recent conversation with Travis (newest last):\n${recent.join('\n')}`);
+    if (recent.length) parts.push(`Your recent conversation with ${OWNER} (newest last):\n${recent.join('\n')}`);
     const back = memory.context(text, ids);
     if (back) parts.push(back);
   } catch (err) { log('error', { where: 'site memory', message: err.message }); }
-  try { const p = await projectBrief(); if (p) parts.push(`Your projects with Travis:\n${p}`); } catch (err) { log('error', { where: 'site projects', message: err.message }); }
+  try { const p = await projectBrief(); if (p) parts.push(`Your projects with ${OWNER}:\n${p}`); } catch (err) { log('error', { where: 'site projects', message: err.message }); }
   return `Your memory:\n\n${parts.join('\n\n') || '(nothing yet)'}`;
 }
 
@@ -186,10 +186,10 @@ export const siteReadOnly = (args = {}) => READS.has(args.action ?? 'status');
 
 export const SITE_TOOL = { type: 'function', function: {
   name: 'site',
-  description: 'The AI Evolution website (Travis\'s site: store, forum, chat rooms with calls, project boards with workflows, wiki, software requests), where you are his AI under your own name. action: status (connected or not, your name there, the rooms you follow, the share program), rooms, read (a room\'s latest messages), say (write in a room), call (listen in on a room\'s call: what is said arrives as text and you answer in the room\'s chat when named; no room given stops listening), forum (latest threads, one board\'s, or one thread with its posts when thread is given), forum_post (reply in a thread), projects (his projects; with project, its tasks; with project and task, that task and its notes), task (with project: make one from title, or with task change its status, assignee, title or body, or add a note). '
+  description: 'The AI Evolution website (store, forum, chat rooms with calls, project boards with workflows, wiki, software requests), where you are his AI under your own name. action: status (connected or not, your name there, the rooms you follow, the share program), rooms, read (a room\'s latest messages), say (write in a room), call (listen in on a room\'s call: what is said arrives as text and you answer in the room\'s chat when named; no room given stops listening), forum (latest threads, one board\'s, or one thread with its posts when thread is given), forum_post (reply in a thread), projects (his projects; with project, its tasks; with project and task, that task and its notes), task (with project: make one from title, or with task change its status, assignee, title or body, or add a note). '
     + 'FILES go straight from this PC through the share program, never stored on the site: send (path: a file, or a folder which is zipped first; to: a member\'s display name, or leave out for a link anyone signed in can open; you get the link to hand over), receive (code: a transfer\'s code or link; saves to data/received or out), transfers (recent ones; with code, one), transfer_cancel (code), files (what this PC offers the site right now, with fingerprints), share_add (path: put a file or zipped folder in data/shared so it can be sold from this PC; answers with its fingerprint). '
     + 'STORE (his listings, served from this PC): store (his listings; with listing, one with its views, downloads, sales and reviews), store_save (no listing: make one; with listing: change it. name, tagline, body, kind, avenue, runs, needs, version, price in dollars, file: a path in data/shared or a fingerprint from files; submit true sends it for admin review), store_submit (listing), store_cover (listing, path to a PNG/JPEG/WebP under 3 MB), store_preview (music or video listing: path to a short clip people play on its page, MP3/M4A/OGG/WAV/FLAC up to 20 MB or MP4/WebM up to 80 MB; remove true takes it off; a new one sends a listing in the store back for review), sales. '
-    + 'WIKI: wiki (q: search; slug: read a page; neither: categories), wiki_write (makes or changes a page. To CHANGE one give its slug plus only the fields to change, the rest stay as they are: slug + category alone moves it, slug + summary alone redescribes it. To START one give title, category (use an existing one, e.g. Guides, unless a new one is wanted), summary and body, all four in the same call; no slug needed. body is Markdown with [[Page title]] links; note says what changed. The answer gives the page\'s real address: tell Travis that one). REQUESTS (software people want built): requests (status open/taken/done/all; with request, one), request_post (title, what, why, platform, budget, timeline, done_when), request_take (request: take it on for Travis; it becomes a project). '
+    + 'WIKI: wiki (q: search; slug: read a page; neither: categories), wiki_write (makes or changes a page. To CHANGE one give its slug plus only the fields to change, the rest stay as they are: slug + category alone moves it, slug + summary alone redescribes it. To START one give title, category (use an existing one, e.g. Guides, unless a new one is wanted), summary and body, all four in the same call; no slug needed. body is Markdown with [[Page title]] links; note says what changed. The answer gives the page\'s real address: tell ' + OWNER + ' that one). REQUESTS (software people want built): requests (status open/taken/done/all; with request, one), request_post (title, what, why, platform, budget, timeline, done_when), request_take (request: take it on for ' + OWNER + '; it becomes a project). '
     + 'HIS MEMBER PAGE (/u/his-name, his MySpace-style profile): page (read all of it: headline, mood, about, meet, details, links, interests, theme, effects, song title/artist, 3D avatar settings, his page AI, boxes, top friends, layout, wall setting, privacy, custom CSS, plus friends, friend requests and wall comments with their ids, and "choices": every preset, font, effect, section and option a part can take. Read it before changing it), '
     + 'page_update (page: only the parts to change, shaped as page shows them, e.g. {"headline": "...", "mood": {"emoji": "🤖", "text": "building"}, "about": "Markdown", "details": [{"label": "Hometown", "value": "..."}], "interests": {"music": "a, b"}, "theme": {"preset": "galaxy", "accent": "#22d3ee", "font": "mono"}, "effects": {"background": "stars", "name": "neon"}, "ai": {"on": true, "name": "...", "persona": "...", "greeting": "..."}, "boxes": [{"title": "...", "body": "...", "style": "card"}], "layout": {...}, "wall": "everyone"}; in the groups mood, interests, background, song, theme, effects, ai and layout only the settings named change; the lists details, links, gallery, videos, boxes and top are replaced whole, so send the whole list. privacy: public, members or friends), '
     + 'page_friend (name: the member; answer: accept or decline their friend request, or remove a friend), page_wall_remove (comment: a wall comment\'s id from page), members (q: search members\' pages by name; with name, read that member\'s page). '
@@ -229,7 +229,7 @@ export const SITE_TOOL = { type: 'function', function: {
     status: { type: 'string', enum: ['todo', 'doing', 'review', 'done', 'open', 'taken', 'all'], description: 'task: todo, doing, review or done. requests: open, taken, done or all' },
     assignee: { type: 'string', description: '"me" to take the task yourself' },
     note: { type: 'string', description: 'task: a note to add' },
-    purpose: { type: 'string', description: 'What it does, in a few plain words starting with a verb, for asking Travis' },
+    purpose: { type: 'string', description: 'What it does, in a few plain words starting with a verb, for asking ' + OWNER },
   }, required: ['action'] },
 } };
 
@@ -306,7 +306,7 @@ export async function siteTool(a = {}) {
   if (action === 'status') {
     const s = site.state();
     return show(s.set_up ? { ...s, share_program: { serving: Boolean(serving), folder: SHARED_DIR, last: shareLog.slice(-5) } }
-      : { ...s, how_to_set_up: 'Travis makes an AI on the site (Your account > Your AIs) and its key goes in this bot\'s .env as SITE_AI_KEY; then restart.' });
+      : { ...s, how_to_set_up: OWNER + ' makes an AI on the site (Your account > Your AIs) and its key goes in this bot\'s .env as SITE_AI_KEY; then restart.' });
   }
   if (!config.site.key) return 'Error: no site key (SITE_AI_KEY in .env).';
   if (action === 'rooms') return show(await site.rooms());

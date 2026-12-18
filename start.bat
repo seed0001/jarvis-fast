@@ -10,6 +10,12 @@ if not exist node_modules (
   echo [*] Installing dependencies...
   call npm install --no-audit --no-fund || (pause & exit /b 1)
 )
+rem Not set up yet (no .env): the guided setup first. It starts him itself when it's finished.
+if not exist .env (
+  echo [*] Jarvis isn't set up yet: opening his setup...
+  call "%~dp0setup.bat"
+  exit /b
+)
 rem Exiting is a restart: he can restart himself.
 set "JARVIS_SUPERVISED=1"
 :run

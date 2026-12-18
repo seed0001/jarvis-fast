@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR, OWNER as OWNER_NAME } from './config.js';
 
 // Jarvis's memory database, data/memory.db (Node's built-in SQLite). The Framework's memory tier
 // (C:\Bots\Framework\src\agent\memory_db.py, memory_stores.py) ported to Node:
@@ -76,7 +76,7 @@ export function open() {
   db.exec(SCHEMA);
   // Profiles per person (2026-12-16): every fact from before was filed under Travis.
   if (!db.prepare('PRAGMA table_info(profile_facts)').all().some((c) => c.name === 'person')) {
-    db.exec("ALTER TABLE profile_facts ADD COLUMN person TEXT NOT NULL DEFAULT 'Travis'");
+    db.exec(`ALTER TABLE profile_facts ADD COLUMN person TEXT NOT NULL DEFAULT '${OWNER_NAME.replace(/'/g, "''")}'`);
   }
   db.exec('CREATE INDEX IF NOT EXISTS idx_profile_person ON profile_facts(person)');
   return db;
@@ -181,7 +181,7 @@ export const episodic = {
 export const PROFILE = { reinforce: 0.08, halfLifeDays: 30, floor: 0.25, categories: ['background', 'work', 'preferences', 'personal', 'other'] };
 // A fact's key carries its person (Travis's keys stay as they were before profiles), so the same words about two people
 // are two facts.
-export const OWNER = 'Travis';
+export const OWNER = OWNER_NAME; // config.js: OWNER_NAME in .env
 const isOwner = (person) => !person || String(person).toLowerCase() === OWNER.toLowerCase();
 export const factKey = (category, fact, person = OWNER) => `${isOwner(person) ? '' : `${String(person).toLowerCase()}::`}${category}::${String(fact).toLowerCase().split(/\s+/).join(' ').slice(0, 120)}`;
 // The name a profile is kept under: the spelling it already has, if there is one (people are matched case-blind).

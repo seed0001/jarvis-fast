@@ -27,3 +27,6 @@ tools/screen/engine/
 tools/screen/eyes-hands-src/obj/
 tools/screen/eyes-hands-src/bin/
 tools/share/.share-fingerprints.json
+tools/uv/
+tools/ace-music/runtime/
+dist/

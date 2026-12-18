@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR, OWNER } from './config.js';
 import { log } from './log.js';
 import { LOOK_ONLY } from './moderation.js';
 import { EMAIL_READS, EMAIL_SENDS, recipients } from './gmail.js';
@@ -363,7 +363,7 @@ function bringsUp(r, heard) {
 export function settledNote() {
   const list = loadRefusals();
   if (!list.length) return '';
-  return `Settled: Travis said no to these. They are not unfinished work: don't bring them up again, retry them, or find another way to do them unless he asks for them himself.\n${list.slice(-8).map((r) => `- ${shortClock(r.at)}: ${r.what}${r.reason ? ` (his reason: "${clip(r.reason, 160)}")` : ''}${r.hard ? ' (he told you to stop asking about it)' : ''}`).join('\n')}`;
+  return `Settled: ${OWNER} said no to these. They are not unfinished work: don't bring them up again, retry them, or find another way to do them unless he asks for them himself.\n${list.slice(-8).map((r) => `- ${shortClock(r.at)}: ${r.what}${r.reason ? ` (his reason: "${clip(r.reason, 160)}")` : ''}${r.hard ? ' (he told you to stop asking about it)' : ''}`).join('\n')}`;
 }
 export function refusalsData() { return loadRefusals().reverse(); }
 // Is this text about something Travis turned down? (Background thinking drops a thought to bring up that is.)
@@ -376,7 +376,7 @@ export function liftRefusal(id) {
   const r = list.find((x) => x.id === id);
   if (!r) return false;
   saveRefusals(list.filter((x) => x !== r));
-  log('reflex', { message: `refusal lifted by Travis: ${r.what}`, goal: r.goal });
+  log('reflex', { message: `refusal lifted by the owner:${r.what}`, goal: r.goal });
   return true;
 }
 
@@ -392,7 +392,7 @@ function refusedAlready(tool, args, pattern, what, task, heard, guest) {
     const asks = task.asks?.[goal] ?? 0;
     const retry = last.kind === 'redirect' && !last.retried && argsKey(args) !== last.argsKey;
     if (!retry || asks >= MAX_ASKS) {
-      return { goal, note: `[Not run, and not asked: Travis already said no to ${last.what} a moment ago${last.reason ? `, because: "${clip(last.reason, 300)}"` : ''}. That answer stands for this request. Don't ask again and don't try it another way (another tool, a raw request, a command or the screen). Tell him in one short line that you won't, then carry on with anything else he asked.]` };
+      return { goal, note: `[Not run, and not asked: ${OWNER} already said no to ${last.what} a moment ago${last.reason ? `, because: "${clip(last.reason, 300)}"` : ''}. That answer stands for this request. Don't ask again and don't try it another way (another tool, a raw request, a command or the screen). Tell him in one short line that you won't, then carry on with anything else he asked.]` };
     }
     last.retried = true; // his redirect's one new try: asked below
     return null;
@@ -403,10 +403,10 @@ function refusedAlready(tool, args, pattern, what, task, heard, guest) {
   if (!r) return null;
   if (!guest && bringsUp(r, heard)) {
     saveRefusals(list.filter((x) => x !== r));
-    log('reflex', { message: `refusal lifted: Travis brought it up again ("${clip(heard, 120)}")`, goal, what: r.what });
+    log('reflex', { message: `refusal lifted: the owner brought it up again ("${clip(heard, 120)}")`, goal, what: r.what });
     return null;
   }
-  return { goal, refusal: r, note: `[Not run, and not asked: Travis said no to ${r.what} at ${shortClock(r.at)}${r.reason ? `, because: "${clip(r.reason, 300)}"` : ''}${r.hard ? ', and told you to stop asking about it' : ''}. That stands until he brings it up himself. Don't ask about it, don't bring it up, and don't try it another way. If he asked for something else, carry on with that.]` };
+  return { goal, refusal: r, note: `[Not run, and not asked: ${OWNER} said no to ${r.what} at ${shortClock(r.at)}${r.reason ? `, because: "${clip(r.reason, 300)}"` : ''}${r.hard ? ', and told you to stop asking about it' : ''}. That stands until he brings it up himself. Don't ask about it, don't bring it up, and don't try it another way. If he asked for something else, carry on with that.]` };
 }
 
 // ---- Asking ----
@@ -454,7 +454,7 @@ export function answer(place, text) {
     return true;
   }
   if (place === 'voice' && a.decision === 'redirect' && !/\bjarvis\b/i.test(String(text)) && !/\binstead\b/i.test(String(text))) { q.heard.push(String(text)); return false; }
-  q.settle({ ...a, by: 'Travis' });
+  q.settle({ ...a, by: OWNER });
   return true;
 }
 export const isWaiting = (place) => Boolean(waiting.get(place)?.[0]?.asked);
@@ -470,7 +470,7 @@ export function answerFrom(place, decision, redirect = '') {
   const q = waiting.get(place)?.[0];
   if (!q || !q.asked) return false;
   if (decision === 'redirect' && !String(redirect).trim()) decision = 'deny';
-  q.settle({ decision, ...(decision === 'redirect' && { redirect: String(redirect).trim() }), by: 'Travis' });
+  q.settle({ decision, ...(decision === 'redirect' && { redirect: String(redirect).trim() }), by: OWNER });
   return true;
 }
 
@@ -582,17 +582,17 @@ export async function gate(tool, args, { place, say, signal, round, task, heard,
       if (held) {
         log('reflex', { message: `not asked: refused already (${held.refusal ? `at ${shortClock(held.refusal.at)}` : 'in this request'})`, tool, pattern, goal: held.goal, what });
         if (together) arrive(round, null);
-        return { allowed: false, by: 'Travis (said no already; not asked again)', what, note: held.note };
+        return { allowed: false, by: `${OWNER} (said no already; not asked again)`, what, note: held.note };
       }
     }
-    if (!st.auto && task?.approved && askTier === 'standard') st = { auto: true, why: 'Travis said go ahead to this request' };
+    if (!st.auto && task?.approved && askTier === 'standard') st = { auto: true, why: `${OWNER} said go ahead to this request` };
   } catch (err) { if (together) arrive(round, null); throw err; }
   // by: who let it run, or who stopped it, for the audit log (audit.js).
   // args go to record too: a tool's tier can hang on its action (screen do, email send, project start...). Without
   // them every such call was filed as "safe" and never kept, so Travis was asked about the same screen work every time
   // ("first time for this kind of call", found 2026-12-16).
-  if (st.auto) { record({ tool, args, pattern, reason: what, decision: 'approve', auto: true }); if (together) arrive(round, null); return { allowed: true, by: tool === 'moderate' && !LOOK_ONLY.has(args?.action) ? 'no question asked (a server order of Travis\'s goes straight through)' : tier === 'safe' ? 'nobody needed to (it only looks)' :`no question asked (${st.why})`, what }; }
-  if (!say) { record({ tool, args, pattern, reason: what, decision: 'approve', auto: true }); if (together) arrive(round, null); return { allowed: true, by: 'nobody: Travis could not be asked here, so it went ahead', what }; }
+  if (st.auto) { record({ tool, args, pattern, reason: what, decision: 'approve', auto: true }); if (together) arrive(round, null); return { allowed: true, by: tool === 'moderate' && !LOOK_ONLY.has(args?.action) ? `no question asked (a server order of ${OWNER}'s goes straight through)` : tier === 'safe' ? 'nobody needed to (it only looks)' :`no question asked (${st.why})`, what }; }
+  if (!say) { record({ tool, args, pattern, reason: what, decision: 'approve', auto: true }); if (together) arrive(round, null); return { allowed: true, by: `nobody: ${OWNER} could not be asked here, so it went ahead`, what }; }
   const goal = goalOf(tool, args, pattern);
   if (task) { task.asks ??= {}; task.asks[goal] = (task.asks[goal] ?? 0) + 1; }
   const result = await new Promise((resolve) => {
@@ -609,8 +609,8 @@ export async function gate(tool, args, { place, say, signal, round, task, heard,
       saveRefusals(loadRefusals().filter((x) => !(x.request === task.id && x.goal === goal)));
     }
     if (task) task.approved = true;
-    return { allowed: true, by: result.timedOut ? 'nobody: Travis gave no answer in time, so it went ahead' : 'Travis (said go ahead)', what }; }
-  if (result.interrupted) return { allowed: false, by: 'Travis (stopped it before it was approved)', what, note: `[Not run: Travis stopped this before ${tool} was approved.]` };
+    return { allowed: true, by: result.timedOut ? `nobody: ${OWNER} gave no answer in time, so it went ahead` : `${OWNER} (said go ahead)`, what }; }
+  if (result.interrupted) return { allowed: false, by: `${OWNER} (stopped it before it was approved)`, what, note: `[Not run: ${OWNER} stopped this before ${tool} was approved.]` };
   // A no or a redirect from Travis himself is kept (a no from no answer in time isn't his word, and isn't kept).
   if (!result.timedOut) {
     const kind = result.decision === 'redirect' ? 'redirect' : 'no';
@@ -618,9 +618,9 @@ export async function gate(tool, args, { place, say, signal, round, task, heard,
     keepRefusal({ goal, thing: thingOf(tool, args), what, reason, kind, hard: result.hard, task });
     if (task) (task.refused ??= []).push({ goal, what, reason, kind, hard: Boolean(result.hard), argsKey: argsKey(args), retried: false });
   }
-  if (result.decision === 'redirect') return { allowed: false, by: `Travis (said instead: "${result.redirect}")`, what, note: `[Not run: Travis didn't approve ${what}. He said instead: "${result.redirect}". If that's a new instruction, do what he said: you get one try at it, and only if it's really different from what he turned down. If it's a complaint or a reason rather than an instruction, drop it and tell him so in one short line. Never ask about the same thing again.]` };
-  if (result.timedOut) return { allowed: false, by: 'the gate (no answer in time)', what, note: `[Not run: Travis gave no answer about ${what} in time.]` };
-  return { allowed: false, by: 'Travis (said no)', what, note: `[Not run: Travis said no to ${what}${result.reason ? `, because: "${clip(result.reason, 300)}"` : ''}.${result.hard ? ' He told you to stop asking: drop the whole subject.' : ''} That answer stands: don't ask again and don't try it another way (another tool, a raw request, a command or the screen). Tell him in one short line that you won't, then carry on with anything else he asked.]` };
+  if (result.decision === 'redirect') return { allowed: false, by: `${OWNER} (said instead: "${result.redirect}")`, what, note: `[Not run: ${OWNER} didn't approve ${what}. They said instead: "${result.redirect}". If that's a new instruction, do what they said: you get one try at it, and only if it's really different from what they turned down. If it's a complaint or a reason rather than an instruction, drop it and tell them so in one short line. Never ask about the same thing again.]` };
+  if (result.timedOut) return { allowed: false, by: 'the gate (no answer in time)', what, note: `[Not run: ${OWNER} gave no answer about ${what} in time.]` };
+  return { allowed: false, by: `${OWNER} (said no)`, what, note: `[Not run: ${OWNER} said no to ${what}${result.reason ? `, because: "${clip(result.reason, 300)}"` : ''}.${result.hard ? ' They told you to stop asking: drop the whole subject.' : ''} That answer stands: don't ask again and don't try it another way (another tool, a raw request, a command or the screen). Tell them in one short line that you won't, then carry on with anything else they asked.]` };
 }
 
 // ---- As data, for his window ----

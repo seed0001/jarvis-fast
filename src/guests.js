@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR, OWNER } from './config.js';
 import { log } from './log.js';
 
 // Guests (Travis, 2026-12-13): other people can talk to Jarvis, but only once Travis approves them. They can talk,
@@ -44,7 +44,7 @@ export function request({ id, name, text, place }) {
   if (d.pending[id]) return 'pending';
   d.pending[id] = { name, text: String(text ?? '').slice(0, 300), place: place ?? null, at: new Date().toISOString() };
   save(d);
-  log('guests', { message: 'asked Travis to approve', id, name });
+  log('guests', { message: 'asked the owner to approve', id, name });
   return 'new';
 }
 
@@ -135,7 +135,7 @@ export const GUESTS_TOOL = {
   type: 'function',
   function: {
     name: 'guests',
-    description: 'Who besides Travis may talk to you. Only Travis approves people. list: who is approved, who is waiting for his okay, who he turned down. approve: let someone talk to you (who: their name, @mention or id; someone waiting is found by name). deny: turn someone down (you ignore them from then on). remove: take someone off every list (asked again next time they speak to you). Approved people can talk with you and ask for music, web searches and research, and projects (starting or changing a project for them is sent to Travis to approve); they can never run commands, change files or do anything else on the PC.',
+    description: 'Who besides ' + OWNER + ' may talk to you. Only ' + OWNER + ' approves people. list: who is approved, who is waiting for his okay, who he turned down. approve: let someone talk to you (who: their name, @mention or id; someone waiting is found by name). deny: turn someone down (you ignore them from then on). remove: take someone off every list (asked again next time they speak to you). Approved people can talk with you and ask for music, web searches and research, and projects (starting or changing a project for them is sent to ' + OWNER + ' to approve); they can never run commands, change files or do anything else on the PC.',
     parameters: {
       type: 'object',
       properties: {
@@ -152,7 +152,7 @@ export async function guestsTool({ action = 'list', who } = {}) {
     const d = load();
     const line = (r) => `${r.name} (${r.id})${r.text ? `: "${r.text.slice(0, 120)}"` : ''}`;
     const part = (title, o) => `${title}: ${rows(o).map(line).join('; ') || 'nobody'}`;
-    return [part('Approved', d.approved), part('Waiting for Travis', d.pending), part('Turned down', d.denied)].join('\n');
+    return [part('Approved', d.approved), part(`Waiting for ${OWNER}`, d.pending), part('Turned down', d.denied)].join('\n');
   }
   if (!['approve', 'deny', 'remove'].includes(action)) return 'Error: action is list, approve, deny or remove.';
   const found = await whoIs(who);

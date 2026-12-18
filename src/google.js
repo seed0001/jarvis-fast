@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { ROOT } from './config.js';
+import { ROOT, OWNER } from './config.js';
 import { accessToken, signedIn, granted, enableApis } from './gmail.js';
 
 // Travis's whole Google account (2026-12-17, his word: "that entire fucking app should have access to everything").
@@ -47,7 +47,7 @@ export async function gapi(method, url, { query, body, raw = false, headers = {}
       await enabling.catch((e) => { throw new Error(`${msg} (and turning it on failed: ${e.message})`); });
       await sleep(15_000); continue;
     }
-    if (/insufficient.*scope|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(msg + reason)) throw new Error(`Google refused: the sign-in doesn't include this service. Travis runs google-signin.bat once and ticks every box (${msg}).`);
+    if (/insufficient.*scope|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(msg + reason)) throw new Error(`Google refused: the sign-in doesn't include this service. ${OWNER} runs google-signin.bat once and ticks every box (${msg}).`);
     if ((r.status === 429 || r.status >= 500 || /rate|quota|backend/i.test(msg)) && attempt < 5) { await sleep(1000 * 2 ** attempt); continue; }
     throw new Error(`Google ${method} ${u.host}${u.pathname}: ${msg}`);
   }
@@ -246,16 +246,16 @@ export const GOOGLE_TOOL = {
   type: 'function',
   function: {
     name: 'google',
-    description: 'Travis\'s whole Google account (his own), everything but Gmail (that is the email tool). One action per call; ids come from earlier results (a pasted Google link works as an id too). Times are Central: "2026-12-18 15:00", a date alone = all day.\n'
+    description: '' + OWNER + '\'s whole Google account (his own), everything but Gmail (that is the email tool). One action per call; ids come from earlier results (a pasted Google link works as an id too). Times are Central: "2026-12-18 15:00", a date alone = all day.\n'
       + 'status: who is signed in and which services work.\n'
       + 'CALENDAR: calendars; events (from/to, query, calendar, max; default the next 7 days); event (id); event_create (title, start, end, location, description, attendees, recurrence like "FREQ=WEEKLY;BYDAY=MO", reminder_minutes, meet:true for a Meet link, calendar); event_update (id + fields to change); event_delete (id); quick_add (text, like "Lunch with Dave Friday 1pm"); free_busy (from, to).\n'
       + 'DRIVE (every file, Docs/Sheets/Slides/Forms too): drive_search (query: plain words, or Drive query syntax; type: doc/sheet/slides/form/folder/pdf/image/video; folder); drive_recent; drive_file (id: details); drive_read (id: the text of a Doc, Sheet, Slides, Form or text file); drive_download (id, as: pdf/docx/xlsx/pptx/csv/txt for Google files, folder); drive_upload (path on this PC, folder, name, convert:true to make it a Google Doc/Sheet/Slides); drive_create_folder (name, folder); drive_move (id, folder); drive_rename (id, name); drive_copy (id, name); drive_share (id, email, role reader/commenter/writer, or anyone:true for a link); drive_unshare (id, email); drive_trash / drive_untrash (id); drive_storage.\n'
       + 'DOCS: doc_create (title, text, folder); doc_read (id); doc_append (id, text); doc_replace (id, find, replace). SHEETS: sheet_create (title, values, folder); sheet_read (id, range like "Sheet1!A1:D20"; no range = every tab); sheet_write (id, range, values: rows as arrays); sheet_append (id, range, values); sheet_add_tab (id, title). SLIDES: slides_create (title); slides_read (id); slides_add (id, title, text: adds a slide); slides_replace (id, find, replace).\n'
       + 'CONTACTS: contacts (max); contacts_search (query: name, email or phone; also searches "other contacts"); contact (id); contact_create (name, email, phone, company, notes, address); contact_update (id + fields); contact_delete (id).\n'
       + 'TASKS: tasklists; tasks (list, done:true to include finished); task_add (title, notes, due date, list); task_update (id, title/notes/due, list); task_done (id, list); task_delete (id, list); tasklist_create (title).\n'
-      + 'YOUTUBE: yt_search (query, type video/channel/playlist); yt_video (id); yt_my_channel; yt_playlists; yt_playlist_items (id); yt_subscriptions; yt_liked; yt_playlist_create (title, privacy); yt_playlist_add (playlist, video); yt_playlist_remove (id: the playlist item id); yt_rate (video, rating like/dislike/none); yt_subscribe (channel); yt_comment (video, text: posts publicly as Travis).\n'
+      + 'YOUTUBE: yt_search (query, type video/channel/playlist); yt_video (id); yt_my_channel; yt_playlists; yt_playlist_items (id); yt_subscriptions; yt_liked; yt_playlist_create (title, privacy); yt_playlist_add (playlist, video); yt_playlist_remove (id: the playlist item id); yt_rate (video, rating like/dislike/none); yt_subscribe (channel); yt_comment (video, text: posts publicly as ' + OWNER + ').\n'
       + 'FORMS: form_read (id); form_responses (id); form_create (title, description); form_add_question (id, title, kind text/paragraph/choice/checkbox/scale, options, required).\n'
-      + 'PHOTOS: Google lets outside apps see only photos Travis picks: photos_pick gives a link he opens to pick them; then photos_fetch (session) saves the picked ones to his PC. BLOGGER: blogs; blog_posts (blog); blog_post (blog, title, text as HTML, draft:true to keep it a draft). CLOUD: cloud_projects.\n'
+      + 'PHOTOS: Google lets outside apps see only photos ' + OWNER + ' picks: photos_pick gives a link he opens to pick them; then photos_fetch (session) saves the picked ones to his PC. BLOGGER: blogs; blog_posts (blog); blog_post (blog, title, text as HTML, draft:true to keep it a draft). CLOUD: cloud_projects.\n'
       + 'request: ANY other Google API call with his sign-in (method, url https://...googleapis.com/..., query, body) — Meet, Search Console, Analytics, Cloud, anything Google has an API for.',
     parameters: {
       type: 'object',
@@ -285,16 +285,16 @@ export const GOOGLE_TOOL = {
 };
 
 export async function googleTool(a = {}) {
-  if (a.action !== 'status' && !signedIn()) return 'Error: Google isn\'t signed in: Travis runs google-signin.bat in the jarvis-fast folder once.';
+  if (a.action !== 'status' && !signedIn()) return 'Error: Google isn\'t signed in: ' + OWNER + ' runs google-signin.bat in the Jarvis folder once.';
   const max = Math.min(Math.max(Number(a.max) || 20, 1), 100);
   const id = fileId(a);
   switch (a.action) {
     case 'status': {
-      if (!signedIn()) return 'Not signed in. Travis runs google-signin.bat in the jarvis-fast folder.';
+      if (!signedIn()) return 'Not signed in. ' + OWNER + ' runs google-signin.bat in the Jarvis folder.';
       const { missing } = granted();
       const me = await gapi('GET', 'https://www.googleapis.com/oauth2/v3/userinfo').catch(() => ({}));
       const svc = Object.keys(GOOGLE_ACTIONS).filter((k) => k !== 'account');
-      return `Signed in as ${me.email ?? '(unknown)'}. ${missing.length ? `NOT given at sign-in (Travis runs google-signin.bat and ticks every box): ${missing.map((s) => s.split('/').pop()).join(', ')}.` : 'Every Google permission was given.'} Services: Gmail (email tool), ${svc.join(', ')}.`;
+      return `Signed in as ${me.email ?? '(unknown)'}. ${missing.length ? `NOT given at sign-in (${OWNER} runs google-signin.bat and ticks every box): ${missing.map((s) => s.split('/').pop()).join(', ')}.` : 'Every Google permission was given.'} Services: Gmail (email tool), ${svc.join(', ')}.`;
     }
 
     // ---- Calendar
@@ -557,7 +557,7 @@ export async function googleTool(a = {}) {
     // ---- Photos (Google's picker: he picks, Jarvis gets those)
     case 'photos_pick': {
       const s = await gapi('POST', `${PICKER}/sessions`, { body: {} });
-      return `Travis opens this link and picks the photos (then taps Done): ${s.pickerUri}\nThen photos_fetch with session ${s.id} saves them to his PC.`;
+      return `${OWNER} opens this link and picks the photos (then taps Done): ${s.pickerUri}\nThen photos_fetch with session ${s.id} saves them to his PC.`;
     }
     case 'photos_fetch': {
       const sid = a.session || id;

@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, readFileSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR, OWNER } from './config.js';
 import { readOnlyCommand } from './reflex.js';
 
 // His audit log (Travis, 2026-12-03: "he doesn't know the actions he's completed. He needs an audit log... Every action
@@ -136,7 +136,7 @@ export function line(e) {
   const parts = [`[${clock(e.at)}] ${e.who}: ${e.outcome === 'refused' ? 'was going to (NOT DONE): ' : ''}${e.what || e.action}`];
   if (e.from !== 'desk' && e.what && e.action && !String(e.what).includes(e.action)) parts.push(`(${e.action})`);
   if (e.approved) parts.push(`- let run by: ${e.approved}`);
-  if (e.because) parts.push(`- for Travis's line: "${e.because}"`);
+  if (e.because) parts.push(`- for ${OWNER}'s line: "${e.because}"`);
   parts.push(`- ${state}`);
   if (e.result) parts.push(`- result: ${one(e.result, 450)}`);
   return parts.join(' ');

@@ -1,16 +1,14 @@
 # Jarvis + Google: your whole account, one sign-in
 
-**Status 2026-12-17: done.**
-- **Signed in:** your Google account, with every permission given (one consent covers everything).
-- **Cloud project:** "jarvis", Desktop client "Jarvis".
-- **APIs:** the sign-in itself turned 14 Google APIs on in that project.
-- **Published:** the app was set to **In production** on 2026-12-16, with the privacy page at www.aievolution.club/privacy, so the sign-in doesn't run out after 7 days. Google still shows its "hasn't verified this app" warning at sign-in.
-- **Unused project:** an extra empty project, "Jarvis Mail", was made by mistake and isn't used.
+**Setting it up:** open `setup.bat` and go to **Connections**. It walks you through making your own Google Cloud
+project and Desktop client, takes the client file, and runs the sign-in. One consent covers every service.
+- **APIs:** the sign-in itself turns the Google APIs it needs on in your project.
+- **Publish the app:** set your OAuth app to **In production** in Google Cloud, or the sign-in runs out after 7 days.
+  Google still shows its "hasn't verified this app" warning at sign-in: it is your own app.
 
 How it works:
 - One sign-in token (`data/gmail/token.json`, client file `data/gmail/client.json`) covers every service. Your password never touches him.
 - `src/gmail.js` holds the sign-in and the `email` tool. `src/google.js` is the `google` tool, for everything else.
-- On 2026-12-16 the first sign-in asked Google for Gmail only. That was the mistake fixed on 2026-12-17.
 
 ## What he can do
 - **Gmail** (email tool):
@@ -64,9 +62,9 @@ How it works:
 - **Guests** can't use email or google.
 
 ## Checks
-`node scripts/check-google.mjs` runs reads only. On 2026-12-17, **22 of 22 passed** against your real account: Gmail, Calendar (calendars, events, free/busy), Drive (storage, recent), a Doc, a Sheet, a Slides file and a Form read, Contacts (list and search), Tasks, YouTube (channel, playlists, subscriptions, liked), Blogger, Cloud projects, and a raw request.
+`node scripts/check-google.mjs` runs reads only, against your own signed-in account (22 checks): Gmail, Calendar (calendars, events, free/busy), Drive (storage, recent), a Doc, a Sheet, a Slides file and a Form read, Contacts (list and search), Tasks, YouTube (channel, playlists, subscriptions, liked), Blogger, Cloud projects, and a raw request.
 
-**Not run yet:** anything that makes or changes something (nothing was written to your account), and the Photos picker.
+It never makes or changes anything in the account.
 
 ## If the sign-in runs out or a service is refused
 Double-click **google-signin.bat** in this folder:

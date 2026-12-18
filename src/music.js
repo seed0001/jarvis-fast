@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync, renameSyn
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { ROOT, DATA_DIR } from './config.js';
+import { ROOT, DATA_DIR, OWNER } from './config.js';
 import { log } from './log.js';
 import { ask as complete } from './subscriptions.js'; // Travis's subscriptions, not OpenRouter (2026-12-16)
 
@@ -93,7 +93,12 @@ async function readiness() {
   } catch { return 'down'; }
 }
 
-const env = () => ({ ...process.env, ACEMUSIC_PYTHON: PYTHON, HIP_VISIBLE_DEVICES: '1', ACEMUSIC_SIMULATE_VRAM_GIB: VRAM_GIB });
+// Two ways it is installed. A Python made by hand in tools/ace-music/.venv (the ROCm build, for the Radeon): that
+// Python, card 1 and the card's real size are handed over. Otherwise the runtime ACE Music set up for itself (setup's
+// music install, NVIDIA): only where that runtime is.
+const env = () => (existsSync(PYTHON)
+  ? { ...process.env, ACEMUSIC_PYTHON: PYTHON, HIP_VISIBLE_DEVICES: '1', ACEMUSIC_SIMULATE_VRAM_GIB: VRAM_GIB }
+  : { ...process.env, ACEMUSIC_RUNTIME_DIR: path.join(ACE, 'runtime') });
 
 // Up and ready, starting it when it isn't. The first start of a session loads and warms the models (a few minutes the
 // very first time, while its GPU kernels are compiled; about a minute after that).
@@ -177,7 +182,7 @@ async function make(a, ctx) {
     await hooks.post({ place: ctx.place, content: `🎵 The song "${a.title ?? caption.slice(0, 60)}" couldn't be started: ${err.message}` }).catch(() => {});
   });
   const warm = (await readiness()) === 'ready' ? '' : ' The music model is loading first (about a minute; longer on its very first start).';
-  return `Making ${count > 1 ? `${count} songs` : 'the song'} "${a.title ?? caption.slice(0, 80)}" in the background${lyrics ? ' with your lyrics' : ' (instrumental)'}.${warm} ${play && call ? 'It starts playing in the call as soon as its first audio is ready.' : 'It is posted in the channel when done.'} Tell Travis it's under way; don't wait for it.`;
+  return `Making ${count > 1 ? `${count} songs` : 'the song'} "${a.title ?? caption.slice(0, 80)}" in the background${lyrics ? ' with your lyrics' : ' (instrumental)'}.${warm} ${play && call ? 'It starts playing in the call as soon as its first audio is ready.' : 'It is posted in the channel when done.'} Tell ${OWNER} it's under way; don't wait for it.`;
 }
 
 // Starts a song (or count takes of it) on the service; resolves to the watches of each, which end when it's done.
@@ -622,7 +627,7 @@ export async function musicTool(a = {}, ctx = {}) {
       }
       case 'play': {
         const call = hooks.call();
-        if (!call) return 'Not in a voice call: join Travis\'s call with the voice tool first, then play.';
+        if (!call) return 'Not in a voice call: join ' + OWNER + '\'s call with the voice tool first, then play.';
         let items;
         // Kept songs and known playlists play straight from data/music; anything else asks the library first.
         const knownList = a.playlist && Object.entries(state.lists).find(([name]) => name.toLowerCase() === String(a.playlist).toLowerCase());
@@ -674,7 +679,7 @@ export async function musicTool(a = {}, ctx = {}) {
       }
       case 'radio': {
         const call = hooks.call();
-        if (!call) return 'Not in a voice call: join Travis\'s call with the voice tool first, then start the radio.';
+        if (!call) return 'Not in a voice call: join ' + OWNER + '\'s call with the voice tool first, then start the radio.';
         let playlist = null;
         if (a.playlist) {
           playlist = Object.keys(state.lists).find((n) => n.toLowerCase() === String(a.playlist).toLowerCase()) ?? Object.keys(state.lists).find((n) => n.toLowerCase().includes(String(a.playlist).toLowerCase()));
@@ -698,7 +703,7 @@ export async function musicTool(a = {}, ctx = {}) {
         Object.assign(g, { on: true, styles, count: n ? g.done + n : 0, playlist: a.playlist ?? null, instrumental: Boolean(a.instrumental), duration: Number(a.duration) > 0 ? Math.min(600, Number(a.duration)) : null, place: ctx.place ?? g.place ?? null, fails: 0 });
         state.gen = g; save();
         generate();
-        return `${was ? 'Changed the song making' : 'Making songs for the library'} in the background, one after another: ${styles.join('; ')}${g.instrumental ? ' (instrumental)' : ''}, ${g.count ? `${g.count - g.done} more` : 'until told to stop'}${g.playlist ? `, each put in the playlist "${g.playlist}"` : ''}. Each one is kept in the library and a line is posted when it's done${radio.on ? '; the radio takes each in as it\'s made' : ''}. Tell Travis it's going; don't wait for it.`;
+        return `${was ? 'Changed the song making' : 'Making songs for the library'} in the background, one after another: ${styles.join('; ')}${g.instrumental ? ' (instrumental)' : ''}, ${g.count ? `${g.count - g.done} more` : 'until told to stop'}${g.playlist ? `, each put in the playlist "${g.playlist}"` : ''}. Each one is kept in the library and a line is posted when it's done${radio.on ? '; the radio takes each in as it\'s made' : ''}. Tell ${OWNER} it's going; don't wait for it.`;
       }
       case 'generating': {
         const g = state.gen;
@@ -784,7 +789,7 @@ export async function musicTool(a = {}, ctx = {}) {
             () => hooks.post({ place: ctx.place, content: '🎵 The music model is loaded and ready.' }),
             (err) => { log('error', { where: 'music start', message: err.message }); return hooks.post({ place: ctx.place, content: `🎵 The music model didn't start: ${err.message}` }); },
           ).catch(() => {});
-          return 'Loading the music model now in the background (about a minute and a half; longer on its very first start). A note is posted in the channel when it is ready. Tell Travis it is loading; don\'t wait for it and don\'t call start again.';
+          return 'Loading the music model now in the background (about a minute and a half; longer on its very first start). A note is posted in the channel when it is ready. Tell ' + OWNER + ' it is loading; don\'t wait for it and don\'t call start again.';
         }
         const r = await readiness();
         if (r !== 'ready') return `The music service is ${r}.`;
@@ -803,12 +808,12 @@ export const MUSIC_TOOL = {
   type: 'function',
   function: {
     name: 'music',
-    description: 'Your music: songs made on this PC by the music model (ACE Music, whole songs with singing in 30 languages or instrumental, up to 10 minutes), played in the voice call, kept in a library with playlists. Requests come from Travis. '
+    description: 'Your music: songs made on this PC by the music model (ACE Music, whole songs with singing in 30 languages or instrumental, up to 10 minutes), played in the voice call, kept in a library with playlists. Requests come from ' + OWNER + '. '
       + 'make: a new song (caption: what it sounds like, as a list of genre, mood, instruments, voice, tempo, e.g. "dark synthwave, driving bass, breathy female vocal, 100 BPM"; lyrics: the words, which you write yourself when he wants singing, with section tags [Verse] [Chorus] [Bridge] [Outro] on their own lines; leave lyrics out or instrumental: true for no singing; duration in seconds (leave out to let the model decide); title; playlist: put it in this playlist when done (made if missing); count: up to 4 takes at once; play: false to not play it in the call). It runs in the background: in a call it starts playing while still being written; when done it is posted in the channel as an mp3. '
       + 'making: songs being made now. songs: the library (find: words; sort newest, oldest or liked). '
       + 'play: into the voice call (song: words of its title or its id; or playlist; or liked: true; shuffle; next: true to put it next; now: true to play it right away). The music keeps playing while you talk: your voice goes over it. queue, skip, stop (stop the music, the radio and the queue), pause, resume, shuffle (the queue), clear_queue, volume (0 to 150, percent; heard at once; 5 to 10 is quiet background music under the talk). '
       + 'radio: the library played nonstop in the background, shuffled, round and round, until stop (playlist: just that playlist; volume: set it at the same time, e.g. 8; now: true to start right away instead of after the song playing). Songs made while it\'s on join it as they finish. '
-      + 'generate: make songs for the library nonstop in the background, one after another (styles: the genres/moods/kinds of song Travis wants, taken in turn; count: how many, left out for until stopped; instrumental: true for no singing; playlist: put each in it; duration). Each song gets its own title, caption and lyrics written for it; each is kept and a line is posted when done. Given again while running, it changes the styles. generating: how it\'s going. stop_generating: stop after the song being made. '
+      + 'generate: make songs for the library nonstop in the background, one after another (styles: the genres/moods/kinds of song ' + OWNER + ' wants, taken in turn; count: how many, left out for until stopped; instrumental: true for no singing; playlist: put each in it; duration). Each song gets its own title, caption and lyrics written for it; each is kept and a line is posted when done. Given again while running, it changes the styles. generating: how it\'s going. stop_generating: stop after the song being made. '
       + 'playlists: every playlist. playlist: one playlist\'s songs. playlist_create (playlist: its name; songs: songs to put in it), playlist_add, playlist_remove (playlist, songs or song), playlist_rename (playlist, name), playlist_delete (the songs stay). '
       + 'rate (song; rating like, dislike or none), rename (song, name), post (song: posts its mp3 here), stop_making (song, or all being made). service: the music model\'s state (state start or stop to load it or free the card; it stops by itself when idle).',
     parameters: {

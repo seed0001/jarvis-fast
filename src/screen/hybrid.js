@@ -70,7 +70,7 @@ export class Hybrid {
 
     const notes = [];
     for (const { w } of ranked) {
-      if (ctx.signal?.aborted) { notes.push('stopped: Travis spoke'); break; }
+      if (ctx.signal?.aborted) { notes.push('stopped: the owner spoke'); break; }
       const ts = performance.now();
       let r;
       try {

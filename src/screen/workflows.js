@@ -193,7 +193,7 @@ export function describeStep(s) {
     case 'drag': return `drag from ${pct(s.from)} to ${pct(s.to)}${where}`;
     case 'scroll': return `scroll ${s.horizontal ? (s.clicks < 0 ? 'left' : 'right') : s.clicks < 0 ? 'down' : 'up'} ${Math.abs(s.clicks)}${where}`;
     case 'move': { const a = s.path?.[0], b = s.path?.at(-1); return `move the mouse from ${a?.[0]},${a?.[1]} to ${b?.[0]},${b?.[1]}${where}`; }
-    case 'type': return s.ask ? `type what Travis says for “${s.ask}” (asked each time; recorded as “${s.text.length > 40 ? s.text.slice(0, 37) + '…' : s.text}”)${where}` : `type “${s.text.length > 60 ? s.text.slice(0, 57) + '…' : s.text}”${where}`;
+    case 'type': return s.ask ? `type what the owner says for “${s.ask}” (asked each time; recorded as “${s.text.length > 40 ? s.text.slice(0, 37) + '…' : s.text}”)${where}` : `type “${s.text.length > 60 ? s.text.slice(0, 57) + '…' : s.text}”${where}`;
     case 'secret': return `you type your password${where}`;
     case 'key': return `press ${s.keys}${where}`;
     case 'open': return `open ${s.app}${s.args ? ' ' + s.args : ''}`;

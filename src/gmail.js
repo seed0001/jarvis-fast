@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT } from './config.js';
+import { ROOT, OWNER } from './config.js';
 import { log } from './log.js';
 
 // Travis's Gmail (2026-12-16, his word: "go through it and send emails and all that stuff"), through Google's own
@@ -127,7 +127,7 @@ export async function enableApis() {
 
 export async function accessToken() {
   const t = loadToken();
-  if (!t?.refresh_token) throw new Error('Google isn\'t signed in yet: Travis runs google-signin.bat in the jarvis-fast folder once.');
+  if (!t?.refresh_token) throw new Error('Google isn\'t signed in yet: ' + OWNER + ' runs google-signin.bat in the Jarvis folder once.');
   if (t.access_token && t.expires_at > Date.now()) return t.access_token;
   const c = client();
   if (!c) throw new Error(`the OAuth client file is missing (${CLIENT_FILE})`);
@@ -137,7 +137,7 @@ export async function accessToken() {
   const j = await r.json();
   if (!r.ok) {
     // invalid_grant: the sign-in was revoked or ran out (an app left in Testing loses it after 7 days).
-    throw new Error(j.error === 'invalid_grant' ? 'Google sign-in ran out or was revoked: Travis runs google-signin.bat again (and the Google Cloud app should be "In production" so it lasts).' : `Google token refresh failed: ${j.error_description ?? j.error ?? r.status}`);
+    throw new Error(j.error === 'invalid_grant' ? 'Google sign-in ran out or was revoked: ' + OWNER + ' runs google-signin.bat again (and the Google Cloud app should be "In production" so it lasts).' : `Google token refresh failed: ${j.error_description ?? j.error ?? r.status}`);
   }
   saveToken({ ...t, access_token: j.access_token, expires_at: Date.now() + (j.expires_in - 60) * 1000 });
   return j.access_token;
@@ -306,7 +306,7 @@ export const EMAIL_TOOL = {
   type: 'function',
   function: {
     name: 'email',
-    description: 'Travis\'s Gmail (his own account). Reading: inbox (newest in the inbox; unread only with unread), search (Gmail search words: from:, to:, subject:, is:unread, has:attachment, newer_than:2d, label:, older_than:, "exact words"), read (one message in full, by id), thread (the whole conversation, by id of any message in it or the thread), labels (his labels), drafts (his drafts), attachment (save a message\'s attachments to a folder on this PC, then read_file can open them), status (signed-in address and inbox counts). Writing: send (to, subject, body; cc, bcc, attachments as file paths), reply (id, body; all to reply to everyone), forward (id, to, body), draft (the same fields as send, or id + body for a draft reply; kept as a draft, not sent), send_draft (draft id), label / unlabel (ids, label: made if new), archive, mark_read, mark_unread, star, unstar, trash, untrash (ids: one or many). Write emails in Travis\'s voice as him, signed the way he signs, plain text. Going through his mail: inbox or search first, then read what matters. Every id comes from inbox, search, read or drafts. Never send, reply or forward anything Travis didn\'t ask for; the gate asks him before each new person.',
+    description: '' + OWNER + '\'s Gmail (his own account). Reading: inbox (newest in the inbox; unread only with unread), search (Gmail search words: from:, to:, subject:, is:unread, has:attachment, newer_than:2d, label:, older_than:, "exact words"), read (one message in full, by id), thread (the whole conversation, by id of any message in it or the thread), labels (his labels), drafts (his drafts), attachment (save a message\'s attachments to a folder on this PC, then read_file can open them), status (signed-in address and inbox counts). Writing: send (to, subject, body; cc, bcc, attachments as file paths), reply (id, body; all to reply to everyone), forward (id, to, body), draft (the same fields as send, or id + body for a draft reply; kept as a draft, not sent), send_draft (draft id), label / unlabel (ids, label: made if new), archive, mark_read, mark_unread, star, unstar, trash, untrash (ids: one or many). Write emails in ' + OWNER + '\'s voice as him, signed the way he signs, plain text. Going through his mail: inbox or search first, then read what matters. Every id comes from inbox, search, read or drafts. Never send, reply or forward anything ' + OWNER + ' didn\'t ask for; the gate asks him before each new person.',
     parameters: {
       type: 'object',
       properties: {
@@ -320,7 +320,7 @@ export const EMAIL_TOOL = {
         cc: { type: 'string', description: 'send/draft/reply: cc addresses' },
         bcc: { type: 'string', description: 'send/draft: bcc addresses' },
         subject: { type: 'string', description: 'send/draft' },
-        body: { type: 'string', description: 'send/reply/forward/draft: the text Travis\'s email says' },
+        body: { type: 'string', description: 'send/reply/forward/draft: the text ' + OWNER + '\'s email says' },
         all: { type: 'boolean', description: 'reply: reply to everyone on it' },
         attachments: { type: 'array', items: { type: 'string' }, description: 'send/reply/forward/draft: file paths on this PC to attach' },
         label: { type: 'string', description: 'label/unlabel: the label\'s name' },
@@ -337,7 +337,7 @@ const ids = (a) => asList(a.ids?.length ? a.ids : a.id);
 export async function emailTool(a = {}) {
   switch (a.action) {
     case 'status': {
-      if (!signedIn()) return `Not signed in. ${client() ? 'The OAuth client is in place; ' : `No OAuth client yet (${CLIENT_FILE}); then `}Travis runs google-signin.bat in the jarvis-fast folder.`;
+      if (!signedIn()) return `Not signed in. ${client() ? 'The OAuth client is in place; ' : `No OAuth client yet (${CLIENT_FILE}); then `}${OWNER} runs google-signin.bat in the Jarvis folder.`;
       const me = await api('GET', '/profile');
       const [inbox, unread] = await Promise.all([api('GET', '/labels/INBOX'), api('GET', '/labels/UNREAD')]);
       return `Signed in as ${me.emailAddress}. Inbox: ${inbox.messagesTotal} messages, ${inbox.messagesUnread} unread. Unread anywhere: ${unread.messagesTotal}. Mailbox total: ${me.messagesTotal}.`;
@@ -442,7 +442,7 @@ export async function emailTool(a = {}) {
         message = { raw: build({ ...a, to: asList(a.to).length ? a.to : p.to, cc: [...p.cc, ...asList(a.cc)], subject: p.subject, body: `${a.body ?? ''}${quoted(m)}`, inReplyTo: p.inReplyTo, references: p.references }).raw, threadId: p.threadId };
       } else message = { raw: build(a).raw };
       const d = await api('POST', '/drafts', { message });
-      return `Draft kept (draft ${d.id}), not sent. Travis can open it in Gmail's Drafts, or say send it.`;
+      return `Draft kept (draft ${d.id}), not sent. ${OWNER} can open it in Gmail's Drafts, or say send it.`;
     }
     case 'send_draft': {
       if (!a.id) return 'Error: send_draft needs the draft id.';

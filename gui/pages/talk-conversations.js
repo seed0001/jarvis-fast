@@ -94,7 +94,7 @@
       }
 
       function turnNodes(r) {
-        const who = r.guest ? r.guest : 'Travis';
+        const who = r.guest ? r.guest : api.owner;
         const note = r.stopped ? 'Stopped before he finished.' : r.error ? `Failed: ${r.error}` : null;
         const jarvis = bubble('Jarvis', r.text || (r.stopped || r.error ? '' : '(no words)'), { at: r.time + (r.ms ?? 0), tools: r.tools, note });
         const slot = claimSlot(r);
@@ -172,7 +172,7 @@
         } else if (e.kind === 'gui') {
           let t = live.get(e.id);
           if (e.phase === 'line') {
-            const travis = bubble('Travis', e.text, { where: 'Jarvis window', at: e.at });
+            const travis = bubble(api.owner, e.text, { where: 'Jarvis window', at: e.at });
             const jarvis = bubble('Jarvis', '', {});
             jarvis.classList.add('pending');
             const status = el('div.msg-status', { text: 'Waiting for his turn…' });

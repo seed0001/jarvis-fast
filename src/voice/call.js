@@ -3,7 +3,7 @@ import {
   AudioPlayerStatus, VoiceConnectionStatus, EndBehaviorType, NoSubscriberBehavior, StreamType,
 } from '@discordjs/voice';
 import OpusScript from 'opusscript';
-import { config, isOwner } from '../config.js';
+import { config, isOwner, OWNER } from '../config.js';
 import { log } from '../log.js';
 import { turn } from '../brain.js';
 import { hear } from './hearing.js';
@@ -150,7 +150,7 @@ class Call {
   async heard(userId, pcm, endedAt) {
     const owner = isOwner(userId);
     const member = this.guild.members.cache.get(userId) ?? (await this.guild.members.fetch(userId).catch(() => null));
-    const who = owner ? 'Travis' : (member?.displayName ?? 'Someone');
+    const who = owner ? OWNER : (member?.displayName ?? 'Someone');
     let text;
     try { text = await hear(pcm); }
     catch (err) { log('error', { where: 'hearing', who, message: err.message }); if (owner) this.post(`🔇 Couldn't hear that: ${err.message}`); return; }
@@ -230,7 +230,7 @@ class Call {
     if (owner && (wakes(text) || protest)) this.answer(text, endedAt);
     else if (guest && wakes(text)) {
       // Travis comes first: while he's being answered, a guest's line waits (the latest one) and is answered after.
-      if (this.work && !this.work.guest) { this.guestNext = { text, guest }; log('voice', { message: 'guest line waits for Travis\'s answer', who }); }
+      if (this.work && !this.work.guest) { this.guestNext = { text, guest }; log('voice', { message: 'guest line waits for the owner\'s answer', who }); }
       else this.answer(text, endedAt, guest);
     } else {
       memory.roomLine(who, text);

@@ -114,24 +114,41 @@ front of it. Memory consolidation, intake, pressure and background thinking all 
 
 ## Installation
 
-> **New here?** Follow the step-by-step [onboarding guide](docs/ONBOARDING.md). It covers creating the Discord bot,
-> every key and setting, the optional modules, and checks at each stage.
+**Download [Jarvis-Setup.exe](https://github.com/seed0001/jarvis-fast/releases/latest/download/Jarvis-Setup.exe) and
+run it.** That is the whole install. You never edit a settings file by hand.
 
-```powershell
-git clone https://github.com/seed0001/jarvis-fast.git
-cd jarvis-fast
-npm install
-cd gui
-npm install
-cd ..
-```
+1. **Jarvis-Setup.exe** asks where Jarvis should live, installs Node.js if the PC doesn't have it, downloads the
+   latest release (about 460 MB) and installs his parts.
+2. **The guided setup** opens in its own window, and Jarvis talks you through it out loud. You can talk back or type
+   a question at any point. It covers, in order:
 
-Then create `.env` in the project root (see [Configuration](#configuration)).
+   | Screen | What happens |
+   | --- | --- |
+   | Welcome | What Jarvis is and what the next minutes hold |
+   | Your PC | Every requirement checked and explained, with one-click fixes |
+   | How he works | A tour of the whole system: ear, voice, memory, tools, the approval gate |
+   | Discord | Creating the bot, with a picture of each portal screen; the token is checked live and your server and owner ids are read for you |
+   | Keys | One card per service: what it is for, what it costs, where to get it, a paste box, and a live check |
+   | Make him yours | Your name, his personality, his voice (with previews) and your standing rules |
+   | Models | Each local model: what it does, its size, the hardware it wants and whether this PC fits; downloads with progress and checksums |
+   | Connections | Google, GitHub, coding subscriptions, the system monitor |
+   | Finish | A summary, then Jarvis starts, comes online in Discord and sends you a hello |
+
+3. **Come back any time.** `setup.bat` in his folder opens the same setup again: it shows what is set, lets you
+   change anything, and carries on where you stopped.
+
+> Windows may show "Windows protected your PC" the first time, because the exe is not code-signed. Choose
+> **More info**, then **Run anyway**. The exe asks for administrator rights because installing Node.js needs them.
+
+The [onboarding guide](docs/ONBOARDING.md) describes every screen in detail.
+
+**From source** (for developers): `git clone https://github.com/seed0001/jarvis-fast.git`, `npm install`, then run
+`setup.bat` (or `start.bat`, which opens setup by itself when there is no `.env` yet).
 
 ### Large files not in the repository
 
-Models, virtual environments, binaries and personal data are kept out of git. Put them in these places for the
-features that need them:
+Models, virtual environments, binaries and personal data are kept out of git. Setup's **Models** screen downloads
+and places them for you; this is where they go:
 
 | Path | Contents |
 | --- | --- |
@@ -147,7 +164,8 @@ features that need them:
 
 ## Configuration
 
-All settings live in `.env` in the project root. Only the first group is needed to start.
+The guided setup writes all of this for you. This section is the reference for what it writes: every setting lives
+in `.env` in the project root, and only the first group is needed to start.
 
 **Core**
 
@@ -157,6 +175,7 @@ All settings live in `.env` in the project root. Only the first group is needed 
 | `CLIENT_ID` | Discord application id |
 | `GUILD_ID` | Your Discord server id |
 | `OWNER_IDS` | Comma-separated Discord user ids Jarvis takes orders from |
+| `OWNER_NAME` | The name Jarvis knows his owner by (set once: his memory files your profile under it) |
 | `OPENROUTER_API_KEY` | OpenRouter key for conversation |
 
 **Models**
@@ -218,7 +237,8 @@ asking Jarvis. Other live settings are in `config/` (`names.json`, `pressure.jso
 
 | Start | What it does |
 | --- | --- |
-| `start.bat` | Starts Jarvis as administrator, installs dependencies on first run, and restarts him if he exits |
+| `start.bat` | Starts Jarvis as administrator and restarts him if he exits. Opens the guided setup instead when he isn't set up yet |
+| `setup.bat` | Opens the guided setup: first-time setup, or changing keys, voice, persona, models and connections later |
 | `jarvis-gui.bat` | Opens the desktop window |
 | `google-signin.bat` | One-time Google account sign-in |
 | `npm start` | Runs Jarvis once in the current terminal (no supervisor, no admin) |
@@ -226,7 +246,7 @@ asking Jarvis. Other live settings are in `config/` (`names.json`, `pressure.jso
 Once he is online, message him in a DM, name him in a channel, or use `/join` (or "Jarvis, join me") to bring him
 into your voice channel.
 
-> Jarvis shares a Discord login with other bots in this family. Run only one bot on the same token at a time.
+> Run only one copy of Jarvis on the same Discord bot token at a time.
 
 ## Updates
 

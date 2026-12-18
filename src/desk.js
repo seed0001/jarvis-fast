@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, openSync, writeSync, fsyncSync, closeSync, renameSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR, OWNER } from './config.js';
 import { log } from './log.js';
 import * as audit from './audit.js';
 
@@ -76,7 +76,7 @@ export async function statusTool({ action = 'status', set, run, n }) {
 export async function trainingTool(a, startJob) {
   const job = async (name, args) => {
     const started = await startJob({ name, cwd: AIEVO, command: `$env:AMY_DESK_BY = 'Jarvis'; & ${q(PY)} ${q(DESK)} ${args.map((x) => q(x)).join(' ')}` });
-    return `${started}\nI'll tell Travis when it's done (the desk watcher), and job_status or amy_training_status shows it as it goes.`;
+    return `${started}\nI'll tell ${OWNER} when it's done (the desk watcher), and job_status or amy_training_status shows it as it goes.`;
   };
   switch (a.action) {
     case 'make': {
@@ -156,7 +156,7 @@ function runNews(st, seen) {
     }
   }
   if (st.phase === 'done' && was.phase !== 'done') {
-    const tried = (st.samples ?? []).map((s) => `Travis: ${s.travis}\nAmy: ${s.amy}`).join('\n');
+    const tried = (st.samples ?? []).map((s) => `${OWNER}: ${s.travis}\nAmy: ${s.amy}`).join('\n');
     out.push({
       text: `Amy's training is done, sir: ${st.version} (run ${st.run}), loss ${st.loss_first} → ${st.loss}, ${ago(st.train_seconds ?? 0)} on the card. She's back online on it.${tried ? `\nTried on three lines:\n${tried}` : ''}`,
       spoken: `Sir, Amy's training is done. She's back online on ${st.version.replace(/-/g, ' ')}, and her loss went from ${st.loss_first} to ${st.loss}.`,

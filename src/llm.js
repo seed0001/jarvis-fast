@@ -1,4 +1,4 @@
-import { config } from './config.js';
+import { config, OWNER } from './config.js';
 import { log } from './log.js';
 
 // OpenRouter writes every reply, streamed: in voice the first sentence is spoken while the rest is still being
@@ -56,7 +56,7 @@ const callerFile = () => (new Error().stack?.split('\n').slice(3).map((l) => l.m
 const ANNOUNCED = /\b(let me|i'll|i will|i'm going to|i am going to|going to|i'm gonna|one (moment|sec))\b[^.?!]{0,100}\b(check|look|pull|find|sample|read|search|download|grab|open|list|run|start|see|get|fetch|make|train|compile|show)\b/i;
 const NUDGE = '(You said you would do that, but no tool was called. Do it now with the tools, in this same reply. Don\'t announce it again.)';
 // Added to a send-back when the answer was already said out loud: anything written now is not spoken.
-const SAID_ALREADY = '(Everything you wrote above was already said out loud to Travis. Don\'t write it again in any words: if there\'s a step to take, take it with the tool; if not, reply with only the word DONE.)';
+const SAID_ALREADY = '(Everything you wrote above was already said out loud to ' + OWNER + '. Don\'t write it again in any words: if there\'s a step to take, take it with the tool; if not, reply with only the word DONE.)';
 const ONLY_DONE = /^\W*done\W*$/i; // that answer: nothing more to say (an empty one would read as a blocked request)
 // Never when he's stopping or waiting, or Travis said to stop. Found 2026-12-02: "I'll stop. I won't run anything else"
 // read as "I'll ... run" and he was pushed to act twice right after Travis told him to stop.
@@ -85,7 +85,7 @@ function untilRepeat(text) {
 // tool giving the same error in STUCK_ERROR steps whatever it was sent, ends it: the call is not run again, and in a
 // reply to Travis the tools go off and he's told what failed. (A worker, own, keeps its other tools.)
 const STUCK_CALL = 3, STUCK_ERROR = 4;
-const STUCK = '(Stopped: this call keeps failing the same way, so your tools are off for the rest of this reply. Tell Travis now, in one or two short sentences, what you were doing, that it failed, and what it needs. Don\'t apologise over and over and don\'t say you\'ll try again.)';
+const STUCK = '(Stopped: this call keeps failing the same way, so your tools are off for the rest of this reply. Tell ' + OWNER + ' now, in one or two short sentences, what you were doing, that it failed, and what it needs. Don\'t apologise over and over and don\'t say you\'ll try again.)';
 const STUCK_WORKER = '(Not run: this exact call has failed the same way several times. Do it a different way, or finish the step as failed and say why.)';
 export function stuckWatch() {
   const calls = new Map(), errors = new Map();

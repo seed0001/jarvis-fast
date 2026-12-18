@@ -1,4 +1,5 @@
 import { writeWho } from './slots.js';
+import { OWNER } from './config.js';
 import { log } from './log.js';
 
 // The claim check (Travis, 2026-12-17): how much of a reply came from what Jarvis was given, and how much the model
@@ -92,7 +93,7 @@ Look over your draft and the check together, then write the one answer ${speaker
 - Keep everything the draft did or said it did that the tool results back.
 ${voice ? '- This is spoken out loud in a voice call: plain speech, no lists, no markdown.\n' : ''}Write only the answer itself: no notes about the draft or the check.`;
 
-export async function revise(grounds, draft, { speaker = 'Travis', voice = false, temperature } = {}) {
+export async function revise(grounds, draft, { speaker = OWNER, voice = false, temperature } = {}) {
   if (!grounds || !String(draft ?? '').trim()) return { text: draft, check: null };
   const checked = await check(grounds, draft);
   if (!checked) return { text: draft, check: null };

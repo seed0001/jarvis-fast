@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR, OWNER } from './config.js';
 import { log } from './log.js';
 import * as db from './memory-db.js';
 import * as subscriptions from './subscriptions.js';
@@ -46,18 +46,18 @@ function recentThoughts(n = 12) {
   return readFileSync(THOUGHTS, 'utf8').trim().split('\n').slice(-n).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 }
 
-const SYSTEM = `You are Jarvis, Travis's AI on his Windows PC (he builds AI bots, apps, games and websites with a group of friends on Discord). It has gone quiet, and you are thinking in the background about the recent conversation: privately, for yourself, not talking to anyone.
+const SYSTEM = `You are Jarvis, ${OWNER}'s AI on their Windows PC. It has gone quiet, and you are thinking in the background about the recent conversation: privately, for yourself, not talking to anyone.
 
 Work out:
 1. topics: the subjects the conversation keeps coming back to or that are open, merged with the topics you were already tracking (keep their names when it's the same subject). For each: name (2-6 words), status (open, in progress, settled or dropped), and where it stands in one or two sentences: what was decided, what's still open.
-2. thoughts: concrete ways you could help with what they're actually on. Each one is one of: build (something you or Travis could build), gap (something they aren't seeing: a missing piece, a contradiction, a step skipped), loose_end (something said and never finished), follow_up (something you said you'd do, or should check), risk (something likely to go wrong). Be specific: name the thing, the project, the file, the person. No generic advice, nothing already done, nothing you already thought of before (listed below). Zero to four thoughts; none is fine when there's nothing real.
-3. bring_up: the ONE thought most worth telling Travis next time he talks to you, in one or two plain sentences as you'd say it to him. Empty when nothing is worth his time.
+2. thoughts: concrete ways you could help with what they're actually on. Each one is one of: build (something you or ${OWNER} could build), gap (something they aren't seeing: a missing piece, a contradiction, a step skipped), loose_end (something said and never finished), follow_up (something you said you'd do, or should check), risk (something likely to go wrong). Be specific: name the thing, the project, the file, the person. No generic advice, nothing already done, nothing you already thought of before (listed below). Zero to four thoughts; none is fine when there's nothing real.
+3. bring_up: the ONE thought most worth telling ${OWNER} next time they talk to you, in one or two plain sentences as you'd say it to them. Empty when nothing is worth their time.
 
-Only what's really in the conversation: never invent events, plans or people. Travis's lines matter most; other people in the room count too, but you work for Travis.
+Only what's really in the conversation: never invent events, plans or people. ${OWNER}'s lines matter most; other people in the room count too, but you work for ${OWNER}.
 
 Answer with ONLY a JSON object: {"topics": [{"name": "...", "status": "...", "where": "..."}], "thoughts": [{"kind": "...", "topic": "...", "text": "..."}], "bring_up": "..."}`;
 
-const who = (r) => (r.role === 'room' ? r.who : r.role === 'user' ? (r.who || 'Travis') : 'Jarvis');
+const who = (r) => (r.role === 'room' ? r.who : r.role === 'user' ? (r.who || OWNER) : 'Jarvis');
 const clock = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 let busy = false;
@@ -97,7 +97,7 @@ async function think({ forced = false } = {}) {
     const thoughts = (Array.isArray(j.thoughts) ? j.thoughts : []).filter((t) => t?.text).slice(0, 4);
     for (const t of thoughts) appendFileSync(THOUGHTS, `${JSON.stringify({ at: now, kind: String(t.kind ?? 'thought'), topic: String(t.topic ?? ''), text: String(t.text).trim() })}\n`);
     let bring = String(j.bring_up ?? '').trim();
-    if (bring && touchesRefusal(bring)) { log('thinking', { message: 'dropped a thought to bring up: Travis said no to that', text: bring.slice(0, 200) }); bring = ''; }
+    if (bring && touchesRefusal(bring)) { log('thinking', { message: 'dropped a thought to bring up: the owner said no to that', text: bring.slice(0, 200) }); bring = ''; }
     if (bring) state.pending = { at: now, text: bring };
     state.lastAt = Date.now();
     state.lastLine = last.created_at;
@@ -125,7 +125,7 @@ export function head() {
   const p = state.pending;
   if (!p || Date.now() - Date.parse(p.at) > BRING_UP_FOR_MS) return '';
   if (touchesRefusal(p.text)) { state.pending = null; saveState(); return ''; } // turned down since it was thought
-  return `Something you worked out while it was quiet (${Math.round((Date.now() - Date.parse(p.at)) / 60_000)} min ago), thinking over the conversation: "${p.text}"\nBring it up only if it fits what Travis just said or there's a natural moment, briefly and in your own words; never force it. If it doesn't fit now, leave it.`;
+  return `Something you worked out while it was quiet (${Math.round((Date.now() - Date.parse(p.at)) / 60_000)} min ago), thinking over the conversation: "${p.text}"\nBring it up only if it fits what ${OWNER} just said or there's a natural moment, briefly and in your own words; never force it. If it doesn't fit now, leave it.`;
 }
 // He replied to Travis with it on his mind: it's spent either way (brought up or judged not to fit).
 export function delivered() {
@@ -142,7 +142,7 @@ export async function thinkingTool(a = {}) {
   if (action === 'now') {
     const r = await think({ forced: true });
     if (typeof r === 'string') return r;
-    return `Thought it over now.\nTopics:\n${r.topics.slice(0, 15).map((t) => `- ${t.name} [${t.status}]: ${t.where}`).join('\n') || '(none)'}\nNew thoughts:\n${r.thoughts.map((t) => `- (${t.kind}) ${t.text}`).join('\n') || '(none)'}${r.bring ? `\nWorth telling Travis: ${r.bring}` : ''}`;
+    return `Thought it over now.\nTopics:\n${r.topics.slice(0, 15).map((t) => `- ${t.name} [${t.status}]: ${t.where}`).join('\n') || '(none)'}\nNew thoughts:\n${r.thoughts.map((t) => `- (${t.kind}) ${t.text}`).join('\n') || '(none)'}${r.bring ? `\nWorth telling ${OWNER}: ${r.bring}` : ''}`;
   }
   const t = topics();
   const th = recentThoughts(10);

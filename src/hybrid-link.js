@@ -42,7 +42,7 @@ const turnText = (e) => e.type === 'turn' ? `turn ${e.turn}: ${e.taskId} -> ${e.
     : e.type === 'blocked' ? `blocked ${e.taskId} after ${e.attempts} attempts: ${e.reason}` : null;
 
 export async function hybridAgentTool({ action, isolated = false, keep = false, max_turns } = {}, ctx = {}) {
-  if (ctx.guest) return 'Error: the hybrid agent is Travis\'s only.'; // tools.js refuses guests first; this is the second lock
+  if (ctx.guest) return 'Error: the hybrid agent is the owner\'s only.'; // tools.js refuses guests first; this is the second lock
   if (!['run', 'status', 'resume'].includes(action)) return 'Error: action is run, status or resume.';
   const h = home();
   const entry = path.join(h, 'src', 'agent', 'run.mjs');

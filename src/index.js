@@ -2,7 +2,7 @@ import { Client, Events, GatewayIntentBits, Partials, MessageFlags, ChannelType,
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { config, isOwner, DATA_DIR } from './config.js';
+import { config, isOwner, DATA_DIR, OWNER } from './config.js';
 import { log } from './log.js';
 import { turn, setDiscordTools } from './brain.js';
 import { onBlocked } from './llm.js';
@@ -62,9 +62,9 @@ async function voiceTool({ action }) {
     return `Left ${c.channelName}.`;
   }
   const channel = await ownerVoiceChannel();
-  if (!channel) return 'Travis is not in a voice channel right now, so there is nothing to join.';
+  if (!channel) return OWNER + ' is not in a voice channel right now, so there is nothing to join.';
   const c = await join(channel, lastText ?? channel);
-  return `In ${c.channelName}, listening to Travis.`;
+  return `In ${c.channelName}, listening to ${OWNER}.`;
 }
 
 function restartSelf() {
@@ -106,7 +106,7 @@ scholar.setAnnouncer(async ({ topic, failed, spoken, short, file, name, asked, p
   if (quiet) { log('research', { message: 'his own research is switched off; the report is in the channel only, not said', topic }); return; }
   if (c && !inText) {
     const said = await c.speakUp(spoken);
-    if (said) mind.said(spoken, asked ? 'Travis' : null);
+    if (said) mind.said(spoken, asked ? OWNER : null);
     log('research', { message: said ? 'spoke up with the report' : 'no quiet moment in 10 minutes; the report is in the channel only', topic });
   }
 });
@@ -137,7 +137,7 @@ desk.setAnnouncer(async ({ text, spoken }) => {
   }
   if (!sent) await lastText?.send({ content: `🧠 ${text}`.slice(0, 2000), allowedMentions: { parse: [] } });
   const c = current();
-  if (c && spoken) { const said = await c.speakUp(spoken); if (said) mind.said(spoken, 'Travis'); }
+  if (c && spoken) { const said = await c.speakUp(spoken); if (said) mind.said(spoken, OWNER); }
 });
 
 // The PC and the home network (machine.js): alerts and security changes go to Travis in a DM, and only a DM.
@@ -161,7 +161,7 @@ screen.setAnnouncer(async ({ text, spoken }) => {
   const to = dm ?? lastText;
   for (const chunk of split(text)) await to?.send({ content: chunk, allowedMentions: { parse: [] } }).catch((err) => log('error', { where: 'screen notice', message: err.message }));
   const c = current();
-  if (c && spoken) { const said = await c.speakUp(spoken); if (said) mind.said(spoken, 'Travis'); }
+  if (c && spoken) { const said = await c.speakUp(spoken); if (said) mind.said(spoken, OWNER); }
 });
 
 // An empty answer from the model anywhere but a turn (a turn says it in the reply): Travis gets a DM at once with
@@ -198,7 +198,7 @@ projects.setDiscord({
     const norm = (s) => String(s).toLowerCase().replace(/^#/, '').replace(/[\s_]+/g, '-').trim();
     const postable = guild ? [...guild.channels.cache.values()].filter((c) => POSTABLE.has(c.type)) : [];
     return Promise.all(names.map(async (asked) => {
-      if (/^(dm|dms|me|my dms?|direct messages?|private)$/i.test(asked.trim())) { const dm = await ownerDm(); return dm ? { asked, id: dm.id, name: 'DM to Travis' } : { asked }; }
+      if (/^(dm|dms|me|my dms?|direct messages?|private)$/i.test(asked.trim())) { const dm = await ownerDm(); return dm ? { asked, id: dm.id, name: `DM to ${OWNER}` } : { asked }; }
       const want = norm(asked.replace(/^<#(\d+)>$/, '$1'));
       const c = postable.find((x) => x.id === want) ?? postable.find((x) => norm(x.name) === want) ?? postable.find((x) => norm(x.name).includes(want));
       return c ? { asked, id: c.id, name: c.name } : { asked };
@@ -218,7 +218,7 @@ projects.setDiscord({
       }
     }
     const c = current();
-    if (c && spoken) c.speakUp(spoken).then((said) => { if (said) mind.said(spoken, 'Travis'); }).catch(() => {});
+    if (c && spoken) c.speakUp(spoken).then((said) => { if (said) mind.said(spoken, OWNER); }).catch(() => {});
   },
   // Where a worker's question would be asked (none should be: starting the project approved its ordinary calls).
   place: (p) => (p.channels?.[0]?.id ? `text:${p.channels[0].id}` : `project:${p.id}`),
@@ -264,7 +264,7 @@ guests.setHooks({
   },
   told: async ({ id, place }) => {
     const ch = await placeChannel(place, id);
-    await ch?.send({ content: `<@${id}> Travis approved you. You can talk to me now.`, allowedMentions: { users: [id] } });
+    await ch?.send({ content: `<@${id}> ${OWNER} approved you. You can talk to me now.`, allowedMentions: { users: [id] } });
   },
 });
 // Someone not on the list spoke to him: Travis is asked once (a DM with Approve / Deny), and they're told once.
@@ -276,7 +276,7 @@ async function guestRequest({ id, name, text, place, reply }) {
   await dm?.send({ content: `🛂 **${name}** (<@${id}>) wants to talk to me ${where}: "${String(text).slice(0, 300)}"\nApprove them? (Approved people can talk with me and ask for music, searches, research and projects; never anything that changes the PC.)`.slice(0, 2000),
     components: buttons(`guest:approve:${id}`, `guest:deny:${id}`, 'Approve', 'Deny'), allowedMentions: { parse: [] } })
     .catch((err) => log('error', { where: 'guest request dm', message: err.message }));
-  await reply?.('I need Travis\'s okay before I can talk with you. I\'ve asked him.').catch(() => {});
+  await reply?.('I need ' + OWNER + '\'s okay before I can talk with you. I\'ve asked him.').catch(() => {});
   return state;
 }
 // In the call, someone not on the list saying "Jarvis": the same, told in the call's text channel (voice/call.js).
@@ -293,13 +293,13 @@ async function coderNote() {
   try { text = readFileSync(CODER_NOTE, 'utf8').trim(); rmSync(CODER_NOTE, { force: true }); } catch (err) { log('error', { where: 'coder note', message: err.message }); return; }
   if (!text) return;
   log('coder-note', { text });
-  memory.roomLine('The coder (a note left for you, to pass on to Travis)', text, 'coder');
+  memory.roomLine(`The coder (a note left for you, to pass on to ${OWNER})`, text, 'coder');
   const line = `Sir, word from the coder. ${text}`;
   const c = current();
   // In a call: said out loud (speakUp posts what he said in the call's text channel itself).
   if (c) {
     const said = await c.speakUp(line);
-    if (said) mind.said(line, 'Travis');
+    if (said) mind.said(line, OWNER);
     log('coder-note', { message: said ? 'said out loud in the call' : 'no quiet moment in 10 minutes; posted only' });
     if (said && config.voice.postTranscripts && c.text) return;
   }
@@ -322,6 +322,18 @@ client.once(Events.ClientReady, async (c) => {
   decide.start().catch((err) => log('error', { where: 'decision engine', message: err.message })); // laya on the CPU (decide.js), about a minute to load
   warmBackup().catch(() => {}); // the backup ear, loaded now (its failure is logged; the next line tries again)
   updater.start(); // new releases on GitHub (updater.js): checked a minute from now and every few hours; Travis told once each
+  // Setup just finished (setup/server.mjs leaves data/setup/greet.json): say hello to the owner in a DM, once.
+  const greet = path.join(DATA_DIR, 'setup', 'greet.json');
+  if (existsSync(greet)) {
+    try {
+      const dm = await ownerDm();
+      if (dm) {
+        await dm.send(`Hello, ${OWNER}. Setup is finished and I'm online. Talk to me here, in any channel of your server, or join a voice channel and say my name. To change anything you chose, open setup.bat in my folder.`);
+        rmSync(greet, { force: true });
+        log('setup', { message: 'said hello to the owner after setup' });
+      } else log('error', { where: 'setup hello', message: 'no DM with the owner could be opened (OWNER_IDS)' });
+    } catch (err) { log('error', { where: 'setup hello', message: err.message }); }
+  }
   // Back from a restart (his own): the same text channel. Any start: into Travis's voice call if he's in one. Found
   // 2026-12-02: started any other way (start.bat after a crash, or his window closed and opened), he stayed out of the
   // call and didn't hear a word Travis said there.
@@ -335,7 +347,7 @@ client.once(Events.ClientReady, async (c) => {
   const channel = await ownerVoiceChannel();
   if (channel) {
     await join(channel, lastText ?? channel).catch((err) => log('error', { where: 'join on start', message: err.message }));
-    log('voice', { message: `joined ${channel.name} on start (Travis is in it)` });
+    log('voice', { message: `joined ${channel.name} on start (${OWNER} is in it)` });
   }
   if (marker) lastText?.send({ content: 'Back online, sir.', allowedMentions: { parse: [] } }).catch(() => {});
   let noting = false;
@@ -358,7 +370,7 @@ guiLink.setHooks({
   ownerChannel: ownerVoiceChannel,
   discord: () => client,
   restart: restartSelf,
-  told: async (e) => { const ch = await placeChannel(e.place, e.id); await ch?.send({ content: `<@${e.id}> Travis approved you. You can talk to me now.`, allowedMentions: { users: [e.id] } }); },
+  told: async (e) => { const ch = await placeChannel(e.place, e.id); await ch?.send({ content: `<@${e.id}> ${OWNER} approved you. You can talk to me now.`, allowedMentions: { users: [e.id] } }); },
 });
 guiLink.start();
 // Updates (updater.js): a new release is told to Travis in his DM once per version; updating restarts him into it.
@@ -380,7 +392,7 @@ function posted(message) {
     !message.content && message.embeds.length ? `(embed: ${message.embeds.map((e) => [e.title, e.description].filter(Boolean).join(': ')).join(' | ').slice(0, 600)})` : ''].filter(Boolean).join(' ').trim();
   if (!text) return;
   const owner = isOwner(message.author.id);
-  const who = `${owner ? 'Travis' : (message.member?.displayName ?? message.author.globalName ?? message.author.username)}${message.author.bot ? ' (bot)' : ''} in #${message.channel.name}`;
+  const who = `${owner ? OWNER :(message.member?.displayName ?? message.author.globalName ?? message.author.username)}${message.author.bot ? ' (bot)' : ''} in #${message.channel.name}`;
   memory.roomLine(who, text, `#${message.channel.name}`);
 }
 
@@ -459,7 +471,7 @@ function guestMessage(message) {
 client.on(Events.InteractionCreate, async (i) => {
   if (i.isButton()) return guestButton(i).catch((err) => log('error', { where: 'guest button', message: err.message }));
   if (!i.isChatInputCommand()) return;
-  if (!isOwner(i.user.id)) return i.reply({ content: 'I only take orders from Travis.', flags: MessageFlags.Ephemeral }).catch(() => {});
+  if (!isOwner(i.user.id)) return i.reply({ content: `I only take orders from ${OWNER}.`, flags: MessageFlags.Ephemeral }).catch(() => {});
   try {
     if (i.commandName === 'join') {
       lastText = i.channel ?? lastText;
@@ -480,7 +492,7 @@ client.on(Events.InteractionCreate, async (i) => {
 async function guestButton(i) {
   const [kind, a, b] = String(i.customId).split(':');
   if (kind !== 'guest' && kind !== 'ask') return;
-  if (!isOwner(i.user.id)) return i.reply({ content: 'Only Travis can answer that.', flags: MessageFlags.Ephemeral });
+  if (!isOwner(i.user.id)) return i.reply({ content: `Only ${OWNER} can answer that.`, flags: MessageFlags.Ephemeral });
   if (kind === 'ask') {
     const q = asks.get(a);
     if (!q) return i.update({ content: `${i.message.content}\n*Already settled.*`.slice(0, 2000), components: [] });
@@ -494,7 +506,7 @@ async function guestButton(i) {
     const e = guests.approve(b);
     await i.update({ content: `${i.message.content}\n**Approved.** ${name} can talk to me now.`.slice(0, 2000), components: [] });
     const ch = await placeChannel(e.place, b);
-    await ch?.send({ content: `<@${b}> Travis approved you. You can talk to me now.`, allowedMentions: { users: [b] } }).catch(() => {});
+    await ch?.send({ content: `<@${b}> ${OWNER} approved you. You can talk to me now.`, allowedMentions: { users: [b] } }).catch(() => {});
   } else {
     guests.deny(b);
     await i.update({ content: `${i.message.content}\n**Turned down.** I'll ignore ${name}.`.slice(0, 2000), components: [] });
@@ -505,7 +517,7 @@ async function guestButton(i) {
 client.on(Events.VoiceStateUpdate, (before, after) => {
   const c = current();
   if (!c || !isOwner(after.id)) return;
-  if (before.channelId === c.channelId && after.channelId !== c.channelId) c.leave('Travis left');
+  if (before.channelId === c.channelId && after.channelId !== c.channelId) c.leave(`${OWNER} left`);
 });
 
 client.on(Events.ShardDisconnect, (e) => log('gateway', { message: `disconnected (code ${e?.code})` }));

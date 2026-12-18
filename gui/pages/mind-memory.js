@@ -5,13 +5,14 @@
 (() => {
   const { el, time, ago, toast, action } = ui;
   const CAT = { background: 'Background', work: 'Work', preferences: 'Preferences', personal: 'Personal', other: 'Other' };
-  const ROLE = { user: 'Travis', assistant: 'Jarvis', room: 'Room', system: 'Note' };
+  const OWNER = api.owner;
+  const ROLE = { user: OWNER, assistant: 'Jarvis', room: 'Room', system: 'Note' };
   const num = (n) => Number(n ?? 0).toLocaleString();
 
   window.pages ??= {};
   window.pages['Mind/Memory'] = {
     mount(root) {
-      let data = null, person = localStorage.getItem('jarvis-memory-person') || 'Travis', facts = [];
+      let data = null, person = localStorage.getItem('jarvis-memory-person') || OWNER, facts = [];
 
       // ---- how much he holds ----
       const statLine = el('div.stat-line');
@@ -99,8 +100,8 @@
             }, 'small.danger')));
       }
       function drawFacts() {
-        profHead.replaceChildren(document.createTextNode(person === 'Travis' ? 'Your profile' : `${person}'s profile`), el('span.count', { text: String(facts.length || '') }));
-        profSub.textContent = person === 'Travis' ? 'What he knows about you. Your own words never fade; what he drew from talk fades when it isn\'t used (half gone in 30 days, dropped under 0.25).' : `What he knows about ${person}, kept apart from yours.`;
+        profHead.replaceChildren(document.createTextNode(person === OWNER ? 'Your profile' : `${person}'s profile`), el('span.count', { text: String(facts.length || '') }));
+        profSub.textContent = person === OWNER ? 'What he knows about you. Your own words never fade; what he drew from talk fades when it isn\'t used (half gone in 30 days, dropped under 0.25).' : `What he knows about ${person}, kept apart from yours.`;
         const by = new Map();
         for (const f of facts) by.set(f.category, [...(by.get(f.category) ?? []), f]);
         factBox.replaceChildren(...(facts.length ? Object.keys(CAT).filter((c) => by.has(c)).map((c) => el('div.rgroup', {}, el('div.rgroup-name', { text: `${CAT[c]} (${by.get(c).length})` }), ...by.get(c).map(factRow)))
@@ -117,9 +118,9 @@
         const r = data.recall;
         recallLine.textContent = `Remembering on his own: eagerness ${r.eagerness} (he searches back on ${r.weakNeeded} weak hint${r.weakNeeded === 1 ? '' : 's'} or one strong one, keeps lines at least ${r.minScore.toFixed(2)} close). It rises when you tell him he remembered wrong and eases when you confirm.${r.changes[0] ? ` Last change ${time(r.changes[0].at)}: ${r.changes[0].from} to ${r.changes[0].to}.` : ''}`;
         peopleCount.textContent = data.people.length || '';
-        if (!data.people.some((p) => p.person === person)) person = 'Travis';
+        if (!data.people.some((p) => p.person === person)) person = OWNER;
         peopleBox.replaceChildren(...data.people.map((p) => el(`button.wf.pick-row${p.person === person ? '.on' : ''}`, { type: 'button', onclick: async () => { person = p.person; localStorage.setItem('jarvis-memory-person', person); draw(); await loadFacts(); } },
-          el('div.wf-name', { text: p.person === 'Travis' ? 'Travis (you)' : p.person }), el('div.wf-meta', { text: `${p.n} fact${p.n === 1 ? '' : 's'}` }))));
+          el('div.wf-name', { text: p.person === OWNER ? `${OWNER} (you)` : p.person }), el('div.wf-meta', { text: `${p.n} fact${p.n === 1 ? '' : 's'}` }))));
         workBox.replaceChildren(...(data.working.length ? data.working.map((w) => el('div.rrow.static', {},
           el('span', {}, el('strong', { text: w.key }), el('div.wf-meta', { text: typeof w.value === 'string' ? w.value : JSON.stringify(w.value) })),
           action('Clear', async () => { if (!confirm(`Clear ${w.key}?`)) return; toast((await api.post('/api/memory/forget_working', { key: w.key })).text); await load(); }, 'small'))) : [el('p.empty', { text: 'Nothing being carried right now.' })]));
@@ -131,7 +132,7 @@
       }
       function auditText(a) {
         const d = a.details ?? {};
-        if (a.action === 'fact_set') return `${d.person ?? 'Travis'}: ${d.value ?? ''}${d.version > 1 ? ` (version ${d.version})` : ''}`;
+        if (a.action === 'fact_set') return `${d.person ?? OWNER}: ${d.value ?? ''}${d.version > 1 ? ` (version ${d.version})` : ''}`;
         if (a.action === 'fact_move') return `${d.value ?? ''}: from ${d.from} to ${d.to}`;
         if (a.action === 'fact_decay_remove') return `faded away (confidence ${Number(d.confidence ?? 0).toFixed(2)}): ${String(d.key ?? '').split('::').pop()}`;
         if (a.action === 'decay_pass') return `${d.decayed ?? 0} faded a little, ${d.pruned ?? 0} dropped`;

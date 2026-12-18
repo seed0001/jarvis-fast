@@ -2,7 +2,7 @@ import http from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, config } from './config.js';
+import { DATA_DIR, config, OWNER } from './config.js';
 import { log, onLog } from './log.js';
 import { turn } from './brain.js';
 import * as reflex from './reflex.js';
@@ -403,10 +403,10 @@ async function route(req, res) {
     // The call's rules (voice/call.js): the question waiting here takes his next line, name or not; "Jarvis, stop"
     // stops him; a line with his name (three words or more) is a turn; every other line is only kept in the room, as
     // the call keeps what it hears, and gets no answer.
-    if (reflex.answer(PLACE, text)) { send({ kind: 'gui', phase: 'answered', text }); memory.roomLine('Travis', text, 'window'); return json(res, 200, { text, answered: true }); }
+    if (reflex.answer(PLACE, text)) { send({ kind: 'gui', phase: 'answered', text }); memory.roomLine(OWNER, text, 'window'); return json(res, 200, { text, answered: true }); }
     if (isStop(text)) { work?.ctrl.abort(); return json(res, 200, { text, stop: true }); }
     if (wakes(text)) { work?.ctrl.abort(); windowTurn(text).catch((err) => log('error', { where: 'window turn', message: err.message })); return json(res, 200, { text, started: true }); }
-    memory.roomLine('Travis', text, 'window');
+    memory.roomLine(OWNER, text, 'window');
     return json(res, 200, { text, kept: true });
   }
   if (req.method === 'POST' && p === '/api/speak') {
@@ -606,13 +606,14 @@ async function route(req, res) {
     // the moderate tool's rule: servers Travis owns only; anywhere else, looking only
     if (!isHomeGuild(guild) && !LOOK_ONLY.has(b.action)) return json(res, 403, { error: `${guild.name} isn't your server: there it only looks.` });
     // Travis's own order from his window: it goes straight through, as a server order of his does in Discord.
-    const text = await moderate(b, { client, guild, channel: null, speaker: { name: 'Travis (from the window)' } });
+    const text = await moderate(b, { client, guild, channel: null, speaker: { name: `${OWNER} (from the window)` } });
     return json(res, /^Error/.test(text) ? 409 : 200, /^Error/.test(text) ? { error: text.replace(/^Error:\s*/, '') } : { text });
   }
 
   // ---- Mind: memory ----
   if (req.method === 'GET' && p === '/api/memory') return json(res, 200, { ...memory.overview(), recall: recall.recallSettings(), recent: memory.recentLines(40).reverse() });
-  if (req.method === 'GET' && p === '/api/memory/facts') return json(res, 200, { facts: memory.factsOf(url.searchParams.get('person') || 'Travis') });
+  if (req.method === 'GET' && p === '/api/owner') return json(res, 200, { name: OWNER }); // the name the window shows for the owner
+  if (req.method === 'GET' && p === '/api/memory/facts') return json(res, 200, { facts: memory.factsOf(url.searchParams.get('person') || OWNER) });
   if (req.method === 'GET' && p === '/api/memory/search') {
     const q = String(url.searchParams.get('q') ?? '').trim();
     if (!q) return json(res, 400, { error: 'search for what?' });

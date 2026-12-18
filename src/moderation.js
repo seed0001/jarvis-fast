@@ -4,7 +4,7 @@ import {
   PermissionFlagsBits, ChannelType, AuditLogEvent, GuildVerificationLevel, GuildScheduledEventEntityType, GuildScheduledEventPrivacyLevel,
   AutoModerationRuleEventType, AutoModerationRuleTriggerType, AutoModerationActionType,
 } from 'discord.js';
-import { config, DATA_DIR, ROOT } from './config.js';
+import { config, DATA_DIR, ROOT, OWNER } from './config.js';
 import { log } from './log.js';
 
 // Running Travis's Discord server: the workshop Jarvis's moderate tool, here in full (Travis, 2026-12-04: "total access
@@ -112,7 +112,7 @@ function closestMembers(guild, who, limit = 3) {
 }
 function memberNotFound(guild, who) {
   const near = closestMembers(guild, who);
-  return `Error: couldn't find "${who}" in ${guild.name}.${near.length ? ` Closest names: ${near.join(', ')}. Ask Travis if one of those is who he means.` : ''} Use their exact name or @mention.`;
+  return `Error: couldn't find "${who}" in ${guild.name}.${near.length ? ` Closest names: ${near.join(', ')}. Ask ${OWNER} if one of those is who they mean.` : ''} Use their exact name or @mention.`;
 }
 const clean = (s) => String(s ?? '').trim().replace(/^<#(\d+)>$/, '$1').replace(/^#/, '').toLowerCase();
 // What he hears in voice is a spoken name ("general chat"): spaces match the channel's dashes too.
@@ -233,7 +233,7 @@ async function copyOver(hook, m, threadId) {
 }
 
 // Big jobs: in the background, and Travis is told in a DM when it's done.
-async function tellTravis(client, text) {
+async function tellOwner(client, text) {
   for (const id of config.ownerIds) {
     const u = await client?.users?.fetch(id).catch(() => null);
     if (u) { await u.send({ content: text.slice(0, 2000), allowedMentions: { parse: [] } }).catch(() => {}); return; }
@@ -241,8 +241,8 @@ async function tellTravis(client, text) {
 }
 function background(client, t, what, job) {
   running.set(t.id, what);
-  job().then((text) => { log('moderation', { message: text }); return tellTravis(client, `🧹 ${text}`); })
-    .catch((err) => { log('error', { where: what, message: err.message }); return tellTravis(client, `🧹 ${what} in #${t.name} failed: ${err.message}`); })
+  job().then((text) => { log('moderation', { message: text }); return tellOwner(client, `🧹 ${text}`); })
+    .catch((err) => { log('error', { where: what, message: err.message }); return tellOwner(client, `🧹 ${what} in #${t.name} failed: ${err.message}`); })
     .finally(() => running.delete(t.id));
 }
 const minutes = (secs) => (secs < 90 ? 'about a minute' : `about ${Math.round(secs / 60)} minutes`);
@@ -258,11 +258,11 @@ export async function moderate(args = {}, ctx = {}) {
     return rows.length ? rows.map((r) => `${r.ts.slice(0, 16).replace('T', ' ')} ${r.action}${r.target ? ` ${r.target}` : ''}${r.channel ? ` #${r.channel}` : ''} by ${r.by}: ${r.reason}`).join('\n') : 'No moderation actions logged yet.';
   }
   const guild = ctx.guild ?? ctx.client?.guilds?.cache?.find((g) => isHomeGuild(g));
-  if (!guild) return "Error: there's no server here to run (the bot isn't in a server Travis owns).";
+  if (!guild) return "Error: there's no server here to run (the bot isn't in a server its owner owns).";
   const me = guild.members.me;
   const reasonGiven = String(args.reason ?? '').trim();
   const why = reasonGiven || 'no reason given';
-  const by = ctx.speaker?.name ?? 'Travis';
+  const by = ctx.speaker?.name ?? OWNER;
   // Where Travis is talking, when that's a channel of this server (a DM is not a channel to act on).
   const here = ctx.channel?.guild?.id === guild.id ? ctx.channel : null;
   const done = (summary, extra = {}) => { logAction({ action, by, guild: guild.name, reason: why, ...extra }); return summary; };
@@ -570,7 +570,7 @@ export async function moderate(args = {}, ctx = {}) {
       if (action === 'pin' || action === 'unpin') return `Error: which message? Give its message_id (read_messages shows them).`;
       // The last count messages (all: every one in the channel), optionally only one person's, optionally only older
       // than before. Old ones too (see deleteAll above).
-      if (running.has(t.id)) return `Error: #${t.name} is busy: ${running.get(t.id)} is still going there. Travis gets a DM when it's done.`;
+      if (running.has(t.id)) return `Error: #${t.name} is busy: ${running.get(t.id)} is still going there. ${OWNER} gets a DM when it's done.`;
       const all = Boolean(args.all) || /^all$/i.test(String(args.count ?? ''));
       const n = all ? 0 : Math.max(Number(args.count) || (action === 'delete_message' ? 1 : 10), 1);
       const member = args.user ? await findMember(guild, args.user) : null;
@@ -586,7 +586,7 @@ export async function moderate(args = {}, ctx = {}) {
           done('', { channel: t.name, target: member?.displayName, count: r.deleted });
           return `Done clearing #${t.name}: deleted ${r.deleted} of ${msgs.length} messages${whose}${r.failed ? `; ${r.failed} couldn't be deleted (see the log)` : ''}.${kept}`;
         });
-        return `Started clearing ${msgs.length} messages${whose} in #${t.name} in the background: ${msgs.length - old} newer ones go at once, ${old} older than 14 days go one at a time (Discord allows about one a second), so ${minutes(old * 1.1)}. Travis gets a DM when it's done. It is NOT done yet.${kept}`;
+        return `Started clearing ${msgs.length} messages${whose} in #${t.name} in the background: ${msgs.length - old} newer ones go at once, ${old} older than 14 days go one at a time (Discord allows about one a second), so ${minutes(old * 1.1)}. ${OWNER} gets a DM when it's done. It is NOT done yet.${kept}`;
       }
       const r = await deleteAll(t, msgs);
       return done(`Deleted ${r.deleted} message${r.deleted === 1 ? '' : 's'}${whose} in #${t.name}${all ? ' (every one there was)' : ''}${r.failed ? `; ${r.failed} couldn't be deleted` : ''}.${kept}`, { channel: t.name, target: member?.displayName, count: r.deleted });
@@ -610,7 +610,7 @@ export async function moderate(args = {}, ctx = {}) {
       const thread = dest.isThread?.() ? dest : null;
       const hookHome = thread ? thread.parent : dest;
       const hooks = await hookHome.fetchWebhooks();
-      const hook = hooks.find((h) => h.name === 'Jarvis mover' && h.token) ?? await hookHome.createWebhook({ name: 'Jarvis mover', reason: 'moving messages for Travis' });
+      const hook = hooks.find((h) => h.name === 'Jarvis mover' && h.token) ?? await hookHome.createWebhook({ name: 'Jarvis mover', reason: `moving messages for ${OWNER}` });
       const job = async () => {
         let moved = 0, stuck = 0;
         for (const m of [...msgs].reverse()) {
@@ -624,7 +624,7 @@ export async function moderate(args = {}, ctx = {}) {
       };
       if (msgs.length > SYNC_SLOW) {
         background(ctx.client, from, `moving ${msgs.length} messages`, job);
-        return `Started moving ${msgs.length} messages from #${from.name} to #${dest.name} in the background (${minutes(msgs.length * 0.8)}). Travis gets a DM when it's done. It is NOT done yet.`;
+        return `Started moving ${msgs.length} messages from #${from.name} to #${dest.name} in the background (${minutes(msgs.length * 0.8)}). ${OWNER} gets a DM when it's done. It is NOT done yet.`;
       }
       return job();
     }
@@ -910,17 +910,17 @@ export const MODERATE_TOOL = {
   function: {
     name: 'moderate',
     description:
-      "Travis's Discord server: every channel, every moderation task, and everything that was posted. Only on servers he owns (anywhere else, looking only). Do exactly what he says, the moment he says it; never on your own. A name that doesn't match comes back with the closest names: ask him which, never guess. reason: why, in a few words (his, if he gave one); it goes in the log and Discord's audit log. " +
+      OWNER + "'s Discord server: every channel, every moderation task, and everything that was posted. Only on servers he owns (anywhere else, looking only). Do exactly what he says, the moment he says it; never on your own. A name that doesn't match comes back with the closest names: ask him which, never guess. reason: why, in a few words (his, if he gave one); it goes in the log and Discord's audit log. " +
       'Looking: server_info, list_channels, list_roles, list_members (role), member_info (user), warnings (user), log (count: the moderation log), bans, audit_log (count, type), list_invites, list_events, list_webhooks, list_automod, list_emojis. ' +
       'Reading what was posted: read_messages (channel: its name, or "all" for the latest of every channel at once; count: up to 300 in one channel, up to 30 per channel with "all"; user: only theirs; before: a message id, to go further back from there). Oldest first, each with its message id. What is posted from now on reaches you by itself; this reads back before that. ' +
       'Members (user): warn (reason: their one warning, DM\'d), kick, ban (minutes: how much of their recent messages to delete), unban, timeout (minutes) / untimeout, nickname (name; empty clears it), add_role / remove_role (role). ' +
       'Voice: voice_move (user, to), voice_disconnect, voice_mute / voice_unmute, voice_deafen / voice_undeafen (user); voice_move_all (channel, to) and voice_disconnect_all (channel) for everyone in it. ' +
-      'Channels (channel: its name; in a text channel, left out means the one Travis wrote in; in voice or a DM always name it): create_channel (name, type text/voice/category/forum/announcement/stage, category, topic), edit_channel (name, topic, limit: voice user limit, on: age-restricted), delete_channel (channel), move_channel (category or "none", position: 1 is the top), clone_channel (name), channel_permissions (role or user; allow, deny, reset: permission names like "send messages, connect"; force true with neither clears them), lock / unlock (nobody without a role allowed in can post or join), slowmode (minutes). ' +
+      'Channels (channel: its name; in a text channel, left out means the one ' + OWNER + ' wrote in; in voice or a DM always name it): create_channel (name, type text/voice/category/forum/announcement/stage, category, topic), edit_channel (name, topic, limit: voice user limit, on: age-restricted), delete_channel (channel), move_channel (category or "none", position: 1 is the top), clone_channel (name), channel_permissions (role or user; allow, deny, reset: permission names like "send messages, connect"; force true with neither clears them), lock / unlock (nobody without a role allowed in can post or join), slowmode (minutes). ' +
       'Threads: create_thread (channel, name, message_id to start from one), archive_thread / unarchive_thread / lock_thread / unlock_thread (channel: the thread). ' +
       'Roles: create_role (name, color #rrggbb, hoist, mentionable, allow: its permissions), edit_role (role, and name, color, hoist, mentionable, allow / deny, position), delete_role (role). ' +
-      'Messages: post (channel, text: you post it there, as yourself, in any channel), pin / unpin / delete_message (channel, message_id), clear (channel; count: how many of the newest, or all: true for every message in the channel however old; user: only theirs; before: a message id, only older than it; force: true deletes pinned ones too, otherwise they are kept), move_messages (channel: from, to: the channel or thread to move them to; message_id for one, or count of the newest, or all: true; user; before; force for pinned: each is copied there under its writer\'s name and picture with its files, then the original deleted). A big clear or move runs in the background and Travis gets a DM when it\'s done: when the result says it started, tell him it\'s under way, never that it\'s done. ' +
+      'Messages: post (channel, text: you post it there, as yourself, in any channel), pin / unpin / delete_message (channel, message_id), clear (channel; count: how many of the newest, or all: true for every message in the channel however old; user: only theirs; before: a message id, only older than it; force: true deletes pinned ones too, otherwise they are kept), move_messages (channel: from, to: the channel or thread to move them to; message_id for one, or count of the newest, or all: true; user; before; force for pinned: each is copied there under its writer\'s name and picture with its files, then the original deleted). A big clear or move runs in the background and ' + OWNER + ' gets a DM when it\'s done: when the result says it started, tell him it\'s under way, never that it\'s done. ' +
       'Server: create_invite (channel, minutes: how long it lasts, 0 forever; count: how many uses, 0 unlimited), revoke_invite (code), edit_server (name, description, verification none/low/medium/high/veryhigh, channel: the AFK voice channel with minutes, to: the system messages channel, path or url: a new icon), add_emoji / add_sticker (name, path or url; tags for a sticker), rename_emoji (emoji, name), delete_emoji (emoji), delete_sticker (sticker), create_event (name, start and end: date and time with UTC offset, channel: a voice or stage channel, or location; description), cancel_event (name), create_webhook (channel, name), delete_webhook (name), create_automod (name, keywords, to: a channel for alerts, minutes: a timeout too), toggle_automod (rule, on), delete_automod (rule). ' +
-      'If the bot lacks a permission, the result says which: tell Travis plainly.',
+      'If the bot lacks a permission, the result says which: tell ' + OWNER + ' plainly.',
     parameters: {
       type: 'object',
       properties: {

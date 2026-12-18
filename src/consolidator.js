@@ -3,6 +3,7 @@ import { ask as complete } from './subscriptions.js'; // Travis's subscriptions,
 import { embed, EMBED_MODEL } from './recall.js';
 import { log } from './log.js';
 import * as mind from './mind.js';
+import { OWNER } from './config.js';
 
 // The Framework's consolidator (C:\Bots\Framework\src\agent\memory_consolidator.py) for Jarvis's memory, in the
 // background every 8-18 minutes and never on the reply path. Each pass:
@@ -21,12 +22,12 @@ const CFG = {
   embedPerPass: 300, embedBatch: 32,
 };
 
-const IMPORTANCE = `You rate the long-term importance of conversation lines for an assistant's memory. The assistant is Jarvis; the person he works for is Travis. Lines from other people in the room are rated the same way.
+const IMPORTANCE = `You rate the long-term importance of conversation lines for an assistant's memory. The assistant is Jarvis; the person he works for is ${OWNER}. Lines from other people in the room are rated the same way.
 
 Each line gets a score 0.0-1.0:
 - 0.0-0.2: noise (greetings, acknowledgements, "ok", "thanks")
 - 0.3-0.5: ordinary banter, small clarifications, passing state
-- 0.6-0.8: meaningful: lasting information about Travis, decisions made, plans, problems being worked through
+- 0.6-0.8: meaningful: lasting information about ${OWNER}, decisions made, plans, problems being worked through
 - 0.9-1.0: pivotal: names, identity, big decisions, irreversible commitments
 
 Return strictly a JSON object mapping each line's id to its score: {"id-1": 0.4, "id-2": 0.85}
@@ -34,10 +35,10 @@ No prose, no fences. If you can't rate one, leave it out.`;
 
 // Each fact is filed under the person it is about (memory-db.js profiles). Until 2026-12-16 this asked for facts about
 // Travis only, and it gave him the room's stories: ultrahal's prison years and Michael Lynn's avatar preference.
-const EXTRACT = `You are a quiet observer that draws lasting facts about the people in a conversation transcript. Travis owns the assistant Jarvis; other people talk in the same Discord calls and channels. Every line starts with the name of the person who said it. Lines from JARVIS are the assistant, NOTE lines are reports and updates: no facts about either.
+const EXTRACT = `You are a quiet observer that draws lasting facts about the people in a conversation transcript. ${OWNER} owns the assistant Jarvis; other people talk in the same Discord calls and channels. Every line starts with the name of the person who said it. Lines from JARVIS are the assistant, NOTE lines are reports and updates: no facts about either.
 
 Every fact belongs to exactly one person: the one it is about. Each person has their own profile, and a fact filed under the wrong person is the worst mistake you can make here. So:
-- Look at who said each line. When someone talks about their own life, work, past or likes, the fact is theirs, never Travis's, however much Travis is talking that day.
+- Look at who said each line. When someone talks about their own life, work, past or likes, the fact is theirs, never ${OWNER}'s, however much ${OWNER} is talking that day.
 - "I", "me", "my" in a line mean the speaker of that line.
 - Something one person says about another person who is a speaker here may be taken for that other person only when it is said plainly.
 - If you can't tell for sure whose fact it is, leave it out. A missing fact costs nothing.
@@ -71,7 +72,7 @@ async function importancePass() {
   for (let call = 0; call < CFG.importanceCallsPerPass; call++) {
     const lines = db.episodic.unscored(CFG.importanceBatch, CFG.importanceMinAgeMinutes);
     if (!lines.length) break;
-    const prompt = `Rate each of these lines. Return a JSON object id -> score.\n\n${lines.map((l) => `${l.id} | ${l.role === 'room' ? l.who : l.role === 'user' ? (l.who || 'Travis') : 'Jarvis'}: ${l.content.replace(/\s+/g, ' ').slice(0, 400)}`).join('\n')}`;
+    const prompt = `Rate each of these lines. Return a JSON object id -> score.\n\n${lines.map((l) => `${l.id} | ${l.role === 'room' ? l.who : l.role === 'user' ? (l.who || OWNER) : 'Jarvis'}: ${l.content.replace(/\s+/g, ' ').slice(0, 400)}`).join('\n')}`;
     const scores = json(await complete([{ role: 'system', content: IMPORTANCE }, { role: 'user', content: prompt }], { maxTokens: 1500 }), '{', '}') ?? {};
     const valid = Object.fromEntries(Object.entries(scores).filter(([id, s]) => lines.some((l) => l.id === id) && Number.isFinite(Number(s))).map(([id, s]) => [id, Number(s)]));
     db.episodic.setImportance(valid);

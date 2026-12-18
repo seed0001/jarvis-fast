@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self' data: https://cdn.discordapp.com; media-src 'self' blob:; connect-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jarvis Setup</title>
+  <link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+  <aside class="rail">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">J</span>
+      <div>
+        <div class="brand-name">Jarvis</div>
+        <div class="brand-sub">Setup</div>
+      </div>
+    </div>
+    <nav class="steps" id="steps" aria-label="Setup steps"></nav>
+    <div class="rail-foot" id="railFoot"></div>
+  </aside>
+
+  <main class="main">
+    <section class="presence" id="presence" aria-live="polite">
+      <div class="orb" id="orb" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="caption">
+        <div class="caption-who">Jarvis</div>
+        <div class="caption-text" id="caption">…</div>
+      </div>
+      <div class="presence-tools">
+        <button class="tool" id="replay" type="button" title="Say that again">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg><span>Again</span>
+        </button>
+        <button class="tool" id="voiceToggle" type="button" title="Turn his voice off or on">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg><span>Voice on</span>
+        </button>
+        <button class="tool mic" id="mic" type="button" title="Talk to him: say next, back, again, or ask anything">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Talk</span>
+        </button>
+      </div>
+    </section>
+
+    <form class="ask" id="askForm" autocomplete="off">
+      <input id="askInput" type="text" placeholder="Ask Jarvis anything about this step, or about him…" aria-label="Ask Jarvis">
+      <button type="submit" class="btn small">Ask</button>
+    </form>
+
+    <section class="stage" id="stage" tabindex="-1"></section>
+
+    <footer class="nav">
+      <button class="btn ghost" id="back" type="button">Back</button>
+      <div class="nav-hint" id="navHint"></div>
+      <button class="btn primary" id="next" type="button">Next</button>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="/ui/app.js"></script>
+</body>
+</html>
