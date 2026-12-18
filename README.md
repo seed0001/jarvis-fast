@@ -13,6 +13,7 @@
   <a href="https://github.com/seed0001/jarvis-fast/releases/latest"><img src="https://img.shields.io/github/v/release/seed0001/jarvis-fast?label=release&color=0b2545" alt="Latest release"></a>
   <a href="https://github.com/seed0001/jarvis-fast/releases"><img src="https://img.shields.io/github/downloads/seed0001/jarvis-fast/total?label=downloads&color=13795b" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e63b5" alt="Windows 10 and 11">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-13795b" alt="MIT license"></a>
   <a href="https://seed0001.github.io/jarvis-fast/"><img src="https://img.shields.io/badge/website-opensteward-0e7c86" alt="Website"></a>
 </p>
 
@@ -70,6 +71,7 @@ calendar, research, music, your Discord server, and long projects that run for h
 - [How it is built](#how-it-is-built)
 - [Documentation](#documentation)
 - [Contributing and support](#contributing-and-support)
+- [License](#license)
 - [Third-party components](#third-party-components)
 
 ## What they can do
@@ -316,6 +318,11 @@ other people find it.
 
 - **Website:** [seed0001.github.io/jarvis-fast](https://seed0001.github.io/jarvis-fast/)
 - **AI Evolution:** [AIevolution.club](https://aievolution.club)
+
+## License
+
+OpenSteward is open source under the [MIT License](LICENSE). The bundled third-party components below keep their own
+licenses.
 
 ## Third-party components
 
