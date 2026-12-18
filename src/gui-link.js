@@ -11,6 +11,7 @@ import * as self from './self.js';
 import { current, wakes, isStop } from './voice/call.js';
 import * as memory from './memory.js';
 import * as screen from './screen.js';
+import * as appButtons from './screen/app-buttons.js';
 import { parseCron, cronMatches } from './screen/workflows.js';
 import { readdirSync } from 'node:fs';
 import { playing as musicPlaying, stopMusic, musicTool, libraryNow, nowPlaying, songShape, songFile, playedInWindow } from './music.js';
@@ -286,6 +287,8 @@ function nextRun(cron) {
   return null;
 }
 
+let appRun = null; // the app routine running from the window (its name)
+const APP_ROUTINE_ACTIONS = new Set(['start', 'save', 'cancel', 'run', 'rename', 'delete']);
 let screenRun = null; // the workflow run started from the window: { names }
 const WORKFLOW_ACTIONS = new Set(['record', 'stop_recording', 'cancel_recording', 'save_last', 'run', 'rename', 'delete', 'schedule', 'unschedule', 'on', 'off', 'routine', 'fill_in']);
 
@@ -499,6 +502,30 @@ async function route(req, res) {
       const text = await screen.workflowTool({ ...b, action });
       return json(res, /^Error/.test(text) ? 409 : 200, { text, ...(/^Error/.test(text) && { error: text.replace(/^Error:\s*/, '') }) });
     } catch (err) { return json(res, 409, { error: err.message }); }
+  }
+
+  // App routines: workflows built by voice (screen/app-buttons.js): the page lists them, runs, renames and deletes
+  // them, and starts, saves or throws away the one being built.
+  if (req.method === 'GET' && p === '/api/app-routines') return json(res, 200, { ...appButtons.pageState(), running: appRun });
+  if (req.method === 'POST' && p.startsWith('/api/app-routines/')) {
+    const action = p.slice('/api/app-routines/'.length);
+    if (!APP_ROUTINE_ACTIONS.has(action)) return json(res, 404, { error: 'no such action' });
+    const b = await body(req);
+    if (action === 'run') {
+      const name = String(b.name ?? '').trim();
+      if (!name) return json(res, 400, { error: 'which routine?' });
+      if (appRun) return json(res, 409, { error: `already running ${appRun}` });
+      appRun = name;
+      appButtons.appTool({ action: 'run', name }).then((text) => {
+        log('screen', { message: `app routine run from the window: ${text}` });
+        send({ kind: 'screen', phase: 'done', names: [name], text, ok: !/^Error|FAILED|stopped|No app routine/m.test(text) });
+      }).catch((err) => send({ kind: 'screen', phase: 'done', names: [name], text: `Error: ${err.message}`, ok: false }))
+        .finally(() => { appRun = null; });
+      return json(res, 200, { started: true });
+    }
+    const text = await appButtons.appTool({ ...b, action });
+    const bad = /^(Error|No app routine|No workflow|Already building|Nothing to save)/.test(text);
+    return json(res, bad ? 409 : 200, { text, ...(bad && { error: text.replace(/^Error:\s*/, '') }) });
   }
 
   // ---- the PC ----

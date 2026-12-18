@@ -1,4 +1,6 @@
-// Screen / Workflows: things the assistant has been shown once and does again. Recording (start, stop and save, throw away), saving
+// Screen / Workflows: things the assistant has been shown once and does again. Built by voice (start, the steps said one by
+// one, "save it": app routines, screen/app-buttons.js) and listed as Saved routines; the older mouse-and-keyboard recordings
+// show below only if there are any. Recording (start, stop and save, throw away), saving
 // their last screen task as one, every saved workflow with its steps in plain words (run, rename, delete), and routines
 // (a new workflow that runs saved ones in order).
 (() => {
@@ -37,10 +39,58 @@
       }, 'primary');
       const lastCard = el('section.card', {}, el('h2', { text: 'Keep their last task' }), lastSub, el('div.inline', {}, lastName, lastBtn));
 
-      // ---- the list ----
+      // ---- building one by voice (app routines: screen/app-buttons.js) ----
+      let apps = null;
+      const openR = new Set(); // routines whose steps are showing
+      const voiceName = el('input.field', { type: 'text', placeholder: 'What to call it (you can name it after, too)', 'aria-label': 'Routine name' });
+      const voiceState = el('div.stat-sub');
+      const voiceSteps = el('ol.wf-steps');
+      const voiceStart = action('Start', async () => {
+        const r = await api.post('/api/app-routines/start', { name: voiceName.value.trim() || undefined });
+        toast(r.text.split('.')[0] + '.'); load();
+      }, 'primary');
+      const voiceSave = action('Save it', async () => {
+        const r = await api.post('/api/app-routines/save', { name: voiceName.value.trim() || undefined });
+        toast(r.text.split('\n')[0]); voiceName.value = ''; load();
+      }, 'primary');
+      const voiceCancel = action('Throw it away', async () => { const r = await api.post('/api/app-routines/cancel'); toast(r.text); load(); }, 'danger');
+      const who = api.named ? api.Assistant : 'her';
+      const voiceCard = el('section.card', {}, el('h2', { text: 'Build one by voice' }),
+        el('p.hint', { text: `Say “${who}, start a workflow”, then each step (“open Discord”, “share screen”, “screen 1”, “go live”), then “${who}, save it”. Each step is done as you say it, by the app's own buttons: no mouse, keyboard or screenshots. With no name she asks what to call it.` }),
+        voiceState, voiceSteps, el('div.inline', {}, voiceName), el('div.btn-row.top-gap', {}, voiceStart, voiceSave, voiceCancel));
+
+      const rlist = el('div.wfs');
+      const rcount = el('span.count');
+      const routinesCard = el('section.card.wide', {}, el('h2', {}, 'Saved routines ', rcount), rlist);
+
+      function routineRow(r) {
+        const isOpen = openR.has(r.name);
+        const runBtn = action('Run', async () => { await api.post('/api/app-routines/run', { name: r.name }); toast(`Running “${r.name}”.`); load(); }, 'primary');
+        runBtn.disabled = !!apps.running;
+        const stepsBtn = el('button.btn', { type: 'button', text: isOpen ? 'Hide steps' : 'Steps', onclick: () => { isOpen ? openR.delete(r.name) : openR.add(r.name); draw(); } });
+        const renameBtn = action('Rename', async () => {
+          const to = await ask(`New name for “${r.name}”`, r.name);
+          if (!to || to === r.name) return;
+          const res = await api.post('/api/app-routines/rename', { name: r.name, to });
+          toast(res.text); if (openR.delete(r.name)) openR.add(to); load();
+        });
+        const delBtn = action('Delete', async () => {
+          if (!confirm(`Delete “${r.name}”? Its file is removed and it can't be brought back.`)) return;
+          const res = await api.post('/api/app-routines/delete', { name: r.name }); toast(res.text); load();
+        }, 'danger');
+        const meta = [`${r.steps.length} step${r.steps.length === 1 ? '' : 's'}`, 'built by voice', r.made ? `saved ${time(r.made)}` : null,
+          apps.running === r.name ? 'running now' : null].filter(Boolean).join(' · ');
+        return el('div.wf', {},
+          el('div.wf-row', {},
+            el('div.wf-main', {}, el('div.wf-name', {}, r.name), el('div.wf-meta', { text: meta })),
+            el('div.btn-row', {}, runBtn, stepsBtn, renameBtn, delBtn)),
+          isOpen ? el('ol.wf-steps', {}, ...r.steps.map((t) => el('li', { text: t }))) : null);
+      }
+
+      // ---- the older recorded workflows (only shown if there are any) ----
       const list = el('div.wfs');
       const count = el('span.count');
-      const listCard = el('section.card.wide', {}, el('h2', {}, 'Saved workflows ', count), list);
+      const listCard = el('section.card.wide', {}, el('h2', {}, 'Older recorded workflows ', count), list);
 
       // ---- routine ----
       const routineName = el('input.field', { type: 'text', placeholder: 'Name of the routine', 'aria-label': 'Routine name' });
@@ -108,12 +158,25 @@
 
       function draw() {
         const d = data;
-        if (d.recording) {
-          recState.textContent = `● Recording${d.recording.name ? ` “${d.recording.name}”` : ''} since ${time(d.recording.started)}.`;
-          recState.classList.add('rec');
-        } else { recState.textContent = d.busy ? `They're busy with ${d.busy}.` : 'Not recording.'; recState.classList.remove('rec'); }
-        recStart.disabled = !!(d.recording || d.busy);
+        if (!d || !apps) return;
+        const b = apps.building;
+        if (b) {
+          voiceState.textContent = `● Building${b.name ? ` “${b.name}”` : ' a workflow'} since ${time(b.started)}: ${b.steps.length} step${b.steps.length === 1 ? '' : 's'} so far.`;
+          voiceState.classList.add('rec');
+        } else { voiceState.textContent = apps.naming ? `Saved as “${apps.naming}”: say its name now, or rename it below.` : 'Not building one.'; voiceState.classList.remove('rec'); }
+        voiceSteps.replaceChildren(...(b ? b.steps.map((t) => el('li', { text: t })) : []));
+        voiceStart.disabled = !!b;
+        voiceSave.disabled = voiceCancel.disabled = !b;
+        rcount.textContent = apps.routines.length || '';
+        rlist.replaceChildren(...(apps.routines.length ? apps.routines.map(routineRow) : [el('p.empty', { text: `Nothing saved yet. Say “${who}, start a workflow” to build one.` })]));
+
+        // the old recorder: its card only while a recording is going (SCREEN_RECORD=on), its list only if it has any
+        recCard.style.display = (!d.recording) ? 'none' : '';
+        if (d.recording) { recState.textContent = `● Recording${d.recording.name ? ` “${d.recording.name}”` : ''} since ${time(d.recording.started)}.`; recState.classList.add('rec'); }
+        recStart.disabled = true;
         recStop.disabled = recCancel.disabled = !d.recording;
+        listCard.style.display = (!d.workflows.length) ? 'none' : '';
+        routineCard.style.display = (d.workflows.length < 2) ? 'none' : '';
 
         lastSub.textContent = d.lastTask ? `“${d.lastTask.task}”${d.lastTask.ok ? '' : ' (it didn\'t finish)'}` : 'They haven\'t done a screen task since they started.';
         lastBtn.disabled = !d.lastTask;
@@ -124,9 +187,11 @@
         routinePick.replaceChildren(...d.workflows.map((w) => el('button.chip', { type: 'button', text: `+ ${w.name}`, onclick: () => { chosen.push(w.name); drawOrder(); } })));
         drawOrder();
       }
-      const load = () => api.get('/api/workflows').then((d) => { data = d; draw(); }).catch((err) => list.replaceChildren(el('p.empty', { text: err.message })));
+      const load = () => Promise.all([api.get('/api/workflows'), api.get('/api/app-routines')])
+        .then(([d, a]) => { data = d; apps = a; draw(); })
+        .catch((err) => rlist.replaceChildren(el('p.empty', { text: err.message })));
 
-      root.append(el('div.grid', {}, recCard, lastCard, listCard, routineCard));
+      root.append(el('div.grid', {}, voiceCard, lastCard, routinesCard, recCard, listCard, routineCard));
 
       const offs = [
         api.on('event', (e) => {

@@ -247,6 +247,15 @@ function renameRoutine(from, to) {
 }
 
 export const isBuilding = () => !!buildingNow();
+/** For the window's Workflows page: the workflow being built (if any) and every saved app routine, steps in words. */
+export function pageState() {
+  const b = buildingNow();
+  return {
+    building: b ? { name: b.name, started: b.started, steps: b.steps.map(({ t, ...st }) => stepText(st)) } : null,
+    naming: isNaming() ? naming.name : null,
+    routines: routines().map((r) => ({ name: r.name, made: r.made, steps: r.steps.map(stepText) })).sort((x, y) => String(y.made).localeCompare(String(x.made))),
+  };
+}
 export const isNaming = () => !!naming && Date.now() < naming.until;
 const SAVE_IT = /^(ok(ay)?[,.]?\s+)?(save( it| that| this| the workflow| the routine)?|done|i'?m done|that'?s it|that is it|finish(ed)?)( now| please)?$/i;
 const CANCEL_IT = /^(cancel|discard|scrap|forget)( (it|that|this|the workflow|the routine))?( please)?$|^never ?mind$|^don'?t save( it)?$/i;
