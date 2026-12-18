@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR, NAME } from './config.js';
 import { onLog } from './log.js';
 
 // The window's Home area (Travis, 2026-12-17: "add the home view and overview, activity alerts, all that stuff"):
@@ -50,7 +50,7 @@ const placeKind = (w = '') => (/window/i.test(w) ? 'window' : /^voice/i.test(w) 
 // ---- one readable line per row (Activity) ----
 // Rows that are only the machinery's own ticking are left out of the feed (their sums are on the Overview).
 const QUIET = new Set(['pressure', 'hearing', 'first-sentence', 'research-watch', 'voice-cut-skipped', 'face-sentence', 'spend', 'recall', 'heard', 'gui-heard', 'decide', 'memory', 'tts-fallback', 'face']);
-export const CATS = { talk: 'Talk', tools: 'Tools', screen: 'Screen', projects: 'Projects', pc: 'PC', discord: 'Discord and voice', mind: 'Mind', models: 'Models', system: 'Jarvis himself' };
+export const CATS = { talk: 'Talk', tools: 'Tools', screen: 'Screen', projects: 'Projects', pc: 'PC', discord: 'Discord and voice', mind: 'Mind', models: 'Models', system: NAME + ' himself' };
 
 export function line(r) {
   const t = r.time;
@@ -184,7 +184,7 @@ export function alerts(parts = {}) {
     else if (r.type === 'blocked') group('blocked', { level: 'warn', title: 'Empty answers from the model', text: clip(r.message, 220), go: 'Home/Activity' }, r);
     else if (r.type === 'loop-cut') group('loop-cut', { level: 'info', title: 'He got stuck in a loop and was stopped', text: clip(r.message, 220), go: 'Home/Activity' }, r);
     else if (r.type === 'voice-disconnected') group('voice-disconnected', { level: 'info', title: 'Dropped from the voice call', text: clip(r.message ?? r.channel ?? '', 220), go: 'Talk/Voice' }, r);
-    else if (r.type === 'exit' && r.code && r.code !== 0) group('crash', { level: 'high', title: 'Jarvis crashed', text: clip(r.why ?? r.message, 220), go: 'Home/Activity' }, r);
+    else if (r.type === 'exit' && r.code && r.code !== 0) group('crash', { level: 'high', title: NAME + ' crashed', text: clip(r.why ?? r.message, 220), go: 'Home/Activity' }, r);
     else if (r.type === 'turn' && r.error && !r.stopped) group('turn-failed', { level: 'warn', title: 'Replies that failed', text: clip(r.error, 220), go: 'Talk/Conversations' }, r);
     else if (r.type === 'slot' && /neither/.test(r.message ?? '')) group('slot-fallback', { level: 'info', title: 'A reply slot fell back to his model', text: clip(r.message, 220), go: 'Settings/Models' }, r);
   }

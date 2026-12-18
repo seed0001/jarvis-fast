@@ -64,7 +64,7 @@
         toast(r.text); load();
       }, 'primary');
       const builder = el('section.card.wide', {}, el('h2', { text: 'Schedule a workflow' }),
-        el('p.hint', { text: 'It runs by itself while Jarvis is running, and you get a DM after each run. A workflow that already has a schedule gets this one instead.' }),
+        el('p.hint', { text: `It runs by itself while ${api.assistant} is running, and you get a DM after each run. A workflow that already has a schedule gets this one instead.` }),
         el('div.builder', {}, el('label.labeled', {}, 'Workflow ', wfPick), el('label.labeled', {}, 'How often ', how), atRow, everyRow, cronBox),
         daysRow, preview, el('div.btn-row', {}, setBtn));
 

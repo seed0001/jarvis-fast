@@ -29,9 +29,21 @@ function serveScene(request) {
   }, () => new Response('missing', { status: 404 }));
 }
 
+// The name his owner gave him in setup (ASSISTANT_NAME in the project's .env): the window's title, and the name its
+// notices come under. Only that one line is taken from the file.
+function assistantName() {
+  try {
+    const m = fs.readFileSync(path.join(ROOT, '.env'), 'utf8').match(/^[ \t]*ASSISTANT_NAME[ \t]*=[ \t]*(.*)$/m);
+    const raw = (m?.[1] ?? '').trim();
+    const quoted = raw.match(/^(['"])(.*)\1/);
+    return (quoted ? quoted[2] : raw.replace(/\s+#.*$/, '')).trim() || 'Assistant';
+  } catch { return 'Assistant'; }
+}
+const NAME = assistantName();
+
 Menu.setApplicationMenu(null);
 // Windows shows an app's notices under its id: Home's alert notices come from "Jarvis".
-app.setAppUserModelId('Jarvis');
+app.setAppUserModelId(NAME);
 
 ipcMain.handle('jarvis:token', () => { try { return fs.readFileSync(TOKEN_FILE, 'utf8').trim(); } catch { return ''; } });
 // Starting Jarvis: his own start.bat (it asks Windows for administrator, as it always does).
@@ -43,7 +55,8 @@ function open() {
     height: 900,
     minWidth: 960,
     minHeight: 600,
-    title: 'Jarvis',
+    title: NAME,
+    icon: path.join(__dirname, '..', 'branding', 'icon.ico'),
     backgroundColor: '#f6f8fb',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') },

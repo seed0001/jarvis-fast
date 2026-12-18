@@ -44,19 +44,19 @@
         const statusCard = el('section.card.wide.status-card', {},
           el('div.status-top', {},
             el('div', {},
-              el('div.status-line', {}, el('span.dot.on'), `Jarvis is online · up ${dur(up)}`),
+              el('div.status-line', {}, el('span.dot.on'), `${api.Assistant} is online · up ${dur(up)}`),
               el('div.stat-sub', { text: `Started ${time(d.started)}${d.mind?.mood ? ` · ${d.mind.mood}` : ''}` })),
             el('div.btn-row', {},
               d.voice?.inCall
                 ? action('Leave the call', async () => { toast((await api.post('/api/voice/leave')).text); load(); })
                 : action('Join your call', async () => { toast((await api.post('/api/voice/join')).text); load(); }),
               d.screen?.busy ? action('Stop the screen job', async () => { toast((await api.post('/api/screen/stop')).text); load(); }, 'danger') : null,
-              action('Restart Jarvis', async () => { if (!confirm('Restart Jarvis now? He\'s back in about 15 seconds.')) return; toast((await api.post('/api/settings/restart')).text); }))),
+              action(`Restart ${api.assistant}`, async () => { if (!confirm(`Restart ${api.assistant} now? He's back in about 15 seconds.`)) return; toast((await api.post('/api/settings/restart')).text); }))),
           el('div.flags', {}, ...flags),
           // Updates (updater.js): the version he runs, and a new release with Update now when there is one.
           d.update ? el('div.btn-row.top-gap', {},
             el('span.stat-sub', { text: d.update.available ? `Update ${d.update.latest} is ready (you're on ${d.update.current})` : `Version ${d.update.current}${d.update.error ? ` · couldn't check for updates: ${d.update.error}` : d.update.latest ? ' · up to date' : ''}` }),
-            d.update.available ? action(d.update.busy ? 'Updating…' : 'Update now', async () => { if (!confirm(`Update Jarvis to ${d.update.latest} and restart him?`)) return; toast((await api.post('/api/update/apply')).text); load(); }, 'primary') : null,
+            d.update.available ? action(d.update.busy ? 'Updating…' : 'Update now', async () => { if (!confirm(`Update ${api.assistant} to ${d.update.latest} and restart him?`)) return; toast((await api.post('/api/update/apply')).text); load(); }, 'primary') : null,
             d.update.available && d.update.url ? el('a.btn.small', { href: d.update.url, target: '_blank', text: 'What\'s new' }) : null,
             !d.update.available ? action('Check for updates', async () => { const s = await api.post('/api/update/check'); toast(s.error ? `Couldn't check: ${s.error}` : s.available ? `Update ${s.latest} is ready.` : 'Up to date.'); load(); }) : null) : null);
 

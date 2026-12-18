@@ -11,6 +11,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as decide from './decide.js';
 import * as screen from './screen.js';
+import { NAME } from './config.js';
 
 // Where the hybrid project is, and the ICM workspace it runs on (the project folder itself unless set). Read per call.
 const home = () => process.env.HYBRID_ROOT || 'C:\\Bots\\hybrid-icm-decision';
@@ -79,7 +80,7 @@ export async function hybridAgentTool({ action, isolated = false, keep = false, 
       // The turn's own ctx (place, say, signal, task, heard), so its calls are asked, stopped and audited as this
       // turn's. Not round: that one belonged to the model's batch this call came in, and reusing it would make the
       // gate ask that batch's questions again.
-      ctx: { ...ctx, round: undefined, who: ctx.who ?? 'Jarvis (hybrid agent)' },
+      ctx: { ...ctx, round: undefined, who: ctx.who ?? NAME + ' (hybrid agent)' },
       // A live screen do only when the screen is free; never in an isolated run.
       desktop: !isolated && !screen.workingOn() && !screen.isRecording(),
       root,

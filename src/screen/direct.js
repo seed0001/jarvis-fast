@@ -16,6 +16,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { NAME_RE, config } from '../config.js';
 
 export const ROUTES = ['open_web', 'open_app', 'open_place', 'switch_window', 'close_window', 'screen'];
 
@@ -126,9 +127,12 @@ const low = (s) => clean(s).toLowerCase().replace(/[.!?]+$/, '');
 const wordRe = (w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`, 'i');
 // "youtube dot com" -> "youtube.com"
 const spokenDots = (s) => s.replace(/\s+dot\s+(com|org|net|io|ai|dev|co|gg|app|tv|me|uk|us|edu|gov|info|xyz)\b/gi, '.$1');
+// His name at the front of a request, as it is said or heard (his name and every word that wakes him).
+const CALLED = [...new Set([NAME_RE, ...config.wakeWords.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))])].join('|');
+const CALLED_FIRST = new RegExp(`^(hey\\s+)?(?:${CALLED})[\\s,]*`, 'i');
 // The asking words around a step: "Jarvis, can you please pull up ..." -> "pull up ..."
 // "in Chrome, open my Gmail" -> "open my gmail in chrome" (the browser said first is moved to the end, where it's read)
-const unwrap = (s) => low(s).replace(/^(hey\s+)?jarvis[\s,]*/i, '').replace(/^(in|on|using|with)\s+(the\s+)?(google chrome|chrome|microsoft edge|edge|firefox|brave|opera)\s*,?\s+(.+)$/i, '$4 in $3').replace(/^(can|could|would|will)\s+you\s+/i, '').replace(/^(please|go ahead and|just|now|and|then|also)\s+/i, '').replace(/^(please|go ahead and|just)\s+/i, '').replace(/[\s,]*(for me|please|real quick|right now|now)$/i, '').trim();
+const unwrap = (s) => low(s).replace(CALLED_FIRST, '').replace(/^(in|on|using|with)\s+(the\s+)?(google chrome|chrome|microsoft edge|edge|firefox|brave|opera)\s*,?\s+(.+)$/i, '$4 in $3').replace(/^(can|could|would|will)\s+you\s+/i, '').replace(/^(please|go ahead and|just|now|and|then|also)\s+/i, '').replace(/^(please|go ahead and|just)\s+/i, '').replace(/[\s,]*(for me|please|real quick|right now|now)$/i, '').trim();
 const OPEN_VERB = /^(open( up)?|pull up|bring up|go to|go on|get on|get me|take me to|navigate to|head to|load( up)?|show me|show|visit|launch|start( up)?|run|fire up|boot up|get up|put up|hop on|jump on|check)\s+/i;
 const stripOpen = (s) => unwrap(s).replace(OPEN_VERB, '').replace(/^(the|my|a|an)\s+/i, '').trim();
 
@@ -298,7 +302,7 @@ export function siteWindow(url, windows = []) {
 const DOING = 'open|go|search|look|pull|bring|launch|start|switch|close|play|click|like|type|find|show|navigate|take|scroll|read|check|send|write|watch|comment|subscribe|log|sign|put|load|visit|google|make|press|select|pick|hit|fill|reply|share|download|save|copy|paste|draw|move|drag|turn|mute|pause|stop|get|head|hop|jump';
 const SPLIT = new RegExp(`(?:\\s*[,;]\\s*(?:and\\s+)?(?:then\\s+)?|\\s+and\\s+then\\s+|\\s+then\\s+|\\s+and\\s+|\\s*\\.\\s+|\\s+after that\\s*,?\\s+)(?=(?:${DOING})\\b)`, 'i');
 export function splitSteps(task) {
-  let t = clean(task).replace(/^(hey\s+)?jarvis[\s,]*/i, '');
+  let t = clean(task).replace(CALLED_FIRST, '');
   // "In Chrome, open Gmail and ...": the browser belongs to every step, not a step of its own.
   const br = t.match(/^(?:in|on|using|with)\s+(?:the\s+)?(google chrome|chrome|microsoft edge|edge|firefox|brave|opera)\s*,\s*(.+)$/i);
   if (br) t = br[2];

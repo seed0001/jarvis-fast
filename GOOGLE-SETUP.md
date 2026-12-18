@@ -1,4 +1,4 @@
-# Jarvis + Google: your whole account, one sign-in
+# OpenSteward + Google: your whole account, one sign-in
 
 **Setting it up:** open `setup.bat` and go to **Connections**. It walks you through making your own Google Cloud
 project and Desktop client, takes the client file, and runs the sign-in. One consent covers every service.
@@ -69,7 +69,7 @@ It never makes or changes anything in the account.
 ## If the sign-in runs out or a service is refused
 Double-click **google-signin.bat** in this folder:
 - Pick your account.
-- At "Google hasn't verified this app", click **Advanced**, then **Go to Jarvis (unsafe)**. It's your own app.
+- At "Google hasn't verified this app", click **Advanced**, then **Go to (the name you gave your Google app) (unsafe)**. It's your own app.
 - Tick every box and click Allow.
 
-It turns the APIs on by itself, and Jarvis picks it up without a restart.
+It turns the APIs on by itself, and your assistant picks it up without a restart.

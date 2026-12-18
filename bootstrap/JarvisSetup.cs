@@ -21,9 +21,9 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Jarvis Setup")]
-[assembly: AssemblyProduct("Jarvis")]
-[assembly: AssemblyDescription("Installs Jarvis and opens his guided setup")]
+[assembly: AssemblyTitle("OpenSteward Setup")]
+[assembly: AssemblyProduct("OpenSteward")]
+[assembly: AssemblyDescription("Installs OpenSteward and opens its guided setup")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
 namespace JarvisSetup
@@ -54,8 +54,8 @@ namespace JarvisSetup
     {
         static readonly Color Ink = Color.FromArgb(22, 27, 45);
         static readonly Color Soft = Color.FromArgb(104, 112, 134);
-        static readonly Color Blue = Color.FromArgb(59, 107, 255);
-        static readonly Color Violet = Color.FromArgb(124, 92, 255);
+        static readonly Color Blue = Color.FromArgb(21, 87, 214);
+        static readonly Color Violet = Color.FromArgb(11, 47, 107); // the deep navy end of the header (name kept)
         static readonly Color Green = Color.FromArgb(22, 163, 106);
         static readonly Color Red = Color.FromArgb(214, 54, 84);
         static readonly Color Line = Color.FromArgb(226, 230, 240);
@@ -68,7 +68,7 @@ namespace JarvisSetup
 
         public MainForm()
         {
-            Text = "Jarvis Setup";
+            Text = "OpenSteward Setup";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             // Every size below is written for a 100% screen and multiplied by the screen's own scale (S), so text
             // and boxes grow together at 125%, 150% and up. Windows' automatic scaling is off: it cut text off.
@@ -81,21 +81,21 @@ namespace JarvisSetup
             ForeColor = Ink;
             Font = new Font("Segoe UI", 10F);
             ClientSize = new Size(S(W), S(700));
-            logPath = Path.Combine(Path.GetTempPath(), "Jarvis-Setup.log");
-            try { File.WriteAllText(logPath, "Jarvis Setup " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\r\n"); } catch { }
+            logPath = Path.Combine(Path.GetTempPath(), "OpenSteward-Setup.log");
+            try { File.WriteAllText(logPath, "OpenSteward Setup " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\r\n"); } catch { }
 
             Panel head = new Panel();
             head.SetBounds(0, 0, S(W), S(140));
             head.Paint += PaintHead;
             Controls.Add(head);
 
-            Controls.Add(MakeLabel("Where should Jarvis live?", M, 172, W - 2 * M, 30, 13F, FontStyle.Bold, Ink));
+            Controls.Add(MakeLabel("Where should your assistant live?", M, 172, W - 2 * M, 30, 13F, FontStyle.Bold, Ink));
             Controls.Add(MakeLabel("A folder of his own. He keeps everything in it: his memory, his settings and the models you pick.", M, 206, W - 2 * M, 48, 10F, FontStyle.Regular, Soft));
 
             folder = new TextBox();
             folder.Font = new Font("Segoe UI", 11F);
             folder.SetBounds(S(M), S(264), S(W - 2 * M - 142), S(32));
-            folder.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Jarvis");
+            folder.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "OpenSteward");
             Controls.Add(folder);
 
             browse = new Button();
@@ -112,8 +112,8 @@ namespace JarvisSetup
             Controls.Add(rule);
 
             string[] names = {
-                "Node.js, the engine Jarvis runs on",
-                "Download the latest Jarvis",
+                "Node.js, the engine he runs on",
+                "Download the latest OpenSteward",
                 "Install his parts",
                 "Open the guided setup"
             };
@@ -148,7 +148,7 @@ namespace JarvisSetup
             Controls.Add(logLink);
 
             go = new Button();
-            go.Text = "Install Jarvis";
+            go.Text = "Install OpenSteward";
             go.SetBounds(S(W - M - 200), S(636), S(200), S(46));
             go.FlatStyle = FlatStyle.Flat;
             go.FlatAppearance.BorderSize = 0;
@@ -175,7 +175,7 @@ namespace JarvisSetup
                         t.Tick += delegate
                         {
                             t.Stop();
-                            status.Text = "Downloading Jarvis v1.1.0: 212.4 MB of 461.0 MB";
+                            status.Text = "Downloading OpenSteward v1.1.0: 212.4 MB of 461.0 MB";
                             bar.Value = 460;
                             using (Bitmap bmp = new Bitmap(Width, Height)) { DrawToBitmap(bmp, new Rectangle(Point.Empty, Size)); bmp.Save(png); }
                             Close();
@@ -193,7 +193,7 @@ namespace JarvisSetup
             {
                 if (worker != null && worker.IsAlive)
                 {
-                    if (MessageBox.Show(this, "Jarvis is still being installed. Stop and close?", "Jarvis Setup", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { e.Cancel = true; return; }
+                    if (MessageBox.Show(this, "OpenSteward is still being installed. Stop and close?", "OpenSteward Setup", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { e.Cancel = true; return; }
                     Environment.Exit(1);
                 }
             };
@@ -215,28 +215,34 @@ namespace JarvisSetup
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-            using (LinearGradientBrush b = new LinearGradientBrush(p.ClientRectangle, Blue, Violet, 20F)) g.FillRectangle(b, p.ClientRectangle);
+            using (LinearGradientBrush b = new LinearGradientBrush(p.ClientRectangle, Violet, Blue, 20F)) g.FillRectangle(b, p.ClientRectangle);
             float s = k;
-            using (SolidBrush glow = new SolidBrush(Color.FromArgb(46, 255, 255, 255))) g.FillEllipse(glow, M * s, 32 * s, 76 * s, 76 * s);
-            using (SolidBrush core = new SolidBrush(Color.White)) g.FillEllipse(core, (M + 15) * s, 47 * s, 46 * s, 46 * s);
-            using (SolidBrush dot = new SolidBrush(Blue)) g.FillEllipse(dot, (M + 29) * s, 61 * s, 18 * s, 18 * s);
+            // The mark: a key with an open ring (the same drawing as branding/icon.svg, on its 512 grid).
+            float q = 76 * s / 512F, ox = M * s, oy = 32 * s;
+            using (Pen key = new Pen(Color.White, 44 * q))
+            {
+                g.DrawArc(key, ox + 108 * q, oy + 108 * q, 184 * q, 184 * q, 247F, 316F);
+                g.DrawLine(key, ox + 250 * q, oy + 250 * q, ox + 396 * q, oy + 396 * q);
+                g.DrawLine(key, ox + 334 * q, oy + 334 * q, ox + 296 * q, oy + 372 * q);
+                g.DrawLine(key, ox + 384 * q, oy + 384 * q, ox + 346 * q, oy + 422 * q);
+            }
             using (Font f = new Font("Segoe UI Semibold", 22F))
-            using (SolidBrush w = new SolidBrush(Color.White)) g.DrawString("Jarvis", f, w, (M + 96) * s, 26 * s);
+            using (SolidBrush w = new SolidBrush(Color.White)) g.DrawString("OpenSteward", f, w, (M + 96) * s, 26 * s);
             using (Font f = new Font("Segoe UI", 10.5F))
             using (SolidBrush w = new SolidBrush(Color.FromArgb(236, 255, 255, 255)))
-                g.DrawString("Your own assistant, on your own PC. This puts him here and opens his setup.", f, w, new RectangleF((M + 98) * s, 76 * s, (W - 2 * M - 98) * s, 54 * s));
+                g.DrawString("Your own assistant, on your own PC. This puts him here and opens his setup, where you name him.", f, w, new RectangleF((M + 98) * s, 76 * s, (W - 2 * M - 98) * s, 54 * s));
         }
 
         void PickFolder()
         {
             using (FolderBrowserDialog d = new FolderBrowserDialog())
             {
-                d.Description = "Pick the folder Jarvis is put in. A new folder named Jarvis is made inside the one you pick.";
+                d.Description = "Pick the folder your assistant is put in. A new folder named OpenSteward is made inside the one you pick.";
                 if (d.ShowDialog(this) == DialogResult.OK)
                 {
                     string picked = d.SelectedPath;
-                    bool isJarvis = File.Exists(Path.Combine(picked, "package.json")) || string.Equals(Path.GetFileName(picked.TrimEnd('\\')), "Jarvis", StringComparison.OrdinalIgnoreCase);
-                    folder.Text = isJarvis ? picked : Path.Combine(picked, "Jarvis");
+                    bool isHis = File.Exists(Path.Combine(picked, "package.json")) || string.Equals(Path.GetFileName(picked.TrimEnd('\\')), "OpenSteward", StringComparison.OrdinalIgnoreCase);
+                    folder.Text = isHis ? picked : Path.Combine(picked, "OpenSteward");
                 }
             }
         }
@@ -263,9 +269,9 @@ namespace JarvisSetup
         void Start()
         {
             string target = folder.Text.Trim().Trim('"');
-            if (target.Length == 0) { MessageBox.Show(this, "Pick a folder for Jarvis first.", "Jarvis Setup"); return; }
+            if (target.Length == 0) { MessageBox.Show(this, "Pick a folder for your assistant first.", "OpenSteward Setup"); return; }
             try { target = Path.GetFullPath(target); }
-            catch { MessageBox.Show(this, "That isn't a folder path Windows accepts.", "Jarvis Setup"); return; }
+            catch { MessageBox.Show(this, "That isn't a folder path Windows accepts.", "OpenSteward Setup"); return; }
             folder.Text = target;
             folder.Enabled = false; browse.Enabled = false; go.Enabled = false; go.BackColor = Color.FromArgb(170, 184, 222);
             for (int i = 0; i < rows.Length; i++) Mark(i, "wait", "");
@@ -302,7 +308,7 @@ namespace JarvisSetup
                 if (already) { Log("already here: " + target); Mark(1, "ok", "already in this folder"); }
                 else
                 {
-                    if (Directory.Exists(target) && Directory.GetFileSystemEntries(target).Length > 0) throw new Failure("That folder already has other files in it. Pick an empty folder, or a new name, for Jarvis.");
+                    if (Directory.Exists(target) && Directory.GetFileSystemEntries(target).Length > 0) throw new Failure("That folder already has other files in it. Pick an empty folder, or a new name, for your assistant.");
                     // JARVIS_SETUP_ZIP: a release archive already on this PC, used in place of the download (for testing).
                     string local = Environment.GetEnvironmentVariable("JARVIS_SETUP_ZIP");
                     string tag, zip;
@@ -311,14 +317,14 @@ namespace JarvisSetup
                     {
                         tag = LatestTag();
                         Mark(1, "run", tag);
-                        zip = Path.Combine(Path.GetTempPath(), "jarvis-" + tag + ".zip");
-                        Download("https://github.com/" + Program.Repo + "/archive/refs/tags/" + tag + ".zip", zip, "Downloading Jarvis " + tag);
+                        zip = Path.Combine(Path.GetTempPath(), "opensteward-" + tag + ".zip");
+                        Download("https://github.com/" + Program.Repo + "/archive/refs/tags/" + tag + ".zip", zip, "Downloading OpenSteward " + tag);
                     }
-                    Say("Unpacking Jarvis...");
+                    Say("Unpacking OpenSteward...");
                     Busy();
                     Unpack(zip, target);
                     if (zip != local) { try { File.Delete(zip); } catch { } }
-                    if (!File.Exists(Path.Combine(target, "setup", "server.mjs"))) throw new Failure("The download didn't hold Jarvis's setup. Try again in a minute.");
+                    if (!File.Exists(Path.Combine(target, "setup", "server.mjs"))) throw new Failure("The download didn't hold OpenSteward's setup. Try again in a minute.");
                     Mark(1, "ok", tag);
                 }
 
@@ -329,7 +335,7 @@ namespace JarvisSetup
                 if (Directory.Exists(Path.Combine(target, "node_modules", "discord.js")) && already) { Mark(2, "ok", "already installed"); }
                 else
                 {
-                    Say("Installing the parts Jarvis is built from. This is the long step.");
+                    Say("Installing the parts he is built from. This is the long step.");
                     string npm = Path.Combine(Path.GetDirectoryName(nodeExe), "npm.cmd");
                     if (!File.Exists(npm)) throw new Failure("Node.js is here but npm isn't beside it (" + npm + "). Reinstall Node.js from nodejs.org, then run this again.");
                     int code = RunTool("cmd.exe", "/d /c \"\"" + npm + "\" install --no-audit --no-fund\"", target, true, 30 * 60);
@@ -348,7 +354,7 @@ namespace JarvisSetup
                 Thread.Sleep(2500);
                 Mark(3, "ok", "open");
                 Progress(1);
-                Say("Jarvis's setup is open in its own window. He takes it from here. You can close this one.");
+                Say("OpenSteward's setup is open in its own window. Name him there, and it takes you through the rest. You can close this one.");
                 Ui(delegate
                 {
                     go.Text = "Close"; go.Enabled = true; go.BackColor = Blue;
@@ -461,7 +467,7 @@ namespace JarvisSetup
         HttpWebRequest Request(string url)
         {
             HttpWebRequest r = (HttpWebRequest)WebRequest.Create(url);
-            r.UserAgent = "Jarvis-Setup";
+            r.UserAgent = "OpenSteward-Setup";
             r.Accept = "*/*";
             r.Timeout = 30000; r.ReadWriteTimeout = 60000;
             r.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
@@ -485,11 +491,11 @@ namespace JarvisSetup
 
         string LatestTag()
         {
-            Say("Finding the latest release of Jarvis...");
+            Say("Finding the latest release of OpenSteward...");
             string json = Fetch("https://api.github.com/repos/" + Program.Repo + "/releases/latest");
             Dictionary<string, object> rel = (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(json);
             string tag = rel.ContainsKey("tag_name") ? rel["tag_name"] as string : null;
-            if (string.IsNullOrEmpty(tag)) throw new Failure("GitHub didn't name a release of Jarvis. Try again in a minute.");
+            if (string.IsNullOrEmpty(tag)) throw new Failure("GitHub didn't name a release of OpenSteward. Try again in a minute.");
             foreach (char c in tag) if (!(char.IsLetterOrDigit(c) || c == '.' || c == '-' || c == '_')) throw new Failure("GitHub named a release this setup can't use (" + tag + ").");
             return tag;
         }
@@ -558,7 +564,7 @@ namespace JarvisSetup
                     string rel = name.Substring(cut + 1);
                     if (rel.Length == 0) continue;
                     string dest = Path.GetFullPath(Path.Combine(root, rel));
-                    if (!dest.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new Failure("The download held a file that points outside Jarvis's folder, so it wasn't unpacked.");
+                    if (!dest.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new Failure("The download held a file that points outside OpenSteward's folder, so it wasn't unpacked.");
                     if (rel.EndsWith("\\")) { Directory.CreateDirectory(dest); continue; }
                     Directory.CreateDirectory(Path.GetDirectoryName(dest));
                     e.ExtractToFile(dest, true);

@@ -1,6 +1,6 @@
 import { spawn, execFile } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, closeSync, readFileSync, writeFileSync, readdirSync, statSync, readSync, fstatSync } from 'node:fs';import path from 'node:path';
-import { DATA_DIR, ROOT, OWNER } from './config.js';
+import { DATA_DIR, ROOT, NAME, OWNER } from './config.js';
 import { log } from './log.js';
 import { killTree as killTreeAsync } from './proc-tree.js';
 import * as memory from './memory.js';
@@ -309,7 +309,7 @@ export const TOOLS = [
   }, ['action']),
   fn('restart_self','Restart this bot (start.bat brings it back within seconds). Background jobs keep running.'),
   UPDATE_TOOL,
-  fn('audit_log', 'Your audit log: every action you took (every tool call, written when it started and when it ended, with who let it run and the line of ' + OWNER + '\'s it was for), every call ' + OWNER + ' or the gate stopped, and everything anyone else did to Amy through her desk (with who). The last 48 hours of changes are already in front of you each turn; use this to look further back or search. Before you tell ' + OWNER + ' you did or didn\'t do something, this is the record.', { find: S('Words to look for (in the action, its details, ' + OWNER + '\'s line or the result)'), who: S('Only actions by, or let run by, this person (Jarvis, ' + OWNER + ', someone at the PC)'), hours: N('Only the last this many hours'), only: { type: 'string', enum: ['all', 'changes', 'unfinished'], description: 'changes: leave out calls that only looked; unfinished: ones still running or that never finished' }, limit: N('How many (default 30, newest last)') }),
+  fn('audit_log', 'Your audit log: every action you took (every tool call, written when it started and when it ended, with who let it run and the line of ' + OWNER + '\'s it was for), every call ' + OWNER + ' or the gate stopped, and everything anyone else did to Amy through her desk (with who). The last 48 hours of changes are already in front of you each turn; use this to look further back or search. Before you tell ' + OWNER + ' you did or didn\'t do something, this is the record.', { find: S('Words to look for (in the action, its details, ' + OWNER + '\'s line or the result)'), who: S('Only actions by, or let run by, this person (' + NAME + ', ' + OWNER + ', someone at the PC)'), hours: N('Only the last this many hours'), only: { type: 'string', enum: ['all', 'changes', 'unfinished'], description: 'changes: leave out calls that only looked; unfinished: ones still running or that never finished' }, limit: N('How many (default 30, newest last)') }),
 ];
 
 // The tools offered in a guest's turn (guests.js): only these are shown to the model, and the runner below refuses
@@ -393,7 +393,7 @@ export function makeRunner(extra = {}) {
   return async (name, args, ctx = {}) => {
     const h = handlers[name];
     if (!h) { reflex.skip(ctx.round); return `Error: no tool ${name}`; }
-    const who = ctx.who ?? (ctx.guest ? `Jarvis (for ${ctx.guest.name})` : 'Jarvis');
+    const who = ctx.who ?? (ctx.guest ? `${NAME} (for ${ctx.guest.name})` : NAME);
     // A guest's turn (guests.js): what they may have him do is decided here, whatever the model tried. Nothing in a
     // guest's turn ever asks through the reflex gate (that's Travis's question where Travis is); a project change is
     // asked of Travis in his DM, and no answer is a no.

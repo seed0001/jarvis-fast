@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' scene: 'sha256-auTw9IogKlBIzysAIhQegfEGeewQBiM5wjg+y3W85pk='; connect-src http://127.0.0.1:4662 scene: data: blob:; img-src 'self' data: blob: scene: https://cdn.discordapp.com https://media.discordapp.net; media-src blob: http://127.0.0.1:4662">
   <script type="importmap">{"imports":{"three":"scene://app/node_modules/three/build/three.module.js","three/addons/":"scene://app/node_modules/three/examples/jsm/","@dgreenheck/ez-tree":"scene://app/node_modules/@dgreenheck/ez-tree/build/ez-tree.es.js"}}</script>
-  <title>Jarvis</title>
+  <title>Assistant</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="skin.css">
   <link rel="stylesheet" href="music.css">
@@ -13,8 +13,8 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">J</span>
-      <span class="brand-name">Jarvis</span>
+      <span class="brand-mark" id="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name" id="brand-name"></span>
     </div>
     <nav class="topnav" id="topnav" aria-label="Pages"></nav>
     <div class="voicebar" id="voicebar">

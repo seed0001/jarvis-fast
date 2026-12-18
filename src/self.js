@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { readFileSync, writeFileSync, statSync, mkdirSync } from 'node:fs';
-import { config, CONFIG_DIR, OWNER } from './config.js';
+import { config, CONFIG_DIR, NAME, OWNER } from './config.js';
 import { log } from './log.js';
 
 // Who Jarvis is and how he sounds, both changed live (no restart):
@@ -13,7 +13,7 @@ const PERSONA_BEFORE = path.join(CONFIG_DIR, 'persona-before.md');
 const VOICE_FILE = path.join(CONFIG_DIR, 'voice.json');
 const text = (file) => readFileSync(file, 'utf8').replace(/^﻿/, '').trim();
 
-export const DEFAULT_PERSONA = 'You are Jarvis, ' + OWNER + '\'s assistant.\n\nNo opinions, recommendations or suggestions he didn\'t ask for. Call him sir.';
+export const DEFAULT_PERSONA = 'You are ' + NAME + ', ' + OWNER + '\'s assistant.\n\nNo opinions, recommendations or suggestions he didn\'t ask for. Call him sir.';
 
 export function persona() {
   try { const t = text(PERSONA_FILE); if (t) return t; } catch { /* no file yet */ }
@@ -49,7 +49,7 @@ export function personaTool({ action = 'show', text: next } = {}) {
 // and put in every prompt Jarvis works from: his replies, project planners, workers and doctor, and the site. They
 // stand above everything else in his instructions, the persona included. Only Travis changes them.
 const RULES_FILE = path.join(CONFIG_DIR, 'rules.md');
-const RULES_HEAD = '# ' + OWNER + '\'s rules for Jarvis: one per line, followed always.';
+const RULES_HEAD = '# ' + OWNER + '\'s rules for ' + NAME + ': one per line, followed always.';
 
 export function rules() {
   try {

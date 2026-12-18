@@ -46,8 +46,8 @@
     return el('section.card.wide.restart-card', {},
       el('div', {}, el('strong', { text: 'Changed since he started: ' }), d.pending.join(', ')),
       el('div.wf-meta', { text: 'These are read when he starts. Restart him to put them in effect; he\'s back in about ten seconds.' }),
-      el('div.btn-row.top-gap', {}, action('Restart Jarvis now', async () => {
-        if (!confirm('Restart Jarvis now? He leaves the call and comes back in about ten seconds.')) return;
+      el('div.btn-row.top-gap', {}, action(`Restart ${api.assistant} now`, async () => {
+        if (!confirm(`Restart ${api.assistant} now? He leaves the call and comes back in about ten seconds.`)) return;
         toast((await api.post('/api/settings/restart')).text);
       }, 'primary')));
   };

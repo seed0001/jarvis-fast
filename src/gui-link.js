@@ -2,7 +2,7 @@ import http from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, config, OWNER } from './config.js';
+import { DATA_DIR, config, OWNER, NAME } from './config.js';
 import { log, onLog } from './log.js';
 import { turn } from './brain.js';
 import * as reflex from './reflex.js';
@@ -92,7 +92,7 @@ let neuralCache = null;
 
 const PORT = 4662;
 const PLACE = 'gui';
-const WHERE = 'Jarvis window';
+const WHERE = NAME + ' window';
 const TOKEN_FILE = path.join(DATA_DIR, 'gui-token');
 const LOG_FILE = path.join(DATA_DIR, 'log.jsonl');
 const OLD_LOG = path.join(DATA_DIR, 'log.old.jsonl');
@@ -190,7 +190,7 @@ function readRoom(limit = 80) {
     try {
       const r = JSON.parse(line);
       if (r.type === 'heard') out.push({ time: r.time, who: r.who, text: r.text, room: !!r.room });
-      else if (r.type === 'turn' && String(r.where).startsWith('voice') && r.text) out.push({ time: r.time, who: 'Jarvis', text: r.text });
+      else if (r.type === 'turn' && String(r.where).startsWith('voice') && r.text) out.push({ time: r.time, who: NAME, text: r.text });
     } catch {}
   }
   return out.slice(-limit);
@@ -452,7 +452,7 @@ async function route(req, res) {
       if (!t) return json(res, 400, { error: 'nothing to say' });
       c.say(t);
       // quiet: his own reply to the window, said in the call instead of the PC's speakers (no post in the text chat)
-      if (!b.quiet) { c.post(`🔊 **Jarvis:** ${t}`); log('gui-said', { text: t }); }
+      if (!b.quiet) { c.post(`🔊 **${NAME}:** ${t}`); log('gui-said', { text: t }); }
       return json(res, 200, { text: 'Said.' });
     }
     if (a === 'set') return json(res, 200, { text: await self.voiceTool({ action: 'set', voice: b.voice }), voice: self.voiceInfo() });
@@ -556,7 +556,7 @@ async function route(req, res) {
   // ---- Discord ----
   if (req.method === 'GET' && p === '/api/discord') {
     const client = hooks.discord?.();
-    if (!client?.isReady?.()) return json(res, 503, { error: 'Jarvis isn\'t connected to Discord yet' });
+    if (!client?.isReady?.()) return json(res, 503, { error: NAME + ' isn\'t connected to Discord yet' });
     const guilds = [];
     for (const g of client.guilds.cache.values()) {
       const members = await g.members.fetch().catch(() => g.members.cache);
@@ -612,7 +612,7 @@ async function route(req, res) {
 
   // ---- Mind: memory ----
   if (req.method === 'GET' && p === '/api/memory') return json(res, 200, { ...memory.overview(), recall: recall.recallSettings(), recent: memory.recentLines(40).reverse() });
-  if (req.method === 'GET' && p === '/api/owner') return json(res, 200, { name: OWNER }); // the name the window shows for the owner
+  if (req.method === 'GET' && p === '/api/owner') return json(res, 200, { name: OWNER, assistant: NAME }); // the name the window shows for the owner
   if (req.method === 'GET' && p === '/api/memory/facts') return json(res, 200, { facts: memory.factsOf(url.searchParams.get('person') || OWNER) });
   if (req.method === 'GET' && p === '/api/memory/search') {
     const q = String(url.searchParams.get('q') ?? '').trim();
@@ -799,6 +799,6 @@ export function start() {
     route(req, res).catch((err) => { log('error', { where: 'gui link', message: err.message }); if (!res.headersSent) json(res, 500, { error: err.message }); else res.end(); });
   });
   server.on('error', (err) => log('error', { where: 'gui link', message: `couldn't open port ${PORT}: ${err.message}` }));
-  server.listen(PORT, '127.0.0.1', () => log('gui-link', { message: `Jarvis's window can reach him on 127.0.0.1:${PORT}` }));
+  server.listen(PORT, '127.0.0.1', () => log('gui-link', { message: `${NAME}'s window can reach him on 127.0.0.1:${PORT}` }));
   return server;
 }

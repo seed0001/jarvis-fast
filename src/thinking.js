@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, OWNER } from './config.js';
+import { DATA_DIR, NAME, OWNER } from './config.js';
 import { log } from './log.js';
 import * as db from './memory-db.js';
 import * as subscriptions from './subscriptions.js';
@@ -46,7 +46,7 @@ function recentThoughts(n = 12) {
   return readFileSync(THOUGHTS, 'utf8').trim().split('\n').slice(-n).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 }
 
-const SYSTEM = `You are Jarvis, ${OWNER}'s AI on their Windows PC. It has gone quiet, and you are thinking in the background about the recent conversation: privately, for yourself, not talking to anyone.
+const SYSTEM = `You are ${NAME}, ${OWNER}'s AI on their Windows PC. It has gone quiet, and you are thinking in the background about the recent conversation: privately, for yourself, not talking to anyone.
 
 Work out:
 1. topics: the subjects the conversation keeps coming back to or that are open, merged with the topics you were already tracking (keep their names when it's the same subject). For each: name (2-6 words), status (open, in progress, settled or dropped), and where it stands in one or two sentences: what was decided, what's still open.
@@ -57,7 +57,7 @@ Only what's really in the conversation: never invent events, plans or people. ${
 
 Answer with ONLY a JSON object: {"topics": [{"name": "...", "status": "...", "where": "..."}], "thoughts": [{"kind": "...", "topic": "...", "text": "..."}], "bring_up": "..."}`;
 
-const who = (r) => (r.role === 'room' ? r.who : r.role === 'user' ? (r.who || OWNER) : 'Jarvis');
+const who = (r) => (r.role === 'room' ? r.who : r.role === 'user' ? (r.who || OWNER) : NAME);
 const clock = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 let busy = false;

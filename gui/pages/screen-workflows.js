@@ -23,7 +23,7 @@
       }, 'primary');
       const recCancel = action('Throw it away', async () => { const r = await api.post('/api/workflows/cancel_recording'); toast(r.text); load(); }, 'danger');
       const recCard = el('section.card', {}, el('h2', { text: 'Record one' }),
-        el('p.hint', { text: 'Everything you do is recorded, in every app: clicks, drags, scrolls, typing, windows opened, moved or sized. Passwords are never kept. You can also just say “Jarvis, record this” and “stop recording”.' }),
+        el('p.hint', { text: `Everything you do is recorded, in every app: clicks, drags, scrolls, typing, windows opened, moved or sized. Passwords are never kept. You can also just say ${api.named ? `“${api.Assistant}, record this”` : '“record this” after his name'} and “stop recording”.` }),
         recState, el('div.inline', {}, recName), el('div.btn-row.top-gap', {}, recStart, recStop, recCancel));
 
       // ---- save his last task ----

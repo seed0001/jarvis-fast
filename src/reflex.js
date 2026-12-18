@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, OWNER } from './config.js';
+import { config, DATA_DIR, NAME, OWNER } from './config.js';
 import { log } from './log.js';
 import { LOOK_ONLY } from './moderation.js';
 import { EMAIL_READS, EMAIL_SENDS, recipients } from './gmail.js';
@@ -313,7 +313,13 @@ export function thingOf(tool, args = {}) {
   if (tool === 'write_file' || tool === 'edit_file') return String(a.path ?? '').trim();
   return describe(tool, a);
 }
-const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'your', 'you', 'from', 'into', 'about', 'what', 'when', 'just', 'have', 'will', 'would', 'could', 'should', 'there', 'them', 'they', 'jarvis', 'put', 'make', 'want', 'need', 'please', 'okay', 'yeah', 'like', 'get', 'got', 'can', 'all', 'its', 'it\'s', 'are', 'was', 'not', 'don\'t', 'any', 'out', 'one', 'now', 'run', 'use']);
+// His name as people say or type it: the name itself and every word that wakes him (config.wakeWords).
+const CALLED_WORDS = [...new Set([NAME.toLowerCase(), ...config.wakeWords])];
+const CALLED = CALLED_WORDS.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+const CALLED_LEADS = new RegExp(`^\\s*(hey\\s+)?(?:${CALLED})[\\s,.!?-]*`, 'i');
+const CALLED_ENDS = new RegExp(`[\\s,]*(?:${CALLED})[\\s.!?]*$`, 'i');
+const CALLED_IN = new RegExp(`\\b(?:${CALLED})\\b`, 'i');
+const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'your', 'you', 'from', 'into', 'about', 'what', 'when', 'just', 'have', 'will', 'would', 'could', 'should', 'there', 'them', 'they', ...CALLED_WORDS.flatMap((w) => w.match(/[a-z][a-z']{2,}/g) ?? []), 'put', 'make', 'want', 'need', 'please', 'okay', 'yeah', 'like', 'get', 'got', 'can', 'all', 'its', 'it\'s', 'are', 'was', 'not', 'don\'t', 'any', 'out', 'one', 'now', 'run', 'use']);
 const keyWords = (s) => [...new Set(String(s ?? '').toLowerCase().match(/[a-z][a-z']{2,}/g) ?? [])].filter((w) => !STOP.has(w));
 const overlap = (a, b) => { const B = new Set(b); return a.filter((w) => B.has(w)).length; };
 // The words Travis would use to bring a goal back up himself.
@@ -423,7 +429,7 @@ const ASK_BACK = /^\s*(what|why|how|when|where|who|which|is|are|does|do you|did|
 const DOING = /^(instead|just|only|do|put|use|make|try|set|add|change|send|move|open|write|play|start|run|call|name|keep|go|give|take|without|with|but|leave out|skip|drop the|remove)\b/i;
 export function parseAnswer(text) {
   const raw = String(text ?? '');
-  const t = raw.replace(/^\s*(hey\s+)?jarvis[\s,.!?-]*/i, '').replace(/[\s,]*jarvis[\s.!?]*$/i, '').trim();
+  const t = raw.replace(CALLED_LEADS, '').replace(CALLED_ENDS, '').trim();
   if (HARD_NO.test(t)) return { decision: 'deny', hard: true, reason: t };
   if (YES.test(t) && !/\b(but|instead|except|without)\b/i.test(t)) return { decision: 'approve' };
   const m = NO.exec(t);
@@ -449,11 +455,11 @@ export function answer(place, text) {
   if (!q || !q.asked) return false;
   const a = parseAnswer(text);
   if (a.decision === 'none') {
-    if (place === 'voice' && !/\bjarvis\b/i.test(String(text))) { q.heard.push(String(text)); return false; }
+    if (place === 'voice' && !CALLED_IN.test(String(text))) { q.heard.push(String(text)); return false; }
     q.say?.(q.text);
     return true;
   }
-  if (place === 'voice' && a.decision === 'redirect' && !/\bjarvis\b/i.test(String(text)) && !/\binstead\b/i.test(String(text))) { q.heard.push(String(text)); return false; }
+  if (place === 'voice' && a.decision === 'redirect' && !CALLED_IN.test(String(text)) && !/\binstead\b/i.test(String(text))) { q.heard.push(String(text)); return false; }
   q.settle({ ...a, by: OWNER });
   return true;
 }

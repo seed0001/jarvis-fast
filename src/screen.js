@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { log } from './log.js';
-import { OWNER } from './config.js';
+import { NAME, NAME_RE, OWNER, config } from './config.js';
 import { EyesHands } from './screen/eyes-hands.js';
 import { Planner, PLANNER } from './screen/planner.js';
 import { MageAgent } from './screen/mage-agent.js';
@@ -245,7 +245,7 @@ async function startRecording(name) {
   await rec.start();
   recording = { rec, name: name ? String(name).trim() : null, started: Date.now() };
   recording.timer = setTimeout(() => { stopRecording({ auto: true }).then((t) => announce({ text: `⏺️ ${t}`, spoken: 'Sir, the recording ran thirty minutes, so I stopped and saved it.' })).catch(() => {}); }, RECORD_MAX_MS);
-  overlay?.mode('work', `● Recording${recording.name ? ` “${recording.name}”` : ''} · say “Jarvis, stop recording” when you're done`);
+  overlay?.mode('work', `● Recording${recording.name ? ` “${recording.name}”` : ''} · say “${NAME}, stop recording” when you're done`);
   log('screen', { message: 'recording started', name: recording.name });
   return `Recording${recording.name ? ` "${recording.name}"` : ''}. Everything ${OWNER} does now (clicks, drags, scrolls, typing, windows opened, moved or sized) is recorded until he says to stop. Passwords he types are never recorded; at that step the playback waits for him to type it.`;
 }
@@ -392,8 +392,11 @@ export async function workflowTool(a = {}, ctx = {}) {
  *  wake-word lines otherwise). Returns what to say, or null when the line isn't for the recording. */
 // After a recording with no name is saved, his next line (within a minute) is its name.
 let naming = null; // { name, until }
+// His name at the front of a line, as it is said or heard (his name and every word that wakes him).
+const CALLED = [...new Set([NAME_RE, ...config.wakeWords.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))])].join('|');
+const CALLED_FIRST = new RegExp(`^\\W*(?:(?:${CALLED})\\W+)?`, 'i');
 export async function recordingLine(text) {
-  const t = String(text ?? '').replace(/^\W*(?:jarvis\W+)?/i, '').replace(/[.!?]+$/, '').trim();
+  const t = String(text ?? '').replace(CALLED_FIRST, '').replace(/[.!?]+$/, '').trim();
   if (naming && Date.now() < naming.until && t) {
     const n = naming; naming = null;
     const to = t.replace(/^(call it|name it|it'?s|let'?s call it)\s+/i, '').replace(/^["“]|["”]$/g, '').trim();
@@ -480,7 +483,7 @@ export const SCREEN_TOOL = { type: 'function', function: { name: 'screen', descr
 
 export const WORKFLOW_TOOL = { type: 'function', function: { name: 'workflow', description: 'Workflows: things ' + OWNER + ' shows you once (or that you did), saved under a name, and done again on the screen when he asks, on a schedule, or chained into routines. record: start recording what ' + OWNER + ' does by hand (name, if he gave one): every click, drag, scroll, key, window opened, moved or sized, until stop_recording (name: what to call it, if he says) or cancel_recording. Saying "stop recording", "done recording" or "cancel the recording" in the call ends it without your name. save_last: keep what your last screen task did, as a workflow (name). run: do saved workflows now, in order (name, or names for several). list / show (name): what is saved and its steps. rename (name, to). delete (name). schedule: run one on a schedule (name; cron: minute hour day month weekday, e.g. "0 8 * * 1-5" weekdays at 8:00, "*/30 * * * *" every half hour; when: the schedule in a few words); it runs while you are running and ' + OWNER + ' gets a DM after. unschedule, on, off (name): remove, turn on or pause a schedule. routine: a new workflow that runs saved ones in order (name; names). fill_in: make a typed step ask ' + OWNER + ' for its words each run instead of typing what was recorded (name; step: its number from show; label: what the words are, e.g. "message"; off: true to undo). Whenever ' + OWNER + ' says part of a workflow changes each time (the message of a post, a name, a search), do show, then fill_in that typed step: that is the only thing that makes it true; a note does not, and saying it is set up without fill_in is a lie. A workflow with fill-ins does not run without them: ask ' + OWNER + ' for the words first (or take them from what he just said), then run with words: his exact words. To tag a person in what is typed (Facebook, Discord), write @[Their Full Name] in the words: it is typed and the person is picked from the site\'s list. While a recording is going, your screen tool works and what you do is recorded into it too (' + OWNER + ' and you can do steps of one workflow together).', parameters: { type: 'object', properties: {
   action: { type: 'string', enum: ['record', 'stop_recording', 'cancel_recording', 'save_last', 'run', 'list', 'show', 'rename', 'delete', 'schedule', 'unschedule', 'on', 'off', 'routine', 'fill_in'] },
-  words: S('run: ' + OWNER + '\'s exact words for the workflow\'s fill-in (the message of a post), a person to tag written as @[Their Full Name]. E.g. "hey @[Christos Solonos], first post using Jarvis"'),
+  words: S('run: ' + OWNER + '\'s exact words for the workflow\'s fill-in (the message of a post), a person to tag written as @[Their Full Name]. E.g. "hey @[Christos Solonos], first post using ' + NAME + '"'),
   fill: { type: 'object', additionalProperties: { type: 'string' }, description: 'run: for a workflow with several fill-ins, the words for each by label, e.g. {"message": "…", "title": "…"}' },
   step: { type: 'number', description: 'fill_in: the step number (from show)' },
   label: S('fill_in: what the step\'s words are, e.g. "message"'),

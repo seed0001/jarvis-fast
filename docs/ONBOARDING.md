@@ -1,14 +1,18 @@
 # Onboarding: first install and setup
 
-Setting Jarvis up is a guided app, not a list of files to edit. You download one file, and Jarvis himself talks you
-through the rest: out loud, one screen at a time, checking everything as you go. You never open `.env`.
+Setting OpenSteward up is a guided app, not a list of files to edit. You download one file, and the setup window
+takes you through the rest one screen at a time, checking everything as you go. You never open `.env`.
+
+OpenSteward is the application; the name you choose is who lives in it. Your assistant has no default name. The
+first thing setup asks, before anything else, is what you will call him, and that name is used everywhere from then
+on. This guide writes `<name>` where you say or type his name.
 
 This guide describes what each screen does, so you know what to expect and what to have ready.
 
 | | Screen | What you get | Needed? |
 | --- | --- | --- | --- |
-| | [Jarvis-Setup.exe](#jarvis-setupexe) | Node.js, Jarvis on the PC, setup opened | Required |
-| 1 | [Welcome](#1-welcome) | What he is, what's ahead | |
+| | [OpenSteward-Setup.exe](#opensteward-setupexe) | Node.js, OpenSteward on the PC, setup opened | Required |
+| 1 | [Welcome](#1-welcome) | His name, asked before anything else; what he is, what's ahead | Required |
 | 2 | [Your PC](#2-your-pc) | Requirements checked and fixed | Required |
 | 3 | [How he works](#3-how-he-works) | The tour of the whole system | |
 | 4 | [Discord](#4-discord) | A bot account in your server | Required |
@@ -16,51 +20,51 @@ This guide describes what each screen does, so you know what to expect and what 
 | 6 | [Make him yours](#6-make-him-yours) | Your name, his personality, voice and rules | Required |
 | 7 | [Models](#7-models) | The local models and tools, downloaded and verified | Optional |
 | 8 | [Connections](#8-connections) | Google, GitHub, subscriptions, monitor | Optional |
-| 9 | [Finish](#9-finish) | Jarvis online, saying hello in your DMs | |
+| 9 | [Finish](#9-finish) | Your assistant online, saying hello in your DMs | |
 
-Plan on 15 to 20 minutes for a working Jarvis in Discord text and voice. The optional models are large downloads
+Plan on 15 to 20 minutes for a working assistant in Discord text and voice. The optional models are large downloads
 that run in the background while you carry on.
 
 ---
 
-## Jarvis-Setup.exe
+## OpenSteward-Setup.exe
 
-Download **[Jarvis-Setup.exe](https://github.com/seed0001/jarvis-fast/releases/latest/download/Jarvis-Setup.exe)**
+Download **[OpenSteward-Setup.exe](https://github.com/seed0001/jarvis-fast/releases/latest/download/OpenSteward-Setup.exe)**
 and run it.
 
 - **Windows' warning.** The exe isn't code-signed, so Windows may show "Windows protected your PC". Choose
   **More info**, then **Run anyway**.
-- **Administrator.** It asks for administrator rights, because installing Node.js needs them. Jarvis himself also
-  runs as administrator.
+- **Administrator.** It asks for administrator rights, because installing Node.js needs them. Your assistant himself
+  also runs as administrator.
 
-It asks one question, where Jarvis should live (default: a `Jarvis` folder in your user folder), and then does four
+It asks one question, where your assistant should live (default: an `OpenSteward` folder in your user folder), and then does four
 things, showing each as it goes:
 
 1. **Node.js**, the engine he runs on. If the PC has version 22.5 or newer, it's used. If not, it is installed with
    the Windows package manager, or straight from nodejs.org with the download checked against nodejs.org's published
    checksum.
-2. **Downloads the latest release** of Jarvis (about 460 MB) and unpacks it into the folder.
+2. **Downloads the latest release** of OpenSteward (about 460 MB) and unpacks it into the folder.
 3. **Installs his parts** (the libraries he is built from).
 4. **Opens the guided setup** in its own window.
 
 If anything fails, the window says what and why; running it again carries on from where it stopped. **Show the log**
-opens the full record.
+opens the full record (`%TEMP%\OpenSteward-Setup.log`).
 
 ## The setup window
 
-Jarvis narrates every screen in his default voice. At the top of the window:
-
-- **Again** repeats what he just said. **Voice on/off** silences him: everything he says is also on screen.
-- **Talk** lets you answer by voice: say "next", "back", "again" or "stop", or just ask him a question.
-- **The question box** takes any typed question about what's on the screen ("what does this key cost?",
-  "do I need the screen model?"). Before your OpenRouter key is in, he can only answer from the page itself.
+A line at the top of each screen says what the screen is for and what just happened (a key that worked, a switch
+still off). The only sound is on the "Make him yours" screen, where clicking a voice plays a sample of it.
 
 The rail on the left shows every screen and which are done. You can close the window at any point: opening
 `setup.bat` in his folder brings you back to where you stopped.
 
 ### 1. Welcome
 
-What Jarvis is, what he can do, and what the setup will ask of you.
+Before anything else, this screen asks what you will call him. There is no default: you name him here, and that
+name is what he answers to in Discord and in voice, and what every later screen calls him. It is saved as
+`ASSISTANT_NAME`.
+
+Then: what he is, what he can do, and what the setup will ask of you.
 
 ### 2. Your PC
 
@@ -69,7 +73,7 @@ Every requirement, each with a plain explanation of why he needs it and whether 
 | Check | Why |
 | --- | --- |
 | Windows 10 or 11 | He is built for Windows |
-| Node.js 22.5+ | The engine he runs on (installed by Jarvis-Setup.exe) |
+| Node.js 22.5+ | The engine he runs on (installed by OpenSteward-Setup.exe) |
 | Git | Optional; lets him work with code repositories. One click installs it |
 | Memory and free disk | What the base install and each optional model need |
 | Graphics card | Which local models this PC can run, by the card's memory |
@@ -86,7 +90,7 @@ memory keeps; what runs on your PC and what runs in the cloud; what each later s
 
 ### 4. Discord
 
-Jarvis lives in Discord, so he needs a bot account of his own. Five small steps, each with a picture of the exact
+Your assistant lives in Discord, so he needs a bot account of his own. Five small steps, each with a picture of the exact
 portal screen and the button to press:
 
 1. **Make the application** in Discord's developer portal.
@@ -101,7 +105,7 @@ portal screen and the button to press:
 
 ### 5. Keys
 
-One card per service. Each card says what Jarvis uses it for, what it costs, and has a button that opens the exact
+One card per service. Each card says what he uses it for, what it costs, and has a button that opens the exact
 sign-up page, a box to paste the key into, and a live check that shows it works (and what credit is left, where the
 service says).
 
@@ -159,13 +163,13 @@ commands and files.
 
 ### 9. Finish
 
-A summary of everything you set, with anything still missing marked. Press **Start Jarvis**: he starts, comes
+A summary of everything you set, with anything still missing marked. Press **Start `<name>`**: he starts, comes
 online in your server, and sends you a hello in a DM.
 
 From then on:
 
 - **Text:** DM him, or start a message with his name in any channel.
-- **Voice:** join a voice channel and say "Jarvis, join me". After that, say his name and talk.
+- **Voice:** join a voice channel and say "`<name>`, join me". After that, say his name and talk.
 - **Guests:** when someone else talks to him, you get Approve / Deny buttons in your DMs.
 
 ---
@@ -174,7 +178,7 @@ From then on:
 
 | File in his folder | What it does |
 | --- | --- |
-| `start.bat` | Starts Jarvis (as administrator) and restarts him if he exits |
+| `start.bat` | Starts your assistant (as administrator) and restarts him if he exits |
 | `setup.bat` | Opens the guided setup again: change keys, voice, persona, models, connections |
 | `jarvis-gui.bat` | Opens his desktop window (after installing it on the Models screen) |
 
@@ -191,14 +195,14 @@ The README's [Updates](../README.md#updates) section has the details.
 
 ## Known limits for new owners
 
-- **Jarvis-Setup.exe is not code-signed**, so Windows warns before running it (More info, Run anyway).
+- **OpenSteward-Setup.exe is not code-signed**, so Windows warns before running it (More info, Run anyway).
 - **Change your name before you start, not after.** His memory files your profile under the name you gave. Changing
   `OWNER_NAME` later starts a new, empty profile for the new name.
 - **Music is automatic on NVIDIA cards only.** On an AMD Radeon card the music module needs a ROCm build of PyTorch
   set up by hand (`tools/ace-music/README.md`).
 - **Some readings assume the author's hardware.** The Home page's PC card looks for an AMD RX 9070 XT and a Samsung
   990 SSD. Other hardware shows blanks there; the PC page shows everything.
-- **No slash commands are registered.** Use "Jarvis, join me" rather than `/join`.
+- **No slash commands are registered.** Use "`<name>`, join me" rather than `/join`.
 - **He runs as administrator, with full control of the PC.** Every change he makes goes through the permission gate
   and the audit log (README, Safety model), but treat him like any program with administrator rights.
 
@@ -206,9 +210,9 @@ The README's [Updates](../README.md#updates) section has the details.
 
 | Symptom | Look at |
 | --- | --- |
-| The installer stopped | **Show the log** in its window (`%TEMP%\Jarvis-Setup.log`); run it again to carry on |
+| The installer stopped | **Show the log** in its window; run it again to carry on |
 | A setup step failed | `data\setup\setup.log` in his folder |
 | He won't start | The `start.bat` window. Open `setup.bat`: the Finish screen lists anything missing |
-| He's online but ignores you | Setup's Discord screen shows whose orders he takes; in channels, start with "Jarvis" or @mention him |
+| He's online but ignores you | Setup's Discord screen shows whose orders he takes; in channels, start with his name or @mention him |
 | He doesn't hear you in voice | The Groq key on setup's Keys screen, and the `hearing` lines in `data/log.jsonl` |
 | Everything he did | `data/log.jsonl` (every turn, tool call and voice event) and `data/audit.jsonl` (every action, with who approved it) |

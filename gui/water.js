@@ -26,7 +26,9 @@
   view.className = 'water-view';
   view.hidden = true;
   const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-label', 'The water view: a live scene, rippling when Jarvis talks or hears you');
+  const labelView = () => canvas.setAttribute('aria-label', `The water view: a live scene, rippling when ${window.api?.assistant ?? 'your assistant'} talks or hears you`);
+  labelView();
+  window.api?.on('name', labelView);
   canvas.setAttribute('role', 'img');
   const exit = document.createElement('button');
   exit.type = 'button';

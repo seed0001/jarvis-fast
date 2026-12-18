@@ -37,7 +37,7 @@
         ].filter(([, a]) => a);
       }
       function drawTiles() {
-        takenLine.textContent = now.t ? `Taken ${Math.max(0, Math.round((Date.now() - now.t) / 1000))} s ago · click any number for its history${now.admin === false ? ' · Jarvis runs as a normal user, so processor temperatures, fans and voltages can\'t be read' : ''}` : 'No readings yet: the sensors start about ten seconds after Jarvis does.';
+        takenLine.textContent = now.t ? `Taken ${Math.max(0, Math.round((Date.now() - now.t) / 1000))} s ago · click any number for its history${now.admin === false ? ` · ${api.assistant} runs as a normal user, so processor temperatures, fans and voltages can't be read` : ''}` : `No readings yet: the sensors start about ten seconds after ${api.assistant} does.`;
         tiles.replaceChildren(...mainTiles().map(([name, a, b]) => {
           const t = el('button.way.tile', { type: 'button', title: a.label ? `History of ${a.label}` : '', onclick: () => a.key && pick(a.key) },
             el('div.way-name', { text: name }), el('div.way-num', { text: a.text }), el('div.way-sub', { text: b?.text ?? '' }));

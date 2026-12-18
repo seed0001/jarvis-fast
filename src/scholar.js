@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, OWNER } from './config.js';
+import { DATA_DIR, NAME, OWNER } from './config.js';
 import { ask as complete } from './subscriptions.js'; // Travis's subscriptions, not OpenRouter (2026-12-16)
 import * as research from './research.js';
 import * as db from './memory-db.js';
@@ -71,7 +71,7 @@ export function setAnnouncer(fn) { announcer = fn; }
 const PLAN = `You plan research for a report. Given the subject and the open questions, reply with JSON only:
 {"web": ["3 or 4 web search queries that together cover the subject and every open question"], "papers": "a research-paper search query, or \\"\\" when papers wouldn't help (news, products, people, everyday how-tos)"}`;
 
-const WRITE = `You are Jarvis, compiling a research report for ${OWNER} and the people they're talking with. Write it in Markdown, from the material below only: never add facts that aren't in it, and say plainly where the material doesn't settle something.
+const WRITE = `You are ${NAME}, compiling a research report for ${OWNER} and the people they're talking with. Write it in Markdown, from the material below only: never add facts that aren't in it, and say plainly where the material doesn't settle something.
 Structure:
 # <the subject>
 **In short:** 3 to 5 sentences: the answer to what they were wondering.
@@ -80,7 +80,7 @@ Structure:
 ## Sources: numbered, title and address of each source you used; cite them in the text as [1], [2].
 No preamble, no closing remarks.`;
 
-const SPEAK = (topic, asked) => `Write what Jarvis says out loud to bring this report up${asked ? ` to ${OWNER}, who asked for it` : ' to the room, on his own'}. ${asked ? `Start with "Sir, the report on ${topic} is ready."` : `Start with "Hey guys, I compiled this for you about ${topic}."`} Then the three or four findings that matter most, in plain spoken sentences: no lists, no markdown, no addresses, numbers said plainly. End by saying the full report is in the channel. About 80 to 120 words. Reply with only what he says.`;
+const SPEAK = (topic, asked) => `Write what ${NAME} says out loud to bring this report up${asked ? ` to ${OWNER}, who asked for it` : ' to the room, on his own'}. ${asked ? `Start with "Sir, the report on ${topic} is ready."` : `Start with "Hey guys, I compiled this for you about ${topic}."`} Then the three or four findings that matter most, in plain spoken sentences: no lists, no markdown, no addresses, numbers said plainly. End by saying the full report is in the channel. About 80 to 120 words. Reply with only what he says.`;
 
 async function compile({ topic, questions = [], why = '', asked = false }) {
   const started = Date.now();
@@ -132,7 +132,7 @@ async function compile({ topic, questions = [], why = '', asked = false }) {
 
   // In his memory as what he said, in order with the room, so "tell me more about that" finds it.
   db.sessions.touch(memory.session);
-  db.episodic.insert({ session: memory.session, role: 'room', who: 'Jarvis (his research report, said aloud)', content: `${spoken}\n[Report "${topic}" saved at ${file}. In short: ${short}]`, source: 'research', importance: 0.8, metadata: { report: file } });
+  db.episodic.insert({ session: memory.session, role: 'room', who: `${NAME} (his research report, said aloud)`, content: `${spoken}\n[Report "${topic}" saved at ${file}. In short: ${short}]`, source: 'research', importance: 0.8, metadata: { report: file } });
   log('research', { topic, by: asked ? 'asked' : 'auto', file, ms: Date.now() - started, searches: web.length, papers: Boolean(papers), pagesRead: pages.filter((p) => p.status === 'fulfilled').length });
   return { topic, file, name, report, spoken, short };
 }
@@ -197,8 +197,8 @@ export function reportText(name) {
 
 // ---- On his own: following the conversation ----
 
-const WATCHER = `You follow a conversation: ${OWNER}, their assistant Jarvis, and anyone else in the voice call. Decide whether the people are circling a subject they don't really know about: one that has come up across several lines while they guess, wonder, ask each other, half-remember or say they don't know, and that outside sources can answer (science, history, technology, health, nature, news, how something works, a product, a public figure, a method or a field of research).
-Not: plans, personal matters, banter, opinions and feelings, their own projects or files on this PC, something already settled in the conversation, or something Jarvis already answered in full.
+const WATCHER = `You follow a conversation: ${OWNER}, their assistant ${NAME}, and anyone else in the voice call. Decide whether the people are circling a subject they don't really know about: one that has come up across several lines while they guess, wonder, ask each other, half-remember or say they don't know, and that outside sources can answer (science, history, technology, health, nature, news, how something works, a product, a public figure, a method or a field of research).
+Not: plans, personal matters, banter, opinions and feelings, their own projects or files on this PC, something already settled in the conversation, or something ${NAME} already answered in full.
 Reply with JSON only: {"topic": null} or {"topic": "short name of the subject", "why": "what they're unsure about, one sentence", "questions": ["the specific open questions, 2 to 5"]}`;
 
 let newLines = 0, lastLook = 0, lastAuto = 0, looking = false;
@@ -217,7 +217,7 @@ async function look() {
   try {
     const rows = db.episodic.recent(WATCH.window, ['user', 'assistant', 'room']);
     if (rows.length < 6) return;
-    const lines = rows.map((r) => `[${clock(r.created_at)}] ${r.role === 'room' ? r.who : r.role === 'user' ? OWNER : 'Jarvis'}: ${r.content.replace(/\s+/g, ' ').slice(0, 500)}`).join('\n');
+    const lines = rows.map((r) => `[${clock(r.created_at)}] ${r.role === 'room' ? r.who : r.role === 'user' ? OWNER : NAME}: ${r.content.replace(/\s+/g, ' ').slice(0, 500)}`).join('\n');
     const since = Date.now() - WATCH.repeatHours * 3600_000;
     const done = index().filter((r) => Date.parse(r.at) > since).map((r) => r.topic);
     const busy = [running, ...queue].filter(Boolean).map((j) => j.topic);
@@ -233,7 +233,7 @@ async function look() {
     if (!watching()) return;
     lastAuto = Date.now();
     log('research-watch', { message: 'circling a subject; researching it', topic, why: got.why, questions: got.questions });
-    audit.event({ who: 'Jarvis (on his own: the room kept circling it)', action: 'research_report', what: `started a research report on his own: ${topic}`, outcome: 'started', result: String(got.why ?? '') });
+    audit.event({ who: `${NAME} (on his own: the room kept circling it)`, action: 'research_report', what: `started a research report on his own: ${topic}`, outcome: 'started', result: String(got.why ?? '') });
     enqueue({ topic, why: String(got.why ?? ''), questions: (Array.isArray(got.questions) ? got.questions : []).map(String).slice(0, 5), asked: false });
   } finally { looking = false; }
 }
@@ -250,7 +250,7 @@ export function researchWatchTool({ action = 'status', hours } = {}) {
     for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].asked) queue.splice(i, 1);
     if (running && !running.asked) running.quiet = true;
     log('research-watch', { message: 'turned off', hours: h || null, dropped });
-    audit.event({ who: 'Jarvis', action: 'research_watch', what: `stopped researching on his own${h ? ` for ${h} hours` : ' until turned back on'}`, outcome: 'done', result: dropped.length ? `dropped: ${dropped.join('; ')}` : '' });
+    audit.event({ who: NAME, action: 'research_watch', what: `stopped researching on his own${h ? ` for ${h} hours` : ' until turned back on'}`, outcome: 'done', result: dropped.length ? `dropped: ${dropped.join('; ')}` : '' });
     return `Off${h ? ` for ${h} hours` : ` until ${OWNER} turns it back on`}: no more reports on your own and nothing said about them.${dropped.length ? ` Dropped: ${dropped.join('; ')}.` : ''}${running && !running.asked ? ` The one being written now (${running.topic}) goes to the channel only, not out loud.` : ''} Reports ${OWNER} asks for still work.`;
   }
   if (action === 'on') {

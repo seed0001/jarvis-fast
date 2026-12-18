@@ -123,7 +123,7 @@
         const g = ui.discordGuild(d);
         head.replaceChildren(el('div.server', {}, g.icon ? el('img.server-icon', { src: g.icon, alt: '' }) : el('div.server-icon.blank', { text: g.name[0] }),
           el('div', {}, el('div.stat-line', {}, g.name, ' ', el(`span.tag${g.home ? '.voice' : ''}`, { text: g.home ? 'Your server' : 'Looking only' })),
-            el('div.stat-sub', { text: g.home ? 'What you do here is done at once, as your own order, and logged.' : 'Not your server: Jarvis only looks here.' }))), ui.guildPicker(d, () => draw()));
+            el('div.stat-sub', { text: g.home ? 'What you do here is done at once, as your own order, and logged.' : `Not your server: ${api.assistant} only looks here.` }))), ui.guildPicker(d, () => draw()));
         memberCard.hidden = channelCard.hidden = !g.home;
         const keepWho = who.value || localStorage.getItem('jarvis-discord-member');
         localStorage.removeItem('jarvis-discord-member');

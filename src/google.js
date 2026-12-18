@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { ROOT, OWNER } from './config.js';
+import { ROOT, OWNER, NAME } from './config.js';
 import { accessToken, signedIn, granted, enableApis } from './gmail.js';
 
 // Travis's whole Google account (2026-12-17, his word: "that entire fucking app should have access to everything").
@@ -285,12 +285,12 @@ export const GOOGLE_TOOL = {
 };
 
 export async function googleTool(a = {}) {
-  if (a.action !== 'status' && !signedIn()) return 'Error: Google isn\'t signed in: ' + OWNER + ' runs google-signin.bat in the Jarvis folder once.';
+  if (a.action !== 'status' && !signedIn()) return 'Error: Google isn\'t signed in: ' + OWNER + ' runs google-signin.bat in ' + NAME + '\'s folder once.';
   const max = Math.min(Math.max(Number(a.max) || 20, 1), 100);
   const id = fileId(a);
   switch (a.action) {
     case 'status': {
-      if (!signedIn()) return 'Not signed in. ' + OWNER + ' runs google-signin.bat in the Jarvis folder.';
+      if (!signedIn()) return 'Not signed in. ' + OWNER + ' runs google-signin.bat in ' + NAME + '\'s folder.';
       const { missing } = granted();
       const me = await gapi('GET', 'https://www.googleapis.com/oauth2/v3/userinfo').catch(() => ({}));
       const svc = Object.keys(GOOGLE_ACTIONS).filter((k) => k !== 'account');

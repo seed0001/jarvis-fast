@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT } from './config.js';
+import { NAME, ROOT } from './config.js';
 import { log } from './log.js';
 
 // His settings as the window shows and changes them (Settings / General, Models, Voice): the lines of his .env.
@@ -19,7 +19,7 @@ const EFFORT = ['low', 'medium', 'high'];
 const DEFS = [
   // ---- General ----
   { area: 'general', group: 'Who and where', key: 'OWNER_IDS', label: 'Who he listens to', kind: 'list', hint: 'Discord user ids, comma separated. Only these people can talk to him.' },
-  { area: 'general', group: 'Who and where', key: 'WORKSHOP_WAKE_WORD', label: 'Wake word', kind: 'list', fallback: 'jarvis', hint: 'The name that wakes him, comma separated for more than one. Whisper\'s usual misspellings of Jarvis always wake him too.' },
+  { area: 'general', group: 'Who and where', key: 'WORKSHOP_WAKE_WORD', label: 'Wake word', kind: 'list', fallback: NAME.toLowerCase(), hint: 'The words that wake him, comma separated for more than one. Blank: his name.' },
   { area: 'general', group: 'Who and where', key: 'GUILD_ID', label: 'Home server id', kind: 'text', hint: 'The Discord server his slash commands are registered on.' },
   { area: 'general', group: 'Conversation', key: 'JARVIS_HISTORY', label: 'Messages carried into each turn', kind: 'number', fallback: '30', hint: 'Older ones fold into his memory.' },
   { area: 'general', group: 'Conversation', key: 'JARVIS_REVISED_REPLY', label: 'Revised reply', kind: 'switch', fallback: 'false', hint: 'On: his first answer is held back, fact-checked against what he was given, and he writes one combined answer from both. Only that one is shown and said. Slower.' },
@@ -135,7 +135,7 @@ export function set(key, raw) {
   if (at >= 0) all[at] = line;
   else {
     while (all.length && !all.at(-1).trim()) all.pop();
-    if (!all.some((l) => l.startsWith('# Set from Jarvis\'s window'))) all.push('', '# Set from Jarvis\'s window');
+    if (!all.some((l) => /^# Set from .+'s window/.test(l))) all.push('', '# Set from ' + NAME + '\'s window');
     all.push(line);
   }
   writeFileSync(FILE, `${all.join('\n').replace(/\n+$/, '')}\n`);

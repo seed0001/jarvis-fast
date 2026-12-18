@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, OWNER } from './config.js';
+import { DATA_DIR, NAME, OWNER } from './config.js';
 import * as subscriptions from './subscriptions.js';
 import * as memory from './memory.js';
 import * as audit from './audit.js';
@@ -209,7 +209,7 @@ const whereThings = () => `Where things are on this PC (${OWNER}'s notes):\n${me
 
 async function planProject({ goal, name, folder, notes }) {
   const messages = [
-    { role: 'system', content: `You are the planner for Jarvis, who runs ${OWNER}'s Windows PC with full control (any command, any file, background jobs; an AMD RX 9070 XT for training, which never runs on the CPU). ${OWNER} hands him a project; you break it into a DAG of steps that Jarvis's workers carry out on the PC.\n\n${PLAN_RULES}\n\n${whereThings()}\n\n${PLAN_FORMAT}` },
+    { role: 'system', content: `You are the planner for ${NAME}, who runs ${OWNER}'s Windows PC with full control (any command, any file, background jobs; an AMD RX 9070 XT for training, which never runs on the CPU). ${OWNER} hands him a project; you break it into a DAG of steps that ${NAME}'s workers carry out on the PC.\n\n${PLAN_RULES}\n\n${whereThings()}\n\n${PLAN_FORMAT}` },
     { role: 'user', content: `The project, in ${OWNER}'s words:\n${goal}${name ? `\n\nName: ${name}` : ''}${folder ? `\n\nFolder: ${folder}` : ''}${notes ? `\n\n${OWNER}'s notes:\n${notes}` : ''}` },
   ];
   return plan(messages, (j) => ({ name: one(j.name || name || 'project', 60), summary: String(j.summary ?? '').trim(), folder: String(folder || j.folder || '').trim(), steps: checkSteps(j.steps) }), 'the project');
@@ -230,7 +230,7 @@ const notesOf = (p) => (p.notes?.length ? p.notes.map((n) => `- ${n.text}`).join
 
 async function planPiece(p, s) {
   const messages = [
-    { role: 'system', content: `You are the planner for Jarvis, who runs ${OWNER}'s Windows PC with full control. A project is under way; one big piece of it has come up and must now be broken into its own steps.\n\n${PLAN_RULES}\n- These steps only cover this piece. The rest of the project is already planned; don't repeat it.\n\n${whereThings()}\n\nAnswer with ONLY a JSON object, no other text: {"steps": [{"id": "...", "title": "...", "brief": "...", "depends_on": ["..."], "split": false}]}${s.depth + 1 >= MAX_DEPTH ? '\nThis is the deepest level: no split steps here.' : ''}` },
+    { role: 'system', content: `You are the planner for ${NAME}, who runs ${OWNER}'s Windows PC with full control. A project is under way; one big piece of it has come up and must now be broken into its own steps.\n\n${PLAN_RULES}\n- These steps only cover this piece. The rest of the project is already planned; don't repeat it.\n\n${whereThings()}\n\nAnswer with ONLY a JSON object, no other text: {"steps": [{"id": "...", "title": "...", "brief": "...", "depends_on": ["..."], "split": false}]}${s.depth + 1 >= MAX_DEPTH ? '\nThis is the deepest level: no split steps here.' : ''}` },
     { role: 'user', content: `Project: ${p.name}\nGoal (${OWNER}'s words): ${p.goal}\nFolder: ${p.folder || '(none set)'}\n${notesOf(p) ? `${OWNER}'s notes:\n${notesOf(p)}\n` : ''}\nThe whole plan, top level:\n${outline(p)}\n\nThe piece to break down now: ${s.id} (${s.title})\n${s.brief}\n\nWhat the steps done so far reported:\n${doneSoFar(p, s)}` },
   ];
   return plan(messages, (j) => checkSteps(j.steps ?? j, settledIds(p)), `piece ${s.id}`);
@@ -241,7 +241,7 @@ async function planPiece(p, s) {
 async function doctor(p, s) {
   const tries = s.attempts.map((a, i) => `Try ${i + 1}: ${a.outcome}. ${one(a.summary, 1500)}`).join('\n\n');
   const messages = [
-    { role: 'system', content: `You are the doctor for Jarvis's projects on ${OWNER}'s Windows PC. ONE step of a project failed every time it was tried. Work out why from the reports, then do one of two things:\n1. Replace that one step with new steps that reach the same result another way (smaller pieces, a different method, a missing step first). The new steps replace ONLY the failed step and must get done exactly what it was for, nothing more. The rest of the project is already planned or done (listed below): never redo, rebuild or re-check any of it.\n2. Ask ${OWNER} one short question, when it can't go on without him: a decision only he can make, a login, money, something only he has, or when what the step asks for can't be had any other way (the thing it needs doesn't exist or can't be reached, its brief demands something impossible). Don't invent a substitute for it.\n\n${PLAN_RULES}\n- These steps may depend on each other, or on steps of the project that are already done (by their ids below).\n\n${whereThings()}\n\nAnswer with ONLY a JSON object, no other text: either {"steps": [{"id": "...", "title": "...", "brief": "...", "depends_on": ["..."], "split": false}]} or {"ask": "the question for ${OWNER}"}.` },
+    { role: 'system', content: `You are the doctor for ${NAME}'s projects on ${OWNER}'s Windows PC. ONE step of a project failed every time it was tried. Work out why from the reports, then do one of two things:\n1. Replace that one step with new steps that reach the same result another way (smaller pieces, a different method, a missing step first). The new steps replace ONLY the failed step and must get done exactly what it was for, nothing more. The rest of the project is already planned or done (listed below): never redo, rebuild or re-check any of it.\n2. Ask ${OWNER} one short question, when it can't go on without him: a decision only he can make, a login, money, something only he has, or when what the step asks for can't be had any other way (the thing it needs doesn't exist or can't be reached, its brief demands something impossible). Don't invent a substitute for it.\n\n${PLAN_RULES}\n- These steps may depend on each other, or on steps of the project that are already done (by their ids below).\n\n${whereThings()}\n\nAnswer with ONLY a JSON object, no other text: either {"steps": [{"id": "...", "title": "...", "brief": "...", "depends_on": ["..."], "split": false}]} or {"ask": "the question for ${OWNER}"}.` },
     { role: 'user', content: `Project: ${p.name}\nGoal: ${p.goal}\nFolder: ${p.folder || '(none set)'}\n${notesOf(p) ? `${OWNER}'s notes:\n${notesOf(p)}\n` : ''}\nThe whole plan, top level (not yours to redo):\n${outline(p)}\n\nThe step that failed: ${s.id} (${s.title})\n${s.brief}\n\nWhat each try reported:\n${tries}\n\nWhat the steps done so far reported:\n${doneSoFar(p, s, 6000)}` },
   ];
   return plan(messages, (j) => (j.ask && !j.steps ? { ask: String(j.ask) } : { steps: checkSteps(j.steps, settledIds(p)) }), `doctor for ${s.id}`);
@@ -253,9 +253,9 @@ async function doctor(p, s) {
 // runs with Jarvis's own tools (run_command, start_job, finish_step...).
 function workerSystem(p) {
   return withRules([
-    'You are one of Jarvis\'s workers on ' + OWNER + '\'s Windows 11 PC, with full control of it: commands, files, the web. Jarvis is running a project for ' + OWNER + ' as a DAG of steps, and you do exactly ONE step: the one below. Do only that step. Don\'t start on other parts of the project, and don\'t change things outside what your step needs.',
+    'You are one of ' + NAME + '\'s workers on ' + OWNER + '\'s Windows 11 PC, with full control of it: commands, files, the web. ' + NAME + ' is running a project for ' + OWNER + ' as a DAG of steps, and you do exactly ONE step: the one below. Do only that step. Don\'t start on other parts of the project, and don\'t change things outside what your step needs.',
     'Nobody will answer you: ' + OWNER + ' already said go ahead to this project, and nothing you do asks him first. If the step truly cannot go on without ' + OWNER + ' (a decision only he can make, a login, money, something only he has), end with outcome blocked and your question. Otherwise work it out yourself: read the files, look around the PC, search the web.',
-    'Work in the project folder (your starting folder) unless your brief says where. Training runs on the RX 9070 XT (it is cuda:1; the iGPU is cuda:0 and broken), never the CPU. Read a project\'s CLAUDE.md or README before running its training or changing it. Never spend money, never use ' + OWNER + '\'s API keys for paid searches in tests, and never touch Amy, his Discord bots\' running processes, or Jarvis himself.',
+    'Work in the project folder (your starting folder) unless your brief says where. Training runs on the RX 9070 XT (it is cuda:1; the iGPU is cuda:0 and broken), never the CPU. Read a project\'s CLAUDE.md or README before running its training or changing it. Never spend money, never use ' + OWNER + '\'s API keys for paid searches in tests, and never touch Amy, his Discord bots\' running processes, or ' + NAME + ' himself.',
     'Before you report done, check your work for real: run it, test it, look at the output or the file. Never report done for something you didn\'t do or didn\'t check.',
     'Stop everything you start before you finish. Never leave the app you are building running: to test a program that runs forever (a monitor, a server, a tray app), run it with a time limit, read its output, and stop it. Nothing you test may block, firewall or cut off this PC\'s own addresses or ' + OWNER + '\'s other machines (Tailscale 100.x addresses, the local network).',
     `The full reports of the project's finished steps are files in ${path.join(projectDir(p.id), 'steps')} (one .md per step): read one when what you're given about a step you depend on isn't enough.`,
@@ -298,7 +298,7 @@ function runStep(p, s) {
   s.startedAt = Date.now();
   save(p);
   log('project-step', { message: `${p.name}: started ${s.id}`, project: p.id, step: s.id, try: s.attempts.length + 1 });
-  const did = audit.begin({ who: 'Jarvis', action: 'project_step', what: `project "${p.name}": worker started step ${s.id} (${s.title})`, approved: `${OWNER} (started the project)`, because: one(p.goal, 200) });
+  const did = audit.begin({ who: NAME, action: 'project_step', what: `project "${p.name}": worker started step ${s.id} (${s.title})`, approved: `${OWNER} (started the project)`, because: one(p.goal, 200) });
   work(p, s, ctrl.signal).then((out) => {
     if (ctrl.signal.aborted) return stepStopped(p, s, ctrl.signal.reason);
     writeStepReport(p, s, out);
@@ -449,14 +449,14 @@ async function finish(p) {
   const file = path.join(projectDir(p.id), 'report.md');
   writeFileSync(file, `# ${p.name}: final report\n\nGoal: ${p.goal}\nFolder: ${p.folder}\nTook ${mins} min; ${progress(p).text}.\n\n${report}\n\n## Steps\n${leaves(p).map((s) => `- [${s.status}] ${s.title}: ${one(s.result?.summary ?? '', 400)}`).join('\n')}\n`);
   log('project', { message: `${p.name}: done in ${mins} min`, project: p.id });
-  audit.event({ who: 'Jarvis', action: 'project', what: `finished project "${p.name}"`, result: `${progress(p).text}, ${mins} min; report ${file}` });
+  audit.event({ who: NAME, action: 'project', what: `finished project "${p.name}"`, result: `${progress(p).text}, ${mins} min; report ${file}` });
   const skipped = leaves(p).filter((s) => s.status === 'skipped').length;
   await post(p, `🏁 **${p.name}** is done, sir (${mins} min, ${progress(p).done} steps${skipped ? `, ${skipped} skipped` : ''}).\n${one(report.replace(/^#+.*$/gm, '').trim(), 1200)}`, { file, spoken: `Sir, the ${p.name} project is done. The report is in the channel.`, milestone: true });
 }
 
 // ---- Posting ----
 async function post(p, text, opts = {}) {
-  if (opts.milestone) memory.roomLine(`Jarvis (project "${p.name}" update)`, text, 'projects');
+  if (opts.milestone) memory.roomLine(`${NAME} (project "${p.name}" update)`, text, 'projects');
   log('project-post', { project: p.id, text: one(text, 300) });
   if (!discord?.post) return;
   try { await discord.post(p, `📋 **${p.name}** · ${text}`, opts); }
@@ -559,7 +559,7 @@ async function create({ goal, name, folder, channels, notes, parallel }) {
   const warn = await setChannels(p, channels);
   projects.set(p.id, p);
   save(p);
-  audit.event({ who: 'Jarvis', action: 'project', what: `planned project "${p.name}" (${planned.steps.length} steps)`, result: p.id, because: one(goal, 300) });
+  audit.event({ who: NAME, action: 'project', what: `planned project "${p.name}" (${planned.steps.length} steps)`, result: p.id, because: one(goal, 300) });
   return { p, warn };
 }
 
@@ -570,7 +570,7 @@ async function begin(p) {
   p.startedAt ??= Date.now();
   p.lastDigest = Date.now();
   save(p);
-  audit.event({ who: 'Jarvis', action: 'project', what: `started project "${p.name}"`, result: progress(p).text });
+  audit.event({ who: NAME, action: 'project', what: `started project "${p.name}"`, result: progress(p).text });
   await post(p, `🚀 Project accepted, sir. ${p.summary}\nFolder: ${p.folder || '(none)'} · up to ${p.parallel} steps at once\n\n**Plan**\n${steps(p).filter((s) => s.depth === 0).map((s, i) => `${i + 1}. ${s.title}${s.split ? ' *(big piece: broken down when its turn comes)*' : ''}${s.depends_on.length ? ` ← ${s.depends_on.join(', ')}` : ''}`).join('\n')}`.slice(0, 3800), { spoken: `Project ${p.name} is under way, sir. I'll keep you posted.`, milestone: true });
   soon();
   return `Started ${p.name} [${p.id}]: ${progress(p).text}. Updates go to ${p.channels.length ? p.channels.map((c) => `#${c.name}`).join(', ') : `${OWNER} by DM`}.`;
@@ -670,7 +670,7 @@ export async function projectTool(a = {}) {
         p.status = 'cancelled';
         p.endedAt = Date.now();
         save(p);
-        audit.event({ who: 'Jarvis', action: 'project', what: `cancelled project "${p.name}"`, result: progress(p).text });
+        audit.event({ who: NAME, action: 'project', what: `cancelled project "${p.name}"`, result: progress(p).text });
         await post(p, `🛑 Cancelled at your word (${progress(p).text}). What was done stays where it is.`, { milestone: true });
         return `Cancelled ${p.name}. Background jobs its steps started keep running: job_status lists them.`;
       }
@@ -697,7 +697,7 @@ export function start() {
   for (const p of projects.values()) {
     let cut = 0;
     for (const s of steps(p)) {
-      if (s.status === 'running') { s.status = 'pending'; s.startedAt = null; s.attempts.push({ at: Date.now(), outcome: 'interrupted', summary: 'Jarvis restarted while this step was being done; whatever it finished may already be in place (check before redoing it), and any background job it started may still be running (job_status).' }); cut++; }
+      if (s.status === 'running') { s.status = 'pending'; s.startedAt = null; s.attempts.push({ at: Date.now(), outcome: 'interrupted', summary: NAME + ' restarted while this step was being done; whatever it finished may already be in place (check before redoing it), and any background job it started may still be running (job_status).' }); cut++; }
       if (s.status === 'planning') s.status = s.repaired || s.attempts.length >= ATTEMPTS ? 'stuck' : 'pending';
     }
     if (cut || p.status === 'running') save(p);

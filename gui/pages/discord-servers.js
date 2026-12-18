@@ -48,7 +48,7 @@
         head.replaceChildren(el('div.server', {},
           g.icon ? el('img.server-icon', { src: g.icon, alt: '' }) : el('div.server-icon.blank', { text: g.name[0] }),
           el('div', {}, el('div.stat-line', {}, g.name, ' ', el(`span.tag${g.home ? '.voice' : ''}`, { text: g.home ? 'Your server' : 'Looking only' })),
-            el('div.stat-sub', { text: `${g.memberCount} members · ${g.channels.filter((c) => c.type !== 'category').length} channels · ${g.roles.length} roles · made ${time(g.created)} · ${g.admin ? 'Jarvis is an administrator here' : 'Jarvis is not an administrator here'}` }))),
+            el('div.stat-sub', { text: `${g.memberCount} members · ${g.channels.filter((c) => c.type !== 'category').length} channels · ${g.roles.length} roles · made ${time(g.created)} · ${g.admin ? `${api.assistant} is an administrator here` : `${api.assistant} is not an administrator here`}` }))),
           ui.guildPicker(d, () => { draw(); }));
         const cats = g.channels.filter((c) => c.type === 'category');
         const under = (id) => g.channels.filter((c) => c.parent === id && c.type !== 'category');

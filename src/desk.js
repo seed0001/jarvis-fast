@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, openSync, writeSync, fsyncSync, closeSync, renameSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, OWNER } from './config.js';
+import { DATA_DIR, OWNER, NAME } from './config.js';
 import { log } from './log.js';
 import * as audit from './audit.js';
 
@@ -29,7 +29,7 @@ const readJson = (f, d = null) => { try { return JSON.parse(readFileSync(f, 'utf
 // start Amy's windows (start-amy.bat), which inherit that pipe and hold it open for as long as she runs, so the call
 // never came back: put on the base model at 07:25, Amy switched and restarted, and Jarvis never heard, never logged it,
 // and told Travis two minutes later he hadn't touched her. AMY_DESK_BY: the desk's own audit log says Jarvis did it.
-const BY = { AMY_DESK_BY: 'Jarvis' };
+const BY = { AMY_DESK_BY: NAME };
 function desk(args, timeoutS = 600) {
   return new Promise((resolve) => {
     const child = spawn(PY, [DESK, ...args], { cwd: AIEVO, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8', ...BY } });
@@ -75,7 +75,7 @@ export async function statusTool({ action = 'status', set, run, n }) {
 // startJob comes from tools.js (his background jobs: they outlive his restarts).
 export async function trainingTool(a, startJob) {
   const job = async (name, args) => {
-    const started = await startJob({ name, cwd: AIEVO, command: `$env:AMY_DESK_BY = 'Jarvis'; & ${q(PY)} ${q(DESK)} ${args.map((x) => q(x)).join(' ')}` });
+    const started = await startJob({ name, cwd: AIEVO, command: `$env:AMY_DESK_BY = ${q(NAME)}; &${q(PY)} ${q(DESK)} ${args.map((x) => q(x)).join(' ')}` });
     return `${started}\nI'll tell ${OWNER} when it's done (the desk watcher), and job_status or amy_training_status shows it as it goes.`;
   };
   switch (a.action) {

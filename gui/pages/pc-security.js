@@ -27,7 +27,7 @@
 
       function draw() {
         const s = sec?.security;
-        if (!s) { verdict.textContent = 'No security look yet: the first one is taken 20 seconds after Jarvis starts.'; return; }
+        if (!s) { verdict.textContent = `No security look yet: the first one is taken 20 seconds after ${api.assistant} starts.`; return; }
         const d = s.defender ?? {};
         const found = [];
         if (!s.firewall?.every((p) => p.on)) found.push(`The firewall is off for ${s.firewall.filter((p) => !p.on).map((p) => p.profile).join(', ')}`);

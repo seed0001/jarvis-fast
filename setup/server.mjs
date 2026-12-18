@@ -18,7 +18,7 @@ import { KEYS, describe as describeKey, checkKey, keyById } from './lib/keys.mjs
 import { checkToken, guilds, inviteUrl, PERMISSIONS } from './lib/discord.mjs';
 import { MODULES, moduleById, describeAll } from './lib/catalog.mjs';
 import { winget, Stopped } from './lib/install.mjs';
-import { speak, voices, fishSearch, fishSpeak, answer, writePersona, PERSONAS, DEFAULT_VOICE } from './lib/guide.mjs';
+import { speak, voices, fishSearch, fishSpeak, writePersona, PERSONAS, DEFAULT_VOICE } from './lib/guide.mjs';
 
 const KEY = randomBytes(18).toString('base64url');
 const PORT = Number(process.env.JARVIS_SETUP_PORT) || 4670;
@@ -45,10 +45,36 @@ async function currentDiscord() {
   return discord;
 }
 
+// ---------- his name ----------
+// There is no default name: the owner gives him one on the first screen, before anything else, and it is kept in
+// .env as ASSISTANT_NAME (the bot reads it in src/config.js). '' means he hasn't been named yet.
+const assistantName = () => String(readEnv().ASSISTANT_NAME ?? '').trim();
+const NAME_FIRST = 'Name him first, on the Welcome screen.';
+// A typed name made safe to keep: no control characters, no quotes, slashes or angle brackets (they would break the
+// .env line or a page), spaces collapsed, 30 characters at most.
+const cleanName = (v) => [...String(v ?? '').replace(/[\u0000-\u001f\u007f"`\\<>]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, 30).join('').trim();
+function saveName({ name }) {
+  const n = cleanName(name);
+  if (!n) return { ok: false, message: 'Type a name for him first.' };
+  writeEnv({ ASSISTANT_NAME: n });
+  log('assistant named');
+  return { ok: true, name: n };
+}
+// The words in setup/lib (key cards, PC checks, model cards) say {assistant}, or {Assistant} where a sentence starts:
+// his name goes in here, on the way to the page. Before he is named they read "your assistant".
+function named(v) {
+  const n = assistantName();
+  if (typeof v === 'string') return v.replaceAll('{assistant}', n || 'your assistant').replaceAll('{Assistant}', n || 'Your assistant');
+  if (Array.isArray(v)) return v.map(named);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, named(x)]));
+  return v;
+}
+
 function overview() {
   const env = readEnv();
   return {
     version: VERSION, fresh: Boolean(state.fresh), step: state.step ?? 0, finishedAt: state.finishedAt ?? null,
+    assistant: assistantName(),
     owner: { name: env.OWNER_NAME ?? '', ids: env.OWNER_IDS ?? '' },
     discord: { token: Boolean(env.DISCORD_TOKEN), app: env.CLIENT_ID ?? '', guild: env.GUILD_ID ?? '' },
     keys: Object.fromEntries(KEYS.map((k) => [k.id, Boolean(env[k.env])])),
@@ -98,24 +124,28 @@ async function pump() {
 }
 
 // ---------- the owner's own files ----------
-const SHIPPED_NAMES = { Jarvis: ['jervis', 'jarvas', 'jarves', 'jarvus', 'javis', 'jarbis', 'jarvath', 'garvis', 'garbus', 'gervin', 'garbeth', 'garber', 'jarber', 'darvis', 'darvish', 'darvith', 'jarvish', 'charvis', 'jarvies', 'jarviss'] };
 const readText = (f) => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
 function youNow() {
   const env = readEnv();
   let voice = null;
   try { voice = JSON.parse(readText(path.join(CONFIG, 'voice.json'))); } catch { /* none */ }
   const rules = readText(path.join(CONFIG, 'rules.md')).split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#'));
+  // The ready-made personas go to the page with his name already in them; {name} (the owner's) is filled in there.
+  const assistant = assistantName();
+  const fill = (s) => (assistant ? s.replaceAll('{assistant}', assistant) : s);
   return {
     fresh: Boolean(state.fresh), saved: Boolean(state.youSaved),
     name: env.OWNER_NAME ?? '', persona: state.fresh && !state.youSaved ? '' : readText(path.join(CONFIG, 'persona.md')).trim(),
     voice: state.fresh && !state.youSaved ? { voiceId: DEFAULT_VOICE, name: 'Ryan (British)' } : (voice ?? { voiceId: env.JARVIS_VOICE_ID || DEFAULT_VOICE }),
-    rules: state.fresh && !state.youSaved ? [] : rules, presets: PERSONAS.map(({ id, name, about, text }) => ({ id, name, about, text })),
+    rules: state.fresh && !state.youSaved ? [] : rules, presets: PERSONAS.map(({ id, name, about, text }) => ({ id, name, about, text: fill(text) })),
   };
 }
 function saveYou({ name, persona, voiceId, voiceName, rules }) {
+  const assistant = assistantName();
+  if (!assistant) return { ok: false, message: NAME_FIRST };
   const n = String(name ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
   if (!n) return { ok: false, message: 'Tell him your name first.' };
-  const p = String(persona ?? '').trim().replaceAll('{name}', n);
+  const p = String(persona ?? '').trim().replaceAll('{assistant}', assistant).replaceAll('{name}', n);
   if (p.length < 20) return { ok: false, message: 'Pick a personality, or write one, first.' };
   mkdirSync(CONFIG, { recursive: true });
   writeEnv({ OWNER_NAME: n });
@@ -133,9 +163,10 @@ function saveYou({ name, persona, voiceId, voiceName, rules }) {
   const rulesWas = readText(path.join(CONFIG, 'rules.md')).split(/\r?\n/);
   const head = state.fresh ? [] : rulesWas.filter((l) => l.startsWith('#'));
   const same = !state.fresh && JSON.stringify(rulesWas.filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim())) === JSON.stringify(lines);
-  if (!same) writeFileSync(path.join(CONFIG, 'rules.md'), `${(head.length ? head : [`# ${n}'s rules for Jarvis: one per line, followed always.`]).join('\n')}\n${lines.join('\n')}\n`);
+  if (!same) writeFileSync(path.join(CONFIG, 'rules.md'), `${(head.length ? head : [`# ${n}'s rules for ${assistant}: one per line, followed always.`]).join('\n')}\n${lines.join('\n')}\n`);
   if (state.fresh) {
-    writeFileSync(path.join(CONFIG, 'names.json'), `${JSON.stringify({ _about: 'Names speech-to-text gets wrong, and what it writes instead. Every heard line has these rewritten before he reads it. Whole words only, any case. Add your friends\' names the same way: "Name": ["misheard", "spellings"].', ...SHIPPED_NAMES }, null, 2)}\n`);
+    // A new owner's list starts empty: the misheard spellings that shipped were for the first owner's own name for him.
+    writeFileSync(path.join(CONFIG, 'names.json'), `${JSON.stringify({ _about: 'Names speech-to-text gets wrong, and what it writes instead. Every heard line has these rewritten before he reads it. Whole words only, any case. Add his name and your friends\' names like this: "Name": ["misheard", "spellings"].' }, null, 2)}\n`);
   }
   saveState({ youSaved: true });
   log('owner settings saved');
@@ -168,7 +199,7 @@ async function startJarvis() {
     return { ok: Boolean(r?.ok), restarted: true };
   }
   // The line is given to cmd as written (windowsVerbatimArguments), so a folder with spaces in its name still works.
-  spawn('cmd.exe', ['/d', '/s', '/c', `"start "Jarvis" "${path.join(ROOT, 'start.bat')}""`], { cwd: ROOT, detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref();
+  spawn('cmd.exe', ['/d', '/s', '/c', `"start "OpenSteward" "${path.join(ROOT, 'start.bat')}""`], { cwd: ROOT, detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref();
   return { ok: true, started: true };
 }
 
@@ -188,13 +219,9 @@ const readBody = (req) => new Promise((resolve, reject) => {
 let lastSeen = Date.now();
 const ROUTES = {
   'GET /api/overview': async () => overview(),
-  'GET /api/requirements': async () => requirements(),
+  'POST /api/name': async (b) => saveName(b),
+  'GET /api/requirements': async () => { const r = await requirements(); return { ...r, checks: named(r.checks) }; },
   'POST /api/fix/git': async () => { enqueue('git', 'Git', (ctx) => winget(ctx, 'Git.Git', 'Git')); return { ok: true }; },
-
-  'POST /api/ask': async (b) => {
-    const text = await answer(b.question, b.where, b.history).catch((err) => `I couldn't reach my brain just now (${err.message}).`);
-    return { ok: true, text: text ?? 'I can answer anything about myself once my OpenRouter key is in, on the keys step. Until then, the words on each screen have it all, and I read them out as we go.' };
-  },
 
   'POST /api/discord/check': async (b) => {
     const r = await checkToken(b.token);
@@ -227,31 +254,33 @@ const ROUTES = {
   },
   'GET /api/discord/invite': async (b, q) => { const d = await currentDiscord(); return d?.ok ? { ok: true, url: inviteUrl(d.app.id, q.get('which') ?? 'full') } : { ok: false }; },
 
-  'GET /api/keys': async () => { const env = readEnv(); return KEYS.map((k) => describeKey(k, Boolean(env[k.env]))); },
+  'GET /api/keys': async () => { const env = readEnv(); return named(KEYS.map((k) => describeKey(k, Boolean(env[k.env])))); },
   'POST /api/keys/check': async (b) => {
     const k = keyById(b.id);
     if (!k) return { ok: false, message: 'Unknown key.' };
     const r = await checkKey(b.id, b.value);
     if (r.ok) { writeEnv({ [k.env]: String(b.value).trim() }); log(`${k.env} saved`); }
-    return r;
+    return named(r);
   },
   'POST /api/keys/recheck': async (b) => {
     const k = keyById(b.id);
     const v = k && readEnv()[k.env];
-    return v ? checkKey(b.id, v) : { ok: false, message: 'Not set.' };
+    return v ? named(await checkKey(b.id, v)) : { ok: false, message: 'Not set.' };
   },
   'POST /api/keys/remove': async (b) => { const k = keyById(b.id); if (k && !k.required) { writeEnv({ [k.env]: null }); log(`${k.env} removed`); } return { ok: true }; },
 
   'GET /api/you': async () => youNow(),
   'POST /api/you': async (b) => saveYou(b),
   'POST /api/persona/write': async (b) => {
-    const t = await writePersona(String(b.name ?? 'the owner'), b.description).catch((err) => { throw new Error(`Writing it failed: ${err.message}`); });
+    const assistant = assistantName();
+    if (!assistant) return { ok: false, message: NAME_FIRST };
+    const t = await writePersona(String(b.name ?? 'the owner'), b.description, assistant).catch((err) => { throw new Error(`Writing it failed: ${err.message}`); });
     return t ? { ok: true, text: t } : { ok: false, message: 'Writing a persona needs the OpenRouter key from the keys step.' };
   },
   'GET /api/voices': async () => voices(),
   'GET /api/fish': async (b, q) => fishSearch(q.get('q') ?? ''),
 
-  'GET /api/modules': async () => describeAll(await machine()),
+  'GET /api/modules': async () => named(await describeAll(await machine())),
   'POST /api/modules/install': async (b) => {
     const ids = Array.isArray(b.ids) ? b.ids : [];
     const order = MODULES.map((m) => m.id).filter((id) => ids.includes(id));
@@ -293,6 +322,7 @@ const ROUTES = {
   'GET /api/ready': async () => {
     const env = readEnv();
     const missing = [];
+    if (!assistantName()) missing.push('his name');
     if (!env.DISCORD_TOKEN) missing.push('the Discord bot token');
     if (!env.GUILD_ID) missing.push('your Discord server');
     if (!env.OWNER_IDS) missing.push('you as his owner');
@@ -302,9 +332,10 @@ const ROUTES = {
     return { ready: !missing.length, missing, running: await portOpen(4662) };
   },
   'POST /api/finish': async () => {
+    if (!assistantName()) return { ok: false, message: NAME_FIRST };
     saveState({ finishedAt: new Date().toISOString() });
     const r = await startJarvis();
-    log(`finished; jarvis ${r.restarted ? 'restarted' : 'started'}`);
+    log(`finished; assistant ${r.restarted ? 'restarted' : 'started'}`);
     return r;
   },
   'POST /api/quit': async () => { setTimeout(() => process.exit(0), 300); return { ok: true }; },
@@ -376,7 +407,7 @@ server.on('error', (err) => {
 server.listen(PORT, '127.0.0.1', () => {
   const port = server.address().port;
   const url = `http://127.0.0.1:${port}/#k=${KEY}`;
-  console.log(`[*] Jarvis setup is open in its own window. If it didn't open, go to:\n    ${url}`);
+  console.log(`[*] OpenSteward setup is open in its own window. If it didn't open, go to:\n    ${url}`);
   if (process.env.JARVIS_SETUP_URL_FILE) writeFileSync(process.env.JARVIS_SETUP_URL_FILE, url);
   log(`setup ${VERSION} listening on ${port}${state.fresh ? ' (fresh install)' : ''}`);
   openWindow(url);

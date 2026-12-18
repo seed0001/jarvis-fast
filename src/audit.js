@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, readFileSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, OWNER } from './config.js';
+import { DATA_DIR, OWNER, NAME } from './config.js';
 import { readOnlyCommand } from './reflex.js';
 
 // His audit log (Travis, 2026-12-03: "he doesn't know the actions he's completed. He needs an audit log... Every action
@@ -38,7 +38,7 @@ function write(row) {
 }
 
 // An action begins. who: who is doing it ('Jarvis'). approved: who let it run. because: the line of Travis's it's for.
-export function begin({ who = 'Jarvis', action, what, args, approved, because }) {
+export function begin({ who = NAME, action, what, args, approved, because }) {
   const id = `${BOOT}-${++seq}`;
   write({ id, boot: BOOT, phase: 'start', t: Date.now(), who, action, what: one(what, 300), args: clipArgs(args), approved, because: one(because, 300) });
   return { id, t: Date.now() };
@@ -88,7 +88,7 @@ export function entries() {
     if (r.phase === 'start') {
       const by = String(r.by ?? '');
       const t = Math.round(Number(r.t) * 1000);
-      const e = { id: `desk-${r.id}`, at: t, who: by, action: `Amy's desk: ${r.action}`, what: deskWhat(r), outcome: 'running', result: '', from: 'desk', jarvis: by === 'Jarvis' };
+      const e = { id: `desk-${r.id}`, at: t, who: by, action: `Amy's desk: ${r.action}`, what: deskWhat(r), outcome: 'running', result: '', from: 'desk', jarvis: by === NAME };
       desk.set(r.id, e);
     } else if (r.phase === 'end' && desk.has(r.id)) Object.assign(desk.get(r.id), { endedAt: Math.round(Number(r.t) * 1000), outcome: r.outcome, result: r.result });
   }

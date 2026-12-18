@@ -14,7 +14,7 @@
       const thread = el('div.thread.dthread');
       const earlier = el('button.btn.earlier', { type: 'button', text: 'Show earlier', hidden: true, onclick: () => older() });
       scroll.append(earlier, thread);
-      const input = el('textarea.composer-input', { rows: 2, placeholder: 'Post here as Jarvis…', 'aria-label': 'Message' });
+      const input = el('textarea.composer-input', { rows: 2, placeholder: `Post here as ${api.assistant}…`, 'aria-label': 'Message' });
       const sendBtn = action('Post', () => post(), 'primary');
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBtn.click(); } });
       const composer = el('div.composer', {}, el('div.composer-row', {}, input, el('div.composer-btns', {}, sendBtn)));
@@ -36,7 +36,7 @@
         return el(`div.dmsg${m.me ? '.mine' : ''}`, {},
           el('img.avatar', { src: m.avatar, alt: '' }),
           el('div.dmsg-main', {},
-            el('div.msg-head', {}, el('span.msg-who', { text: m.who }), m.bot ? el('span.tag', { text: m.me ? 'Jarvis' : 'Bot' }) : null, m.pinned ? el('span.tag.window', { text: 'Pinned' }) : null, el('span.msg-time', { text: time(m.time) + (m.edited ? ' (edited)' : '') }),
+            el('div.msg-head', {}, el('span.msg-who', { text: m.who }), m.bot ? el('span.tag', { text: m.me ? api.Assistant : 'Bot' }) : null, m.pinned ? el('span.tag.window', { text: 'Pinned' }) : null, el('span.msg-time', { text: time(m.time) + (m.edited ? ' (edited)' : '') }),
               canAct ? el('span.dmsg-acts', {},
                 el('button.link', { type: 'button', text: m.pinned ? 'Unpin' : 'Pin', onclick: () => act(m.pinned ? 'unpin' : 'pin', m) }),
                 el('button.link.bad', { type: 'button', text: 'Delete', onclick: () => { if (confirm(`Delete this message from ${m.who}?`)) act('delete_message', m); } })) : null),
@@ -55,7 +55,7 @@
         msgs = []; drawSide();
         const c = guild().channels.find((x) => x.id === id);
         title.replaceChildren(el('strong', { text: `#${c?.name ?? ''}` }), c?.topic ? el('span.dim', { text: `  ${c.topic}` }) : null);
-        input.placeholder = `Post in #${c?.name ?? ''} as Jarvis…`;
+        input.placeholder = `Post in #${c?.name ?? ''} as ${api.assistant}…`;
         composer.hidden = !guild().home;
         thread.replaceChildren(el('p.center-note', { text: 'Loading…' }));
         await fetchNew(true);

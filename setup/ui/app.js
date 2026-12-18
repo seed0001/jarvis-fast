@@ -1,5 +1,5 @@
-// The setup window: Jarvis's voice and captions, talking back to him, moving between steps, and the calls to the
-// setup server. Each step (steps.js) renders its own page and says what it's about as it opens.
+// The setup window: moving between steps, the line at the top of each one, and the calls to the setup server.
+// Each step (steps.js) renders its own page.
 import { STEPS } from './steps.js';
 
 // The key the window was opened with: kept for this window only, so a refresh (F5) still works.
@@ -38,100 +38,39 @@ export function toast(text, ms = 2600) {
 }
 export const fmtBytes = (n) => (n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(n >= 10 * 1024 ** 3 ? 0 : 1)} GB` : n >= 1024 ** 2 ? `${Math.round(n / 1024 ** 2)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
-// ---------- his voice ----------
-const orb = $('#orb');
+// ---------- the line at the top, and voice previews ----------
+// say() puts one plain line at the top of the window: what this screen is for, or what just happened.
+// preview() is the only sound setup makes: a sample of a voice, on the screen where his voice is picked.
 const caption = $('#caption');
 const audio = new Audio();
-window.__jarvisAudio = audio; // the tour's "walk me through it" waits for each part to finish being said
-let voiceOn = localStorage.getItem('setup-voice') !== 'off';
-let lastSaid = '';
-export const voice = { id: localStorage.getItem('setup-voice-id') || 'edge:en-GB-RyanNeural' };
-const setOrb = (state) => { orb.className = `orb${state ? ` ${state}` : ''}`; };
-audio.addEventListener('playing', () => setOrb('talking'));
-audio.addEventListener('ended', () => setOrb(listening ? 'listening' : ''));
-audio.addEventListener('pause', () => setOrb(listening ? 'listening' : ''));
-audio.addEventListener('error', () => setOrb(''));
-
-export function say(text, { show = true } = {}) {
-  lastSaid = text;
-  if (show) caption.textContent = text;
+export function say(text) { caption.textContent = text ?? ''; $('#presence').hidden = !text; }
+export function preview(text, voiceId) {
   audio.pause();
-  if (!voiceOn || !text) return;
-  audio.src = api.sayUrl(text.replace(/\s+/g, ' '), voice.id);
-  audio.play().catch(() => { /* the window may need a click before sound; the caption is there */ });
+  audio.src = api.sayUrl(String(text).replace(/\s+/g, ' '), voiceId);
+  audio.play().catch(() => { /* no sound device: nothing to preview */ });
 }
 export const hush = () => audio.pause();
-function updateVoiceButton() {
-  const b = $('#voiceToggle');
-  b.classList.toggle('off', !voiceOn);
-  b.querySelector('span').textContent = voiceOn ? 'Voice on' : 'Voice off';
-}
-$('#voiceToggle').addEventListener('click', () => {
-  voiceOn = !voiceOn;
-  localStorage.setItem('setup-voice', voiceOn ? 'on' : 'off');
-  updateVoiceButton();
-  if (!voiceOn) audio.pause(); else say(lastSaid);
-});
-$('#replay').addEventListener('click', () => { if (!voiceOn) { voiceOn = true; updateVoiceButton(); } say(lastSaid); });
-updateVoiceButton();
-
-// ---------- talking back ----------
-const history_ = [];
-async function ask(question) {
-  question = question.trim();
-  if (!question) return;
-  hush();
-  caption.textContent = `You: ${question}`;
-  setOrb('thinking');
-  const r = await api.post('/api/ask', { question, where: STEPS[current].title, history: history_ }).catch(() => ({ text: 'I lost touch with the setup app for a moment. Try that again.' }));
-  history_.push({ role: 'user', content: question }, { role: 'assistant', content: r.text });
-  setOrb('');
-  say(r.text);
-}
-$('#askForm').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#askInput'); ask(i.value); i.value = ''; });
-
-const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let listening = false;
-let rec = null;
-function command(text) {
-  const t = text.toLowerCase().replace(/[^\w\s']/g, '').trim();
-  if (/^(next|continue|go on|carry on|ok next|okay next|next step|lets go|let's go)$/.test(t)) { go(current + 1); return true; }
-  if (/^(back|go back|previous|last step)$/.test(t)) { go(current - 1); return true; }
-  if (/^(again|repeat|say that again|repeat that|what)$/.test(t)) { say(lastSaid); return true; }
-  if (/^(stop|quiet|shush|be quiet|stop talking)$/.test(t)) { hush(); return true; }
-  return false;
-}
-function startListening() {
-  if (!Recognition) { toast('Talking needs Microsoft Edge. You can type your question in the box instead.'); return; }
-  rec = new Recognition();
-  rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
-  rec.onresult = (e) => {
-    const r = e.results[e.results.length - 1];
-    const text = r[0].transcript;
-    if (!r.isFinal) { caption.textContent = `You: ${text}…`; return; }
-    if (!command(text)) ask(text);
-  };
-  rec.onend = () => { if (listening) { try { rec.start(); } catch { /* restarting */ } } };
-  rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); toast('The microphone was blocked. Allow it for this window to talk to him.'); } };
-  try { rec.start(); } catch { /* already started */ }
-  listening = true;
-  $('#mic').classList.add('on'); $('#mic span').textContent = 'Listening';
-  setOrb('listening');
-  hush();
-}
-function stopListening() {
-  listening = false;
-  try { rec?.stop(); } catch { /* stopped */ }
-  $('#mic').classList.remove('on'); $('#mic span').textContent = 'Talk';
-  setOrb('');
-}
-$('#mic').addEventListener('click', () => (listening ? stopListening() : startListening()));
 
 // ---------- steps ----------
 let current = 0;
 let overview = null;
 const stage = $('#stage');
-const ctx = { api, el, $, say, hush, toast, fmtBytes, voice, refresh: () => refreshRail(), next: () => go(current + 1), go: (i) => go(i), get overview() { return overview; }, setNext };
+
+// ---------- his name ----------
+// He has no name until the owner gives him one on the Welcome screen (overview.assistant, '' before that). Every
+// screen builds its words from these when it is drawn: name() inside a sentence, Name() where a sentence starts.
+// Until he is named they read "your assistant", and no other step opens.
+export const isNamed = () => Boolean(overview?.assistant);
+export const name = () => overview?.assistant || 'your assistant';
+export const Name = () => overview?.assistant || 'Your assistant';
+export const initial = () => (overview?.assistant ? [...overview.assistant][0].toUpperCase() : '');
+export const APP = 'OpenSteward';
+const titleOf = (s) => (typeof s.title === 'function' ? s.title(overview) : s.title);
+
+const ctx = {
+  api, el, $, say, preview, hush, toast, fmtBytes, refresh: () => refreshRail(), next: () => go(current + 1), go: (i) => go(i), get overview() { return overview; }, setNext,
+  get name() { return name(); }, get Name() { return Name(); }, get named() { return isNamed(); }, get initial() { return initial(); },
+};
 
 function setNext({ enabled = true, label = 'Next', hint = '' } = {}) {
   const b = $('#next');
@@ -142,14 +81,23 @@ function setNext({ enabled = true, label = 'Next', hint = '' } = {}) {
 async function refreshRail() {
   overview = await api.get('/api/overview');
   const nav = $('#steps');
-  nav.replaceChildren(...STEPS.map((s, i) => el(`button.step-link${i === current ? '.active' : ''}${s.done?.(overview) ? '.done' : ''}`, { type: 'button', on: { click: () => go(i) } },
-    el('span.dot', {}, el('span', { text: String(i + 1) })), el('span', { text: s.title }), s.optional ? el('span.opt', { text: 'optional' }) : null)));
-  $('#railFoot').textContent = `Jarvis ${overview.version}${overview.fresh ? ' · new install' : ''}`;
+  const locked = !isNamed();
+  nav.replaceChildren(...STEPS.map((s, i) => el(`button.step-link${i === current ? '.active' : ''}${s.done?.(overview) ? '.done' : ''}${locked && i > 0 ? '.locked' : ''}`, { type: 'button', attrs: { 'aria-disabled': locked && i > 0 ? 'true' : null }, on: { click: () => go(i) } },
+    el('span.dot', {}, el('span', { text: String(i + 1) })), el('span', { text: titleOf(s) }), s.optional ? el('span.opt', { text: 'optional' }) : null)));
+  $('#brandMark').textContent = initial();
+  // OpenSteward is the application; the name the owner types is who lives in it. Until he is named the rail shows
+  // the application alone.
+  $('#brandName').textContent = isNamed() ? overview.assistant : APP;
+  $('#brandSub').textContent = isNamed() ? `${APP} Setup` : 'Setup';
+  document.title = isNamed() ? `${overview.assistant} · ${APP} Setup` : `${APP} Setup`;
+  $('#railFoot').textContent = `${APP} ${overview.version}${overview.fresh ? ' · new install' : ''}`;
 }
 
 let rendering = 0;
 async function go(i) {
   if (i < 0 || i >= STEPS.length) return;
+  // Named first: until he has a name, only the Welcome screen opens.
+  if (i > 0 && !isNamed()) { toast('Give him a name first.'); return; }
   current = i;
   const token = ++rendering;
   hush();
@@ -168,7 +116,7 @@ async function go(i) {
     page.append(el('div.status.bad', { text: `This step couldn't load: ${err.message}` }));
   }
   if (token !== rendering) return;
-  if (s.say) say(typeof s.say === 'function' ? s.say(overview) : s.say);
+  say(s.say ? (typeof s.say === 'function' ? s.say(overview) : s.say) : '');
 }
 
 $('#next').addEventListener('click', async () => {
@@ -192,6 +140,7 @@ for (const type of ['hello', 'job', 'note']) es.addEventListener(type, (e) => bu
 (async () => {
   overview = await api.get('/api/overview');
   // Where they left off; a finished setup opens on the summary.
-  const start = overview.finishedAt ? STEPS.length - 1 : Math.min(overview.step ?? 0, STEPS.length - 1);
+  // With no name yet it always opens on Welcome, where he is named.
+  const start = !isNamed() ? 0 : overview.finishedAt ? STEPS.length - 1 : Math.min(overview.step ?? 0, STEPS.length - 1);
   go(start);
 })();

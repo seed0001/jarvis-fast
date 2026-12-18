@@ -16,10 +16,10 @@ try {
   console.log(`\nSigned in to ${email}. The token is in ${GMAIL_DIR}\\token.json.`);
   const { missing } = granted();
   if (missing.length) console.log(`\nGoogle did NOT give these (a box was left unticked on the consent page):\n  ${missing.join('\n  ')}\nRun this again and tick every box.`);
-  console.log('\nTurning on the Google APIs in the Jarvis project...');
+  console.log('\nTurning on the Google APIs in your Google Cloud project...');
   const r = await enableApis();
   console.log(`Done: ${r.apis.length} APIs on in project ${r.project}.`);
-  console.log('\nJarvis picks this up at once; no restart needed.');
+  console.log('\nYour assistant picks this up at once; no restart needed.');
   process.exit(missing.length ? 2 : 0);
 } catch (err) {
   console.error(`\nSign-in failed: ${err.message}`);

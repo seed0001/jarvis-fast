@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { DATA_DIR, OWNER as OWNER_NAME } from './config.js';
+import { DATA_DIR, OWNER as OWNER_NAME, NAME_RE } from './config.js';
 
 // Jarvis's memory database, data/memory.db (Node's built-in SQLite). The Framework's memory tier
 // (C:\Bots\Framework\src\agent\memory_db.py, memory_stores.py) ported to Node:
@@ -86,7 +86,7 @@ export function open() {
 // and the notes that go into the room under his name (reports, project updates, the coder's notes) are nobody: null.
 export function personOf(who) {
   const name = String(who ?? '').replace(/\s+in\s+#.*$/, '').replace(/\s*\((bot|guest[^)]*)\)\s*$/i, '').replace(/\s+/g, ' ').trim();
-  if (!name || /^(jarvis|you|the coder|note|someone)\b/i.test(name)) return null;
+  if (!name || new RegExp(`^(${NAME_RE}|you|the coder|note|someone)\\b`, 'i').test(name)) return null;
   return name;
 }
 // Closed by the live check before it deletes its throwaway folder (an open database can't be deleted on Windows).

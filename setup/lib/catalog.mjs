@@ -85,7 +85,7 @@ export const MODULES = [
   {
     id: 'memory', name: 'Memory search by meaning', icon: 'brain', recommended: true,
     tagline: 'Find past conversations by what they meant, not just the words.',
-    what: 'Jarvis remembers every conversation in a database on your PC. With this, "what did we decide about the server?" finds the talk even if it never used those words. It uses the bge-m3 model on Ollama, a small local model runner. Without it, memory still works, by matching words.',
+    what: '{Assistant} remembers every conversation in a database on your PC. With this, "what did we decide about the server?" finds the talk even if it never used those words. It uses the bge-m3 model on Ollama, a small local model runner. Without it, memory still works, by matching words.',
     downloads: 'Ollama (if it isn\'t installed) and the bge-m3 embedding model.',
     size: 1.2 * GB, needs: 'About 1.5 GB of memory while it works. Any PC.',
     fit: () => ({ level: 'ok', text: 'Runs on any PC.' }),
@@ -120,7 +120,7 @@ export const MODULES = [
   },
   {
     id: 'window', name: 'Desktop window', icon: 'window', recommended: true,
-    tagline: 'Jarvis\'s own window: home, talk, music, PC readings, projects and more.',
+    tagline: '{Assistant}\'s own window: home, talk, music, PC readings, projects and more.',
     what: 'A full window over animated 3D scenes: talk to him by voice or text, see his day and alerts, play his music, read every sensor in your PC, run projects and screen tasks, read his memory and change his settings. Opens with jarvis-gui.bat.',
     downloads: 'Electron 45.7.0 (the engine the window runs in) and its 3D packages.',
     size: 0.2 * GB, needs: 'Any PC.',
@@ -131,7 +131,7 @@ export const MODULES = [
   {
     id: 'screen', name: 'Screen control', icon: 'cursor', requires: ['window'],
     tagline: 'He works your mouse and keyboard to do things in any app.',
-    what: '"Jarvis, open Spotify and play my liked songs." He reads the window through Windows itself, plans each step with the Mage-VL model, and when a window can\'t be read he looks at it with the UI-TARS vision model. Both run on your graphics card, so nothing on your screen leaves the PC. He can also learn workflows you show him once.',
+    what: '"{Assistant}, open Spotify and play my liked songs." He reads the window through Windows itself, plans each step with the Mage-VL model, and when a window can\'t be read he looks at it with the UI-TARS vision model. Both run on your graphics card, so nothing on your screen leaves the PC. He can also learn workflows you show him once.',
     downloads: 'llama.cpp (Vulkan build b12973), Mage-VL-Cowork 4.7B (Q8), UI-TARS-1.5 7B (Q4) with their vision files, and Microsoft\'s .NET 9 Desktop Runtime.',
     size: 11.2 * GB, needs: 'A graphics card with 12 GB of video memory (both models loaded together). 8 GB runs the planner alone.',
     fit: (m) => fits(m, 12) ? { level: 'ok', text: `Your ${m.gpu.name} has room for both models.` }
@@ -157,7 +157,7 @@ export const MODULES = [
     id: 'decide', name: 'Decision engine', icon: 'bolt',
     tagline: 'Split-second calls while he works, on your processor.',
     what: 'While he\'s busy on a task and you say something, he has to decide in a blink: is that a new order, a "stop", or just talk? Laya\'s vega model makes those calls in about half a second on your processor, taught on real examples. Without it, the big model decides, which is slower.',
-    downloads: 'uv and Python 3.12 (kept inside Jarvis\'s folder), PyTorch for processors, laya 0.6.0 and vegaml 0.20.8, and the vega models (from Hugging Face).',
+    downloads: 'uv and Python 3.12 (kept inside {assistant}\'s folder), PyTorch for processors, laya 0.6.0 and vegaml 0.20.8, and the vega models (from Hugging Face).',
     size: 1.7 * GB, needs: 'About 4 GB of memory while he runs. Any processor.',
     fit: (m) => m.ram >= 12 * GB ? { level: 'ok', text: 'Your PC has the memory for it.' } : { level: 'warn', text: `It takes about 4 GB of your ${Math.round(m.ram / GB)} GB.` },
     installed: () => has(TOOLS, 'laya', 'venv', 'Scripts', 'python.exe') && existsSync(mark('decide')),
@@ -182,7 +182,7 @@ export const MODULES = [
   {
     id: 'music', name: 'Music studio', icon: 'music',
     tagline: 'He writes and makes whole songs, with vocals, on your PC.',
-    what: '"Jarvis, make me a slow blues song about the rain." He writes the lyrics and style, and ACE Music V1 Flash makes the song: up to 10 minutes, 48 kHz stereo, with singing. It plays in the window and in calls, and he keeps a library.',
+    what: '"{Assistant}, make me a slow blues song about the rain." He writes the lyrics and style, and ACE Music V1 Flash makes the song: up to 10 minutes, 48 kHz stereo, with singing. It plays in the window and in calls, and he keeps a library.',
     downloads: 'ACE Music V1 Flash (its program, Python environment and about 13 GB of models).',
     size: 18 * GB, needs: 'An NVIDIA graphics card with 10 GB or more (8 GB works, more slowly). AMD Radeon cards on Windows need a hand-built environment, which ACE Music\'s makers don\'t set up automatically.',
     fit: (m) => fits(m, 9.5, 'nvidia') ? { level: 'ok', text: `Your ${m.gpus.find((g) => g.vendor === 'nvidia').name} can run it.` }

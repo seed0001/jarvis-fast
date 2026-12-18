@@ -6,7 +6,7 @@
   const { el, time, ago, toast, action } = ui;
   const CAT = { background: 'Background', work: 'Work', preferences: 'Preferences', personal: 'Personal', other: 'Other' };
   const OWNER = api.owner;
-  const ROLE = { user: OWNER, assistant: 'Jarvis', room: 'Room', system: 'Note' };
+  const ROLE = { user: OWNER, get assistant() { return api.Assistant; }, room: 'Room', system: 'Note' };
   const num = (n) => Number(n ?? 0).toLocaleString();
 
   window.pages ??= {};

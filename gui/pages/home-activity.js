@@ -4,12 +4,14 @@
 // and go back as far as the last two days (home.js keeps those).
 (() => {
   const { el, time, toast } = ui;
-  const CATS = [['', 'Everything'], ['talk', 'Talk'], ['tools', 'Tools'], ['screen', 'Screen'], ['projects', 'Projects'], ['pc', 'PC'], ['discord', 'Discord and voice'], ['mind', 'Mind'], ['models', 'Models'], ['system', 'Jarvis himself']];
-  const CAT_NAME = Object.fromEntries(CATS);
+  const KINDS = [['', 'Everything'], ['talk', 'Talk'], ['tools', 'Tools'], ['screen', 'Screen'], ['projects', 'Projects'], ['pc', 'PC'], ['discord', 'Discord and voice'], ['mind', 'Mind'], ['models', 'Models']];
 
   window.pages ??= {};
   window.pages['Home/Activity'] = {
     mount(root) {
+      // The last kind is the assistant himself, under his own name (known by the time the page is drawn).
+      const CATS = [...KINDS, ['system', `${api.Assistant} himself`]];
+      const CAT_NAME = Object.fromEntries(CATS);
       let cat = localStorage.getItem('jarvis-activity-cat') || '';
       let items = [];
       let more = false;

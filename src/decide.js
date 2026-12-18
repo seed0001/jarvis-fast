@@ -10,7 +10,7 @@
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, openSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, ROOT, OWNER } from './config.js';
+import { DATA_DIR, ROOT, OWNER, NAME } from './config.js';
 import { log } from './log.js';
 import { killTree as killTreeAsync, killTreeSync } from './proc-tree.js';
 
@@ -89,9 +89,9 @@ export async function decide(state, questions, { timeoutMs = 1500 } = {}) {
 const taken = (a) => a?.route === 'auto';
 
 const LINE_Q = { line: { type: 'choice',
-  instructions: 'Jarvis is in the middle of doing a task for ' + OWNER + '. What does ' + OWNER + '\'s new line mean for that task?',
+  instructions: NAME + ' is in the middle of doing a task for ' + OWNER + '. What does ' + OWNER + '\'s new line mean for that task?',
   criteria: {
-    keep_going: 'he tells Jarvis to carry on: yes, go ahead, do it, that\'s right, there you go, approving or encouraging what it is doing',
+    keep_going: 'he tells ' + NAME + ' to carry on: yes, go ahead, do it, that\'s right, there you go, approving or encouraging what it is doing',
     guide: 'he adds information or a correction for the task in progress: which person, which item, where it is, what to pick',
     stop: 'he wants the work stopped, or complains that it is going wrong, circling or doing the wrong thing',
     new: 'he asks for something different, a new request or a question that is not about the task in progress',
@@ -101,7 +101,7 @@ const LINE_Q = { line: { type: 'choice',
 // the step's words alone. tools/laya/teach/route_step.jsonl teaches it; data/decisions.jsonl rows with a "gold" (what
 // the outcome showed was right) teach it more each time teach.py runs. src/screen/direct.js does the direct ones.
 export const ROUTE_Q = { route: { type: 'choice',
-  instructions: 'Jarvis is asked to do this one step on the PC. What is the fastest way to do it: one direct command, or working the screen (looking at it and clicking inside a page or program)?',
+  instructions: NAME + ' is asked to do this one step on the PC. What is the fastest way to do it: one direct command, or working the screen (looking at it and clicking inside a page or program)?',
   criteria: {
     open_web: 'open a website, web page, link or online account in the browser, or search the web or a site for something (YouTube, Gmail, Facebook, Google, a .com address, "search YouTube for", "look up X on Amazon")',
     open_app: 'start or bring up a program on this PC (Notepad, Chrome, Spotify, Calculator, Steam, Discord, Word, Paint, the terminal)',

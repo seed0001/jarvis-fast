@@ -254,6 +254,14 @@
   function still() { cancelAnimationFrame(raf); raf = 0; frame(now()); } // one frame (schedule() won't go on)
 
   // ---- what he's doing (the events the window already gets) ----
+  // His name in a heard line (the name his owner gave him, once the window knows it), as a whole word, any case.
+  const saysHisName = (text) => {
+    if (!window.api?.named) return false;
+    const name = window.api.assistant.toLowerCase();
+    const at = text.toLowerCase().indexOf(name);
+    const letter = (c) => c !== undefined && /[\p{L}\p{N}_]/u.test(c);
+    return at >= 0 && !letter(text[at - 1]) && !letter(text[at + name.length]);
+  };
   window.api?.on('event', (e) => {
     if (e.kind === 'gui') {
       if (e.phase === 'start' || e.phase === 'line') busy(20_000);
@@ -265,7 +273,7 @@
       event();
     } else if (e.kind === 'log') {
       const r = e.row ?? {};
-      if (r.type === 'heard') { if (!r.room) { st.hearUntil = now() + 4000; ring('mic'); if (/\bjarvis\b/i.test(r.text ?? '')) busy(15_000); } else event(0.5); }
+      if (r.type === 'heard') { if (!r.room) { st.hearUntil = now() + 4000; ring('mic'); if (saysHisName(r.text ?? '')) busy(15_000); } else event(0.5); }
       if (r.type === 'turn') { st.speakUntil = now() + Math.min(9000, 1500 + String(r.text ?? '').length * 45); st.busyUntil = now() + 1000; ring('brand'); }
       if (r.type === 'claim-check' || r.type === 'reflex') event();
     } else if (e.kind === 'activity') {

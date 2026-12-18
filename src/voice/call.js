@@ -3,7 +3,7 @@ import {
   AudioPlayerStatus, VoiceConnectionStatus, EndBehaviorType, NoSubscriberBehavior, StreamType,
 } from '@discordjs/voice';
 import OpusScript from 'opusscript';
-import { config, isOwner, OWNER } from '../config.js';
+import { config, isOwner, NAME, OWNER } from '../config.js';
 import { log } from '../log.js';
 import { turn } from '../brain.js';
 import { hear } from './hearing.js';
@@ -195,7 +195,7 @@ class Call {
         memory.roomLine(who, text);
         log('heard', { who, text, recording: said, sttMs });
         if (config.voice.postTranscripts) this.post(`🎙️ **${who}:** ${text}`);
-        this.say(said); this.post(`⏺️ **Jarvis:** ${said}`);
+        this.say(said); this.post(`⏺️ **${NAME}:**${said}`);
         return;
       }
     }
@@ -251,7 +251,7 @@ class Call {
       text, where: guest ? `voice, ${guest.name}` : 'voice', voice: true, signal: work.ctrl.signal, guest,
       // The approval gate asks out loud, and in the call's text channel (Travis's turns only).
       place: 'voice',
-      say: guest ? undefined : (t) => { if (work.ctrl.signal.aborted) return; work.spoke = true; clearTimeout(filler); this.say(t); this.post(`🔧 **Jarvis:** ${t}`); },
+      say: guest ? undefined : (t) => { if (work.ctrl.signal.aborted) return; work.spoke = true; clearTimeout(filler); this.say(t); this.post(`🔧 **${NAME}:**${t}`); },
       onSentence: (s) => {
         if (work.ctrl.signal.aborted) return;
         if (!work.spoke) log('first-sentence', { ms: Math.round(performance.now() - endedAt) });
@@ -267,7 +267,7 @@ class Call {
       // The transcript in the call's text channel gets the claim check's footer under it (grounding.js).
       if (said && config.voice.postTranscripts) {
         const channel = this.text;
-        this.post(`🔊 **Jarvis:** ${said}`).then((last) => last && addFooter(last, channel, claim))
+        this.post(`🔊 **${NAME}:**${said}`).then((last) => last && addFooter(last, channel, claim))
           .catch((err) => log('error', { where: 'claim check footer', message: err.message }));
       }
     }).catch((err) => {
@@ -275,7 +275,7 @@ class Call {
       if (work.ctrl.signal.aborted) return;
       log('error', { where: 'voice turn', message: err.message });
       this.say(err.blocked ? 'Sir, that came back empty from the model, likely blocked by its filter. I\'ve left that line out of my memory.' : 'Sorry sir, that failed.');
-      this.post(`🔧 **Jarvis:** failed: ${err.message}`);
+      this.post(`🔧 **${NAME}:**failed: ${err.message}`);
     }).finally(() => {
       if (this.work !== work) return;
       this.work = null;
@@ -308,7 +308,7 @@ class Call {
     while (!this.gone && Date.now() < until) {
       if (!this.speaking() && !this.work && this.listening.size === 0 && Date.now() - this.lastSound >= QUIET_MS) {
         for (const s of String(text).split(/(?<=[.!?])\s+/)) if (s.trim()) this.say(s.trim());
-        if (config.voice.postTranscripts) this.post(`🔊 **Jarvis:** ${text}`);
+        if (config.voice.postTranscripts) this.post(`🔊 **${NAME}:**${text}`);
         return true;
       }
       await new Promise((r) => setTimeout(r, 500));

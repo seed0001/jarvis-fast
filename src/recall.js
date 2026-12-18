@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { config, DATA_DIR, OWNER } from './config.js';
+import { config, DATA_DIR, NAME, OWNER } from './config.js';
 import { log } from './log.js';
 import * as db from './memory-db.js';
 
@@ -97,7 +97,7 @@ export async function searchMeaning(text, excludeIds = new Set(), { limit = 6, m
 }
 
 const clock = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'short', timeStyle: 'short' });
-const who = (r) => (r.role === 'room' ? r.who : r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? 'You (Jarvis)' : 'Note');
+const who = (r) => (r.role === 'room' ? r.who : r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? `You (${NAME})` : 'Note');
 export const format = (hits) => hits.map((h) => `- [${clock(h.row.created_at)}] ${who(h.row)}${h.score != null ? ` (closeness ${h.score.toFixed(2)})` : ''}: ${h.row.content.replace(/\s+/g, ' ').slice(0, 500)}`).join('\n');
 
 // The recall tool: Jarvis searching his own memory, by meaning, by words, or both, over any time.

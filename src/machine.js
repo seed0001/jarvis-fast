@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, statfsSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { ROOT, DATA_DIR, CONFIG_DIR } from './config.js';
+import { ROOT, DATA_DIR, CONFIG_DIR, NAME } from './config.js';
 import { log } from './log.js';
 
 // This PC and the home network, watched all the time (Travis, 2026-12-08: "monitor my network security and any other
@@ -609,7 +609,7 @@ export function promptBlock() {
   if (now) lines.push(`Right now: ${now}.`);
   const sec = securitySummary();
   if (sec) lines.push(`Security: ${sec}.`);
-  if (sensorAdmin === false) lines.push('Jarvis runs as a normal user, so the processor\'s temperatures, clocks and power, the motherboard\'s fans and voltages, the drives\' temperatures and wear, and failed sign-ins can\'t be read; everything else can. Running him as administrator opens them up.');
+  if (sensorAdmin === false) lines.push(NAME + ' runs as a normal user, so the processor\'s temperatures, clocks and power, the motherboard\'s fans and voltages, the drives\' temperatures and wear, and failed sign-ins can\'t be read; everything else can. Running him as administrator opens them up.');
   return lines.join('\n');
 }
 
@@ -635,11 +635,11 @@ export async function machineTool(a = {}) {
     return specsText(a.section);
   }
   if (action === 'now' || action === 'sensors') {
-    if (!latest.size) return 'No readings yet: the sensor sampler is still starting (it takes about ten seconds after Jarvis starts).';
+    if (!latest.size) return 'No readings yet: the sensor sampler is still starting (it takes about ten seconds after ' + NAME + ' starts).';
     let keys = a.find ? keysFor(a.find) : [...latest.keys()];
     if (action === 'sensors') keys = keys.filter((k) => SENSOR_TYPES.has(k.split('|')[2]));
     if (!keys.length) return `No live reading matches "${a.find}". Try words like gpu, temperature, hot spot, fan, power, cpu, memory, disk, download, ping.`;
-    return `${groupedNow(keys)}\n(taken ${Math.round((Date.now() - latestAt) / 1000)} s ago${sensorAdmin === false ? '; processor temperatures, clocks and power, motherboard fans and voltages and drive temperatures need Jarvis running as administrator' : ''})`;
+    return `${groupedNow(keys)}\n(taken ${Math.round((Date.now() - latestAt) / 1000)} s ago${sensorAdmin === false ? '; processor temperatures, clocks and power, motherboard fans and voltages and drive temperatures need ' + NAME + ' running as administrator' : ''})`;
   }
   if (action === 'history') {
     const keys = keysFor(a.find ?? '', { live: false });
@@ -766,7 +766,7 @@ export async function networkTool(a = {}) {
       `Administrators: ${s.admins.join(', ')}. Accounts: ${s.users.map((u) => `${u.name}${u.enabled ? '' : ' (off)'}`).join(', ')}.`,
       `Remote access: Remote Desktop ${s.remote.remote_desktop ? 'ON' : 'off'}, Remote Assistance ${s.remote.remote_assistance ? 'on' : 'off'}, SSH server ${s.remote.ssh_server_running ? 'running' : 'off'}, WinRM ${s.remote.winrm_running ? 'running' : 'off'}, SMB1 ${s.remote.smb1 ? 'ON' : 'off'}, UAC ${s.remote.uac ? 'on' : 'OFF'}. Shared folders: ${s.shares.map((x) => `${x.name} (${x.path})`).join(', ') || 'none'}.`,
       `Updates: last ${s.updates.last_installed ?? 'unknown'} (${s.updates.days_since} days ago)${s.updates.reboot_pending ? ', restart pending' : ''}.`,
-      `Failed sign-ins: ${s.failed_sign_ins ? `${s.failed_sign_ins.last_24h} in 24 hours${s.failed_sign_ins.by_account.length ? ` (${s.failed_sign_ins.by_account.join(', ')})` : ''}` : 'needs Jarvis running as administrator to read'}.`,
+      `Failed sign-ins: ${s.failed_sign_ins ? `${s.failed_sign_ins.last_24h} in 24 hours${s.failed_sign_ins.by_account.length ? ` (${s.failed_sign_ins.by_account.join(', ')})` : ''}` : 'needs ' + NAME + ' running as administrator to read'}.`,
       `Starts with Windows: ${s.startup.length} startup programs (${s.startup.map((x) => x.name).join(', ')}); ${s.services.length} non-Windows services (${s.services.map((x) => x.shown_as).join(', ')}); ${s.tasks.length} scheduled tasks (${[...new Set(s.tasks.map((x) => x.name.replace(/\\?S-1-5-21-[\d-]+\\?/g, '\\').replace(/-?\{[0-9a-f-]+\}/gi, '').replace(/-WW_\d+_[A-Z-]+-[^\\]*$/, '').replace(/^\\/, '')))].join(', ')}).`,
       `Listening to every network: ${[...new Set(s.listening.filter((l) => l.open_to === 'all networks').map((l) => l.program))].join(', ')}.`,
       `Home network: ${s.lan?.devices?.length ?? 0} devices online. Tailscale: ${s.tailscale ? `${s.tailscale.peers.length} peers` : 'none'}.`,

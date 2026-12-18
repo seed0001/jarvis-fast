@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
-import { config, ROOT, DATA_DIR, OWNER } from './config.js';
+import { config, ROOT, DATA_DIR, NAME, OWNER } from './config.js';
 import { complete } from './llm.js';
 import { persona, rulesBlock } from './self.js';
 import { log } from './log.js';
@@ -58,7 +58,7 @@ function keepInMemory({ room, from, owner, text, said, call }) {
   const where = `site ${call ? 'call' : 'chat'}: ${room}`;
   try {
     if (owner) memory.add({ text, where, reply: said || '(nothing said)' });
-    else { memory.roomLine(from, text, where); memory.roomLine('Jarvis', said || '(nothing said)', where); }
+    else { memory.roomLine(from, text, where); memory.roomLine(NAME, said || '(nothing said)', where); }
   } catch (err) { log('error', { where: 'site memory write', message: err.message }); }
 }
 async function answerJob(j) {
@@ -74,7 +74,7 @@ const http = async (url, { method = 'GET', headers = {}, body = '', timeout = 30
 
 let was = '';
 export const site = createSite({
-  http, Socket: globalThis.WebSocket, answerLine, answerJob, names: () => ['Jarvis'],
+  http, Socket: globalThis.WebSocket, answerLine, answerJob, names: () => [NAME],
   changed: (s) => { const now = s.connected ? `connected as ${s.name}` : `not connected${s.problem ? `: ${s.problem}` : ''}`; if (now !== was) { was = now; log('site', { message: now }); } },
 });
 export function start() {

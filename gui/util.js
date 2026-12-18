@@ -48,7 +48,7 @@
   // Where a line was said: the window, voice, a DM, a channel.
   function place(where) {
     const w = String(where ?? '');
-    if (w === 'Jarvis window') return { kind: 'window', label: 'This window' };
+    if (w === 'window' || w.endsWith(' window')) return { kind: 'window', label: 'This window' };
     if (w.startsWith('voice')) return { kind: 'voice', label: w === 'voice' ? 'Voice' : `Voice · ${w.slice(7)}` };
     if (w.startsWith('DM')) return { kind: 'discord', label: w === 'DM' ? 'Discord DM' : `Discord ${w}` };
     if (w.startsWith('#')) return { kind: 'discord', label: `Discord ${w}` };

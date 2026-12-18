@@ -20,7 +20,7 @@
       const callCard = el('section.card', {}, el('h2', { text: 'The call' }), callState, travisState, flags, el('div.btn-row', {}, joinBtn, leaveBtn, hushBtn, musicBtn));
 
       // ---- say out loud ----
-      const sayBox = el('input.field', { type: 'text', placeholder: 'Something for him to say in the call…', 'aria-label': 'What Jarvis should say out loud' });
+      const sayBox = el('input.field', { type: 'text', placeholder: 'Something for him to say in the call…', 'aria-label': `What ${api.assistant} should say out loud` });
       const sayBtn = action('Say it', async () => {
         const t = sayBox.value.trim();
         if (!t) throw new Error('Type what he should say first.');
@@ -76,7 +76,7 @@
       const room = el('div.room', { 'aria-live': 'polite' });
       const roomCard = el('section.card.wide', {}, el('h2', { text: 'The room' }), el('p.hint', { text: 'Every line he hears in the call, and what he says back, as it happens.' }), room);
       function roomLine(r) {
-        return el(`div.room-line${r.who === 'Jarvis' ? '.jarvis' : r.who === api.owner ? '.travis' : ''}`, {},
+        return el(`div.room-line${r.his || (api.named && r.who === api.Assistant) ? '.jarvis' : r.who === api.owner ? '.travis' : ''}`, {},
           el('span.room-time', { text: time(r.time) }), el('span.room-who', { text: r.who }), el('span.room-text', { html: rich(r.text) }));
       }
       function addRoom(r) {
@@ -119,8 +119,8 @@
         if (e.kind !== 'log') return;
         const r = e.row;
         if (r.type === 'heard' && r.text) addRoom({ time: r.time, who: r.who, text: r.text });
-        else if (r.type === 'turn' && String(r.where).startsWith('voice') && r.text) addRoom({ time: r.time, who: 'Jarvis', text: r.text });
-        else if (r.type === 'gui-said') addRoom({ time: r.time, who: 'Jarvis', text: r.text });
+        else if (r.type === 'turn' && String(r.where).startsWith('voice') && r.text) addRoom({ time: r.time, who: api.Assistant, text: r.text, his: true });
+        else if (r.type === 'gui-said') addRoom({ time: r.time, who: api.Assistant, text: r.text, his: true });
         if (/^voice-/.test(r.type)) refresh().catch(() => {});
       }
 

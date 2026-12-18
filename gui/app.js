@@ -80,7 +80,7 @@ function drawRest() {
 
   $('crumb').textContent = `${area.name} / ${page}`;
   $('page-title').textContent = page;
-  document.title = `${page} · Jarvis`;
+  document.title = `${page} · ${api.Assistant}`;
   localStorage.setItem('jarvis-gui-place', JSON.stringify({ area: area.id, page }));
 
   const key = `${area.name}/${page}`;
@@ -138,8 +138,8 @@ function offlineBar(show) {
   if (!show) { bar?.remove(); return; }
   if (bar) return;
   bar = ui.el('div.offline', { id: 'offline', role: 'alert' },
-    ui.el('span', { text: 'Jarvis isn\'t running, so this window can\'t reach him. It connects by itself once he\'s up.' }),
-    ui.action('Start Jarvis', async () => { const r = await window.jarvisHost.startJarvis(); if (r !== 'started') throw new Error(r); ui.toast('Starting Jarvis: say yes to Windows if it asks.'); }, 'primary'));
+    ui.el('span', { text: `${api.Assistant} isn't running, so this window can't reach him. It connects by itself once he's up.` }),
+    ui.action(`Start ${api.assistant}`, async () => { const r = await window.jarvisHost.startJarvis(); if (r !== 'started') throw new Error(r); ui.toast(`Starting ${api.assistant}: say yes to Windows if it asks.`); }, 'primary'));
   $('center').prepend(bar);
 }
 
@@ -159,7 +159,7 @@ async function checkAlerts() {
   if (fresh.length && !firstAlerts && localStorage.getItem('jarvis-alert-notices') !== 'off' && 'Notification' in window && Notification.permission !== 'denied') {
     if (Notification.permission === 'default') await Notification.requestPermission().catch(() => {});
     if (Notification.permission === 'granted') for (const a of fresh.slice(0, 3)) {
-      const note = new Notification(`Jarvis: ${a.title}`, { body: a.text, tag: a.id });
+      const note = new Notification(`${api.Assistant}: ${a.title}`, { body: a.text, tag: a.id });
       note.onclick = () => { window.focus(); if (a.go) ui.go(a.go); };
     }
   }
@@ -174,6 +174,21 @@ setInterval(checkAlerts, 30_000);
 
 api.on('offline', () => offlineBar(true));
 api.on('online', () => offlineBar(false));
+
+// His name, top left: the one his owner gave him, with its first letter as the mark. Until the window has learned it
+// (the first start, before he has ever been online) it says "Your assistant". When the name comes in or changes,
+// everything showing it is drawn again: the top left, the window's title, the offline bar and the page.
+function drawName() {
+  $('brand-name').textContent = api.Assistant;
+  $('brand-mark').textContent = api.named ? [...api.Assistant][0].toUpperCase() : 'A';
+}
+api.on('name', () => {
+  drawName();
+  if ($('offline')) { offlineBar(false); offlineBar(true); }
+  shown = null;
+  render();
+});
+drawName();
 api.start();
 render();
 

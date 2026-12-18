@@ -14,9 +14,9 @@ const refused = (r, what) => ({ ok: false, message: r.status === 401 || r.status
 export const KEYS = [
   {
     id: 'openrouter', env: 'OPENROUTER_API_KEY', name: 'OpenRouter', required: true, role: 'His brain',
-    what: 'Every reply Jarvis writes comes from a language model reached through OpenRouter: one account, hundreds of models. His default is DeepSeek V4 Flash: fast, strong with tools, and cheap.',
+    what: 'Every reply {assistant} writes comes from a language model reached through OpenRouter: one account, hundreds of models. His default is DeepSeek V4 Flash: fast, strong with tools, and cheap.',
     cost: 'Pay as you go. Add credit (from $5); a normal day of talking costs cents. The key page shows what is left.',
-    url: 'https://openrouter.ai/settings/keys', steps: ['Sign in at openrouter.ai (Google, GitHub or email).', 'Open Settings → Credits and add credit.', 'Open Settings → API Keys, click Create Key, name it Jarvis, and copy it.'],
+    url: 'https://openrouter.ai/settings/keys', steps: ['Sign in at openrouter.ai (Google, GitHub or email).', 'Open Settings → Credits and add credit.', 'Open Settings → API Keys, click Create Key, name it {assistant}, and copy it.'],
     pattern: /^sk-or-v1-[A-Za-z0-9]{40,}$/,
     async check(key) {
       const r = await get('https://openrouter.ai/api/v1/key', { Authorization: `Bearer ${key}` });
@@ -25,7 +25,7 @@ export const KEYS = [
       const c = await get('https://openrouter.ai/api/v1/credits', { Authorization: `Bearer ${key}` }).catch(() => null);
       const left = c?.ok ? (c.body?.data?.total_credits ?? 0) - (c.body?.data?.total_usage ?? 0) : null;
       const low = left != null && left < 0.5;
-      return { ok: true, warn: low ? 'The account has almost no credit. Jarvis can\'t reply until you add some at openrouter.ai/settings/credits.' : null,
+      return { ok: true, warn: low ? 'The account has almost no credit. {Assistant} can\'t reply until you add some at openrouter.ai/settings/credits.' : null,
         message: `Key works${d.label && !/^sk-/.test(d.label) ? ` ("${d.label}")` : ''}.${left != null ? ` Credit left: $${left.toFixed(2)}.` : ''}${d.limit != null ? ` This key's own limit: $${d.limit}.` : ''}` };
     },
   },
@@ -33,7 +33,7 @@ export const KEYS = [
     id: 'groq', env: 'GROQ_API_KEY', name: 'Groq', required: true, role: 'His ears',
     what: 'In voice calls, what people say is turned into text by Whisper large-v3 running on Groq: about a quarter of a second a line.',
     cost: 'Free tier: about 2 hours of speech an hour. When it runs out, his local backup ear takes over (if you install it on the models page).',
-    url: 'https://console.groq.com/keys', steps: ['Sign in at console.groq.com.', 'Open API Keys and click Create API Key.', 'Name it Jarvis and copy it (it is shown once).'],
+    url: 'https://console.groq.com/keys', steps: ['Sign in at console.groq.com.', 'Open API Keys and click Create API Key.', 'Name it {assistant} and copy it (it is shown once).'],
     pattern: /^gsk_[A-Za-z0-9]{40,}$/,
     async check(key) {
       const r = await get('https://api.groq.com/openai/v1/models', { Authorization: `Bearer ${key}` });
@@ -45,7 +45,7 @@ export const KEYS = [
   },
   {
     id: 'tavily', env: 'TAVILY_API_KEY', name: 'Tavily', required: false, role: 'Web search',
-    what: 'Lets Jarvis search the web and read pages, for news, facts, prices and research.',
+    what: 'Lets {assistant} search the web and read pages, for news, facts, prices and research.',
     cost: 'Free: 1,000 searches a month. Paid plans add more.',
     url: 'https://app.tavily.com/home', steps: ['Sign up at app.tavily.com.', 'Your key is on the home page: click the copy button.'],
     pattern: /^tvly-[A-Za-z0-9-]{20,}$/,
@@ -89,7 +89,7 @@ export const KEYS = [
   },
   {
     id: 'github', env: 'GITHUB_TOKEN', name: 'GitHub', required: false, role: 'Code and repositories',
-    what: 'Lets Jarvis read and work with your repositories, issues and pull requests. If the GitHub CLI (gh) is signed in on this PC, he uses that and needs no token.',
+    what: 'Lets {assistant} read and work with your repositories, issues and pull requests. If the GitHub CLI (gh) is signed in on this PC, he uses that and needs no token.',
     cost: 'Free.',
     url: 'https://github.com/settings/personal-access-tokens/new', steps: ['Sign in at github.com.', 'Create a fine-grained token: pick the repositories he may use and the permissions (Contents, Issues, Pull requests).', 'Copy the token.'],
     pattern: /^(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})$/,

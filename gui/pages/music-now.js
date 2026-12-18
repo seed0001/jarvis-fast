@@ -88,7 +88,7 @@
         const songs = v.lib?.songs ?? [];
         const picks = [...songs].sort(() => Math.random() - 0.5).slice(0, 6);
         empty.replaceChildren(
-          el('div.now-empty-head', {}, el('span.now-empty-icon', { html: music.icon.note }), el('div', {}, el('div.stat-line', { text: 'Nothing playing right now' }), el('div.stat-sub', { text: 'Start one of these, or anything from the Library. Songs Jarvis plays in the call show here too.' }))),
+          el('div.now-empty-head', {}, el('span.now-empty-icon', { html: music.icon.note }), el('div', {}, el('div.stat-line', { text: 'Nothing playing right now' }), el('div.stat-sub', { text: `Start one of these, or anything from the Library. Songs ${api.assistant} plays in the call show here too.` }))),
           el('div.pick-grid', {}, ...picks.map((s) => el('button.pick-song', { type: 'button', onclick: () => music.playHere(s.id, songs.map((x) => x.id)) },
             el('img', { src: music.cover(s, 200), alt: '' }), el('span.pick-play', { html: music.icon.play }), el('span.pick-name', { text: s.title })))),
           el('div.btn-row.top-gap', {}, el('button.btn', { type: 'button', text: 'Open the Library', onclick: () => ui.go('Music/Library') })));

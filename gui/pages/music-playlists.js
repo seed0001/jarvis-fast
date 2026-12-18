@@ -65,8 +65,8 @@
                 el('div.song-genre', { text: `${songs.length} song${songs.length === 1 ? '' : 's'} · ${hrs(songs.reduce((n, s) => n + s.seconds, 0))}${p.smart ? ` · ${p.smart}` : ''}` }),
                 el('div.song-acts', {},
                   el('button.btn.small.primary', { type: 'button', html: `${music.icon.play}<span>Here</span>`, onclick: () => playIn(p, 'here') }),
-                  el('button.btn.small', { type: 'button', html: `${music.icon.call}<span>In the call</span>`, disabled: !inCall, title: inCall ? '' : 'Jarvis isn\'t in a call', onclick: () => playIn(p, 'call') }),
-                  p.smart ? null : el('button.btn.small', { type: 'button', html: `${music.icon.radio}<span>Radio</span>`, disabled: !inCall, title: inCall ? 'Shuffled, round and round in the call' : 'Jarvis isn\'t in a call', onclick: () => playIn(p, 'radio') }))));
+                  el('button.btn.small', { type: 'button', html: `${music.icon.call}<span>In the call</span>`, disabled: !inCall, title: inCall ? '' : `${api.Assistant} isn't in a call`, onclick: () => playIn(p, 'call') }),
+                  p.smart ? null : el('button.btn.small', { type: 'button', html: `${music.icon.radio}<span>Radio</span>`, disabled: !inCall, title: inCall ? 'Shuffled, round and round in the call' : `${api.Assistant} isn't in a call`, onclick: () => playIn(p, 'radio') }))));
           })));
       }
 

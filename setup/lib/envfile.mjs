@@ -50,7 +50,7 @@ export function writeEnv(values) {
   const added = [...todo].filter(([, v]) => v !== null && v !== undefined);
   if (added.length) {
     if (kept.length) kept.push('');
-    if (!lines.length) kept.push('# Jarvis settings. Written by the setup app (setup.bat); safe to edit by hand.');
+    if (!lines.length) kept.push('# OpenSteward settings. Written by the setup app (setup.bat); safe to edit by hand.');
     for (const [k, v] of added) kept.push(`${k}=${format(v)}`);
   }
   const tmp = `${ENV_FILE}.tmp`;

@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { config, DATA_DIR, OWNER } from './config.js';
+import { config, DATA_DIR, OWNER, NAME } from './config.js';
 import { log } from './log.js';
 import * as db from './memory-db.js';
 
@@ -77,7 +77,7 @@ export function conversation() {
 }
 
 // The memory context for one turn (the system prompt carries it).
-const STOP = new Set('this that with from have your they them their what when where would could should about like just want really thing stuff some more very into over then than also back still been were good look kind sort here there doing make made take tell told said says user jarvis reply message sir you the and for are but not can did does was how why who its it\'s i\'m'.split(' '));
+const STOP = new Set('this that with from have your they them their what when where would could should about like just want really thing stuff some more very into over then than also back still been were good look kind sort here there doing make made take tell told said says user reply message sir you the and for are but not can did does was how why who its it\'s i\'m'.split(' ').concat(config.wakeWords));
 export const terms = (text) => [...new Set((String(text).match(/[A-Za-z][A-Za-z0-9_'-]{2,}/g) ?? []).map((t) => t.toLowerCase()).filter((t) => !STOP.has(t)))].slice(0, 12);
 export function context(text, shownIds = new Set()) {
   const parts = [];
@@ -140,7 +140,7 @@ export function add({ text, where, at, reply, actions = [], who = OWNER }) {
   db.sessions.touch(session);
   db.episodic.insert({ session, role: 'user', who, content: text, source: where, metadata: { where, ...(who !== OWNER && { guest: true }) }, at });
   const kept = actions.map((a) => ({ tool: a.tool, args: a.args ?? {}, result: String(a.result).replace(/\s+/g, ' ').slice(0, RESULT_KEEP) }));
-  db.episodic.insert({ session, role: 'assistant', who: 'Jarvis', content: reply || '(nothing said)', source: where, metadata: { where, tools: actions.map((a) => a.tool), actions: kept } });
+  db.episodic.insert({ session, role: 'assistant', who: NAME, content: reply || '(nothing said)', source: where, metadata: { where, tools: actions.map((a) => a.tool), actions: kept } });
   tell(); tell();
 }
 
@@ -195,7 +195,7 @@ export function forget(text, person = null) {
 
 // ---- As data, for his window (Mind / Memory) ----
 const fact = (f) => ({ id: f.id, key: f.key, person: f.person, category: f.category, value: f.value, confidence: f.confidence, source: f.source, protected: Boolean(f.protected), version: f.version, used: f.last_referenced_at, created: f.created_at, updated: f.updated_at });
-const lineRow = (r) => ({ id: r.id, role: r.role, who: r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? 'Jarvis' : r.role === 'system' ? 'Note' : r.who, text: r.content, where: r.metadata?.where ?? r.source, importance: r.importance, at: r.created_at });
+const lineRow = (r) => ({ id: r.id, role: r.role, who: r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? NAME : r.role === 'system' ? 'Note' : r.who, text: r.content, where: r.metadata?.where ?? r.source, importance: r.importance, at: r.created_at });
 export function overview() {
   const working = Object.entries(db.working.all()).filter(([k]) => !k.startsWith('_')).map(([key, value]) => ({ key, value }));
   return { stats: db.stats(), people: db.profile.people(), categories: db.PROFILE.categories, working, system: system(), systemFile: SYSTEM, audit: db.auditRows(60), profile: { ...db.PROFILE } };
@@ -257,7 +257,7 @@ function importOnce() {
   const base = (() => { try { return statSync(path.join(DATA_DIR, 'history.json')).mtimeMs; } catch { return Date.now(); } })();
   history.forEach((m, i) => {
     if (m.role !== 'user' && m.role !== 'assistant') return;
-    db.episodic.insert({ session: s, role: m.role, who: m.role === 'user' ? OWNER : 'Jarvis', content: m.content, source: 'import', metadata: { imported: true }, at: new Date(base - (history.length - i) * 1000).toISOString() });
+    db.episodic.insert({ session: s, role: m.role, who: m.role === 'user' ? OWNER : NAME, content: m.content, source: 'import', metadata: { imported: true }, at: new Date(base - (history.length - i) * 1000).toISOString() });
     n++;
   });
   // Room lines he never got to (the ones he did are inside the history above).

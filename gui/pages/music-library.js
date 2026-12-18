@@ -36,9 +36,9 @@
     const call = music.view().call?.inCall;
     return el('div.song-acts', {},
       el('button.btn.small.primary', { type: 'button', html: `${music.icon.play}<span>Here</span>`, title: 'Play it here in the window', onclick: (e) => { e.stopPropagation(); music.playHere(s.id, list()); } }),
-      el('button.btn.small', { type: 'button', html: `${music.icon.call}<span>In the call</span>`, title: call ? 'Play it in the voice call now' : 'Jarvis isn\'t in a call', disabled: !call,
+      el('button.btn.small', { type: 'button', html: `${music.icon.call}<span>In the call</span>`, title: call ? 'Play it in the voice call now' : `${api.Assistant} isn't in a call`, disabled: !call,
         onclick: async (e) => { e.stopPropagation(); try { toast(await music.callDo({ action: 'play', song: s.id, now: true })); } catch (err) { toast(err.message, true); } } }),
-      el('button.btn.small', { type: 'button', html: `${music.icon.list}<span>Next</span>`, title: call ? 'Play it next in the call' : 'Jarvis isn\'t in a call', disabled: !call,
+      el('button.btn.small', { type: 'button', html: `${music.icon.list}<span>Next</span>`, title: call ? 'Play it next in the call' : `${api.Assistant} isn't in a call`, disabled: !call,
         onclick: async (e) => { e.stopPropagation(); try { toast(await music.callDo({ action: 'play', song: s.id, next: true })); } catch (err) { toast(err.message, true); } } }),
       el('button.btn.small', { type: 'button', html: `${music.icon.plus}<span>Playlist</span>`, title: 'Add it to a playlist', onclick: (e) => { e.stopPropagation(); toPlaylist(s); } }));
   }
@@ -90,7 +90,7 @@
             el('div.btn-row', {},
               el('button.btn.hero-btn', { type: 'button', html: `${music.icon.shuffle}<span>Shuffle it all here</span>`, onclick: () => { const l = shown(); if (!l.length) return; music.shuffleHere(true); music.playHere(l[Math.floor(Math.random() * l.length)].id, l.map((s) => s.id)); } }),
               el('button.btn.hero-btn.ghost', { type: 'button', html: `${music.icon.radio}<span>${v.call?.radio ? 'Radio is on in the call' : 'Radio in the call'}</span>`, disabled: !v.call?.inCall,
-                title: v.call?.inCall ? 'Every song, shuffled, round and round in the voice call' : 'Jarvis isn\'t in a call',
+                title: v.call?.inCall ? 'Every song, shuffled, round and round in the voice call' : `${api.Assistant} isn't in a call`,
                 onclick: async () => { try { toast(await music.callDo(v.call?.radio ? { action: 'stop' } : { action: 'radio', now: !v.call?.now })); } catch (err) { toast(err.message, true); } } }),
               v.call?.making?.length ? el('span.hero-making', { text: `Making now: ${v.call.making.map((m) => m.title).join(', ')}` }) : null)));
       }

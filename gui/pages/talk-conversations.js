@@ -15,6 +15,7 @@
       let more = false;
       let working = null;    // id of the window's turn running
       let waiting = false;   // a question for Travis is waiting here
+      const HERE = `${api.Assistant} window`; // the place stamped on this window's turns (his name, then " window")
       const live = new Map(); // window turn id -> { row, jarvis, body, status }
 
       const chips = el('div.chips', { role: 'tablist', 'aria-label': 'Show' });
@@ -22,10 +23,10 @@
       const list = el('div.thread', { 'aria-live': 'polite' });
       const scroller = el('div.thread-scroll', {}, earlier, list);
       const ask = el('div.askbar', { hidden: true },
-        el('span', { text: 'Jarvis is waiting for your go-ahead.' }),
+        el('span', { text: `${api.Assistant} is waiting for your go-ahead.` }),
         el('button.btn.primary', { type: 'button', text: 'Yes, go ahead', onclick: () => answer('yes') }),
         el('button.btn', { type: 'button', text: 'No', onclick: () => answer('no') }));
-      const box = el('textarea.composer-input', { rows: 2, placeholder: 'Talk to Jarvis…', 'aria-label': 'Your message to Jarvis' });
+      const box = el('textarea.composer-input', { rows: 2, placeholder: `Talk to ${api.assistant}…`, 'aria-label': `Your message to ${api.assistant}` });
       const sendBtn = el('button.btn.primary', { type: 'button', text: 'Send' });
       const stopBtn = el('button.btn.danger', { type: 'button', text: 'Stop', hidden: true });
       const state = el('div.composer-state');
@@ -41,14 +42,14 @@
           onclick: () => { filter = k; localStorage.setItem('jarvis-conv-filter', k); drawChips(); drawAll(); toBottom(); } })));
       }
 
-      function bubble(who, text, { where, at, tools = [], note, guest } = {}) {
+      function bubble(who, text, { where, at, tools = [], note, guest, his = false } = {}) {
         const p = place(where);
         const head = el('div.msg-head', {},
           el('span.msg-who', { text: who }),
           where ? el(`span.tag.${p.kind}`, { text: p.label }) : null,
           at ? el('span.msg-time', { text: time(at) }) : null);
         const body = el('div.msg-body', { html: rich(text) });
-        const m = el(`div.msg.${who === 'Jarvis' ? 'jarvis' : 'travis'}${guest ? '.guest' : ''}`, {}, head, body);
+        const m = el(`div.msg.${his ? 'jarvis' : 'travis'}${guest ? '.guest' : ''}`, {}, head, body);
         if (tools.length) m.append(ui.toolChips(tools));
         if (note) m.append(el('div.msg-note', { text: note }));
         return m;
@@ -96,7 +97,7 @@
       function turnNodes(r) {
         const who = r.guest ? r.guest : api.owner;
         const note = r.stopped ? 'Stopped before he finished.' : r.error ? `Failed: ${r.error}` : null;
-        const jarvis = bubble('Jarvis', r.text || (r.stopped || r.error ? '' : '(no words)'), { at: r.time + (r.ms ?? 0), tools: r.tools, note });
+        const jarvis = bubble(api.Assistant, r.text || (r.stopped || r.error ? '' : '(no words)'), { at: r.time + (r.ms ?? 0), tools: r.tools, note, his: true });
         const slot = claimSlot(r);
         if (slot) jarvis.append(slot);
         return [bubble(who, r.heard, { where: r.where, at: r.time, guest: !!r.guest }), jarvis];
@@ -106,7 +107,7 @@
         const rows = turns.filter((r) => shows(r.where));
         slots.clear();
         list.replaceChildren(...rows.flatMap(turnNodes));
-        for (const t of live.values()) if (shows('Jarvis window')) list.append(t.travis, t.jarvis);
+        for (const t of live.values()) if (shows(HERE)) list.append(t.travis, t.jarvis);
         if (!rows.length && !live.size) list.append(el('p.empty.center-note', { text: filter === 'all' ? 'No conversations yet.' : 'Nothing here for this filter yet.' }));
         earlier.hidden = !more;
       }
@@ -131,11 +132,11 @@
       function setWaiting(v) {
         waiting = !!v;
         ask.hidden = !waiting;
-        box.placeholder = waiting ? 'Answer Jarvis: yes, no, or what to do instead…' : 'Talk to Jarvis…';
+        box.placeholder = waiting ? `Answer ${api.assistant}: yes, no, or what to do instead…` : `Talk to ${api.assistant}…`;
       }
       function setBusy(text) {
         stopBtn.hidden = !working;
-        state.textContent = text ?? (working ? 'Jarvis is working on it…' : '');
+        state.textContent = text ?? (working ? `${api.Assistant} is working on it…` : '');
       }
 
       async function send() {
@@ -158,7 +159,7 @@
         const stick = nearBottom();
         if (e.kind === 'hello') { working = e.working; setWaiting(e.waiting); setBusy(); return; }
         if (e.kind === 'log' && e.row.type === 'turn') {
-          if (e.row.where === 'Jarvis window') return; // the window's own turns come in sentence by sentence below
+          if (place(e.row.where).kind === 'window') return; // the window's own turns come in sentence by sentence below
           const r = { time: e.row.time, started: e.row.started ?? null, where: e.row.where, heard: e.row.heard ?? '', text: e.row.text ?? '', tools: e.row.tools ?? [], guest: e.row.guest ?? null, stopped: !!e.row.stopped, error: e.row.error ?? null, ms: e.row.ms ?? 0, claim: null };
           r.time -= r.ms; // the row is logged at the end of the turn: the line itself was said ms before
           turns.push(r);
@@ -172,15 +173,15 @@
         } else if (e.kind === 'gui') {
           let t = live.get(e.id);
           if (e.phase === 'line') {
-            const travis = bubble(api.owner, e.text, { where: 'Jarvis window', at: e.at });
-            const jarvis = bubble('Jarvis', '', {});
+            const travis = bubble(api.owner, e.text, { where: HERE, at: e.at });
+            const jarvis = bubble(api.Assistant, '', { his: true });
             jarvis.classList.add('pending');
             const status = el('div.msg-status', { text: 'Waiting for his turn…' });
             jarvis.append(status);
             t = { travis, jarvis, body: jarvis.querySelector('.msg-body'), status, text: '', heard: e.text, at: e.at };
             live.set(e.id, t);
             list.querySelector('.center-note')?.remove();
-            if (shows('Jarvis window')) list.append(travis, jarvis);
+            if (shows(HERE)) list.append(travis, jarvis);
           } else if (e.phase === 'answered') {
             setWaiting(false);
           } else if (t && e.phase === 'start') {
@@ -202,7 +203,7 @@
             } else t.jarvis.append(el('div.msg-note', { text: e.text }));
             t.jarvis.querySelector('.msg-head').append(el('span.msg-time', { text: time(Date.now()) }));
             // From now on it's an ordinary row of the history.
-            const row = { time: t.at, started: e.started ?? null, where: 'Jarvis window', heard: t.heard, text: e.phase === 'done' ? e.text : t.text, tools: e.tools ?? [], stopped: !!e.stopped, error: e.phase === 'error' && !e.stopped ? e.text : null, ms: Date.now() - t.at, claim: null };
+            const row = { time: t.at, started: e.started ?? null, where: HERE, heard: t.heard, text: e.phase === 'done' ? e.text : t.text, tools: e.tools ?? [], stopped: !!e.stopped, error: e.phase === 'error' && !e.stopped ? e.text : null, ms: Date.now() - t.at, claim: null };
             turns.push(row);
             if (e.phase === 'done') { const slot = claimSlot(row); if (slot) t.jarvis.append(slot); }
             live.delete(e.id);

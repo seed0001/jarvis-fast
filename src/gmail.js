@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT, OWNER } from './config.js';
+import { ROOT, OWNER, NAME } from './config.js';
 import { log } from './log.js';
 
 // Travis's Gmail (2026-12-16, his word: "go through it and send emails and all that stuff"), through Google's own
@@ -77,7 +77,7 @@ export async function signIn(openUrl) {
       if (!q.get('code') && !q.get('error')) { res.writeHead(404).end(); return; }
       const ok = q.get('state') === state && q.get('code');
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-        .end(`<html><body style="font-family:sans-serif;padding:3em"><h2>${ok ? 'Jarvis can use your Google account now.' : 'Sign-in did not finish.'}</h2><p>${ok ? 'You can close this tab.' : String(q.get('error') ?? 'state mismatch')}</p></body></html>`);
+        .end(`<html><body style="font-family:sans-serif;padding:3em"><h2>${ok ? NAME + ' can use your Google account now.' : 'Sign-in did not finish.'}</h2><p>${ok ? 'You can close this tab.' : String(q.get('error') ?? 'state mismatch')}</p></body></html>`);
       clearTimeout(timer); server.close();
       ok ? resolve(q.get('code')) : reject(new Error(`Google said: ${q.get('error') ?? 'state mismatch'}`));
     });
@@ -127,7 +127,7 @@ export async function enableApis() {
 
 export async function accessToken() {
   const t = loadToken();
-  if (!t?.refresh_token) throw new Error('Google isn\'t signed in yet: ' + OWNER + ' runs google-signin.bat in the Jarvis folder once.');
+  if (!t?.refresh_token) throw new Error('Google isn\'t signed in yet: ' + OWNER + ' runs google-signin.bat in ' + NAME + '\'s folder once.');
   if (t.access_token && t.expires_at > Date.now()) return t.access_token;
   const c = client();
   if (!c) throw new Error(`the OAuth client file is missing (${CLIENT_FILE})`);
@@ -337,7 +337,7 @@ const ids = (a) => asList(a.ids?.length ? a.ids : a.id);
 export async function emailTool(a = {}) {
   switch (a.action) {
     case 'status': {
-      if (!signedIn()) return `Not signed in. ${client() ? 'The OAuth client is in place; ' : `No OAuth client yet (${CLIENT_FILE}); then `}${OWNER} runs google-signin.bat in the Jarvis folder.`;
+      if (!signedIn()) return `Not signed in. ${client() ? 'The OAuth client is in place; ' : `No OAuth client yet (${CLIENT_FILE}); then `}${OWNER} runs google-signin.bat in ${NAME}'s folder.`;
       const me = await api('GET', '/profile');
       const [inbox, unread] = await Promise.all([api('GET', '/labels/INBOX'), api('GET', '/labels/UNREAD')]);
       return `Signed in as ${me.emailAddress}. Inbox: ${inbox.messagesTotal} messages, ${inbox.messagesUnread} unread. Unread anywhere: ${unread.messagesTotal}. Mailbox total: ${me.messagesTotal}.`;

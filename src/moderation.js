@@ -4,7 +4,7 @@ import {
   PermissionFlagsBits, ChannelType, AuditLogEvent, GuildVerificationLevel, GuildScheduledEventEntityType, GuildScheduledEventPrivacyLevel,
   AutoModerationRuleEventType, AutoModerationRuleTriggerType, AutoModerationActionType,
 } from 'discord.js';
-import { config, DATA_DIR, ROOT, OWNER } from './config.js';
+import { config, DATA_DIR, ROOT, OWNER, NAME } from './config.js';
 import { log } from './log.js';
 
 // Running Travis's Discord server: the workshop Jarvis's moderate tool, here in full (Travis, 2026-12-04: "total access
@@ -610,7 +610,7 @@ export async function moderate(args = {}, ctx = {}) {
       const thread = dest.isThread?.() ? dest : null;
       const hookHome = thread ? thread.parent : dest;
       const hooks = await hookHome.fetchWebhooks();
-      const hook = hooks.find((h) => h.name === 'Jarvis mover' && h.token) ?? await hookHome.createWebhook({ name: 'Jarvis mover', reason: `moving messages for ${OWNER}` });
+      const hook = hooks.find((h) => h.name === NAME + ' mover' && h.token) ?? await hookHome.createWebhook({ name: NAME + ' mover', reason: `moving messages for ${OWNER}` });
       const job = async () => {
         let moved = 0, stuck = 0;
         for (const m of [...msgs].reverse()) {

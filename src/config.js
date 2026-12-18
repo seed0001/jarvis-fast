@@ -19,6 +19,14 @@ const list = (v) => String(v ?? '').split(',').map((s) => s.trim()).filter(Boole
 // The owner's name: what Jarvis calls the person he works for, everywhere he talks about them (his instructions,
 // replies, memory). The setup app asks for it; an install from before setup existed keeps the original owner's.
 export const OWNER = String(env.OWNER_NAME ?? '').trim() || 'Owner';
+// The assistant's own name: whatever the owner calls him. There is no default name: the setup app makes the owner
+// name him before anything else, and he doesn't start without one ("Assistant" is only what the code falls back to
+// if the setting is ever emptied by hand). Everything he says, hears as his name, or is called uses this.
+export const NAME = String(env.ASSISTANT_NAME ?? '').trim() || 'Assistant';
+// The name as it sits inside a regular expression, for matching it in what people say or type.
+export const NAME_RE = NAME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Spellings speech-to-text gives a name by ear. They wake him too, only when that is his name.
+const HEARD_AS = { jarvis: ['jervis', 'jarvas', 'jarves', 'jarvus', 'javis', 'jarbis', 'jarvath', 'garvis', 'garbus', 'gervin', 'garbeth', 'garber'] };
 const num = (v, d) => (Number.isFinite(Number(v)) && String(v ?? '').trim() !== '' ? Number(v) : d);
 
 export const config = {
@@ -26,8 +34,8 @@ export const config = {
   guildId: env.GUILD_ID ?? '',
   // The only person he listens to, in text and in voice.
   ownerIds: list(env.OWNER_IDS),
-  // Whisper sometimes spells his name by ear ("Jervis", 2026-12-01): those spellings wake him too.
-  wakeWords: [...new Set([...list(env.WORKSHOP_WAKE_WORD || 'jarvis').map((w) => w.toLowerCase()), 'jervis', 'jarvas', 'jarves', 'jarvus', 'javis', 'jarbis', 'jarvath', 'garvis', 'garbus', 'gervin', 'garbeth', 'garber'])],
+  // His name wakes him (or the wake words set by hand), plus the spellings Whisper gives that name by ear.
+  wakeWords: [...new Set(list(env.WORKSHOP_WAKE_WORD || NAME).map((w) => w.toLowerCase()).flatMap((w) => [w, ...(HEARD_AS[w] ?? [])]))],
   openrouter: {
     apiKey: env.OPENROUTER_API_KEY ?? '',
     model: env.JARVIS_MODEL || env.WORKSHOP_MODEL || env.OPENROUTER_MODEL || '~deepseek/deepseek-v4-flash-latest',
