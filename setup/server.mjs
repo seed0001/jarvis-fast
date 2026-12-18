@@ -119,11 +119,21 @@ function saveYou({ name, persona, voiceId, voiceName, rules }) {
   if (p.length < 20) return { ok: false, message: 'Pick a personality, or write one, first.' };
   mkdirSync(CONFIG, { recursive: true });
   writeEnv({ OWNER_NAME: n });
-  writeFileSync(path.join(CONFIG, 'persona.md'), `${p}\n`);
+  // Opened again on a Jarvis that is already set up, only what was really changed is written: his files keep
+  // everything else in them (the voice's undo history, the notes at the top of the rules).
+  if (readText(path.join(CONFIG, 'persona.md')).trim() !== p) writeFileSync(path.join(CONFIG, 'persona.md'), `${p}\n`);
   const v = String(voiceId ?? '').trim() || DEFAULT_VOICE;
-  writeFileSync(path.join(CONFIG, 'voice.json'), `${JSON.stringify({ voiceId: v, name: String(voiceName ?? '').trim() || v.replace(/^edge:/, ''), changed: new Date().toISOString() }, null, 2)}\n`);
+  let voiceWas = null;
+  try { voiceWas = JSON.parse(readText(path.join(CONFIG, 'voice.json'))); } catch { /* none yet */ }
+  if (state.fresh || voiceWas?.voiceId !== v) {
+    const keep = state.fresh || !voiceWas ? {} : { ...voiceWas, before: voiceWas.voiceId };
+    writeFileSync(path.join(CONFIG, 'voice.json'), `${JSON.stringify({ ...keep, voiceId: v, name: String(voiceName ?? '').trim() || v.replace(/^edge:/, ''), changed: new Date().toISOString() }, null, 2)}\n`);
+  }
   const lines = (Array.isArray(rules) ? rules : String(rules ?? '').split(/\r?\n/)).map((r) => String(r).trim()).filter(Boolean);
-  writeFileSync(path.join(CONFIG, 'rules.md'), `# ${n}'s rules for Jarvis: one per line, followed always.\n${lines.join('\n')}\n`);
+  const rulesWas = readText(path.join(CONFIG, 'rules.md')).split(/\r?\n/);
+  const head = state.fresh ? [] : rulesWas.filter((l) => l.startsWith('#'));
+  const same = !state.fresh && JSON.stringify(rulesWas.filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim())) === JSON.stringify(lines);
+  if (!same) writeFileSync(path.join(CONFIG, 'rules.md'), `${(head.length ? head : [`# ${n}'s rules for Jarvis: one per line, followed always.`]).join('\n')}\n${lines.join('\n')}\n`);
   if (state.fresh) {
     writeFileSync(path.join(CONFIG, 'names.json'), `${JSON.stringify({ _about: 'Names speech-to-text gets wrong, and what it writes instead. Every heard line has these rewritten before he reads it. Whole words only, any case. Add your friends\' names the same way: "Name": ["misheard", "spellings"].', ...SHIPPED_NAMES }, null, 2)}\n`);
   }
