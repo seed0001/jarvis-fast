@@ -1,0 +1,66 @@
+name: Bug report
+description: Something does not work the way it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Security problems do not go here: use **Security → Report a vulnerability** instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what happened, and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OpenSteward version
+      description: Shown at the bottom of the setup window and on Home in the assistant's window.
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: How it is installed
+      options:
+        - The installed application (OpenSteward-Setup.exe)
+        - An older folder copy run by start.bat
+        - From source (git clone)
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Installing or updating
+        - Setup
+        - Talking in text
+        - Voice calls
+        - Running commands and files
+        - Screen control and workflows
+        - Memory
+        - Projects
+        - Music
+        - Google
+        - The desktop window
+        - Analytics
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >
+        The last lines of data\app\app.log and data\app\assistant.log from the install folder, if you have them.
+        Look them over for keys before pasting.
+      render: text

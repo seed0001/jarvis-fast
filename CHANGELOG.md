@@ -1,0 +1,66 @@
+# Changelog
+
+Every release of OpenSteward, newest first. Each one is also on the
+[releases page](https://github.com/seed0001/jarvis-fast/releases) with its installer.
+
+## 1.3.0 (2026-12-18)
+
+**OpenSteward is now a real installed Windows application.**
+
+- **A proper installer.** `OpenSteward-Setup.exe` installs the whole application: Start menu entry, optional desktop
+  icon, an entry in Windows' installed apps and an uninstaller. No administrator rights to install, and nothing else
+  to download first: it brings its own Node.js and window.
+- **One program.** OpenSteward runs your assistant, brings them back within seconds if they stop, opens their window
+  and keeps an icon by the clock with Setup, Restart, Start with Windows and Quit. No `.bat` files.
+- **Setup in its own window** instead of the browser.
+- **Updates install themselves.** An installed copy downloads the new installer, checks it against GitHub's published
+  checksum and installs it over itself. A 1.2 folder copy updates once and becomes the installed application, keeping
+  your keys, their memory and your models.
+- **Analytics.** A new area in the window, nine pages: overview, cost, talk, tools, voice, quality, mind, work and
+  system. Every model call is costed, the live OpenRouter balance is shown, and any view saves as a spreadsheet. Your
+  assistant can read the same numbers when asked.
+- **Uninstalling** asks whether to also delete their memory, your settings and the models. The default keeps them.
+
+## 1.2.1 (2026-12-18)
+
+- The assistant is they/them everywhere until you name and shape them: setup, the window, the installer, the docs and
+  what the assistant is told about itself.
+- Setup accepts Fish Audio keys from new accounts, which were being turned away.
+
+## 1.2.0 (2026-12-18)
+
+**The application gets its own name: OpenSteward.**
+
+- **You name your assistant.** There is no default name. Setup's first screen asks what you will call them, and that
+  name is what they answer to and what every screen calls them.
+- **Simpler setup.** One line on each screen saying what it is for; you click through.
+- **A real "How they work" screen:** the path of a message, where each part runs, what you can ask, exactly when they
+  ask permission, and what it costs to run.
+- New icon, banner and colours.
+
+## 1.1.1 (2026-12-18)
+
+- Opening setup again on an assistant that is already set up only writes what you changed: your voice's undo history
+  and the notes in your rules file are kept.
+
+## 1.1.0 (2026-12-18)
+
+**Guided setup.**
+
+- A setup window that checks your PC, tours how the assistant works, walks you through the Discord bot with pictures,
+  checks each key live and writes every setting for you.
+- **Models:** each local model explained (what it does, its size, the hardware it wants, whether your PC fits),
+  downloaded with progress and verified.
+- **Make them yours:** your name, their personality, their voice with previews, your rules.
+- The owner's name is a setting (`OWNER_NAME`) instead of being fixed in the code.
+
+## 1.0.1 (2026-12-18)
+
+- The onboarding guide: first install and setup, step by step.
+
+## 1.0.0 (2026-12-18)
+
+First public release.
+
+- The assistant checks GitHub for new releases, tells the owner in a DM and on Home in the window, and updates in
+  place on the owner's go-ahead.

@@ -156,7 +156,7 @@ commands and files.
 
 - **Google.** Their access to your Gmail, Calendar, Drive, Docs, Sheets, Contacts, Tasks and YouTube. Google requires
   you to make your own free Cloud project for this; setup walks through it with you step by step, takes the client
-  file, and runs the sign-in. Details: [`GOOGLE-SETUP.md`](../GOOGLE-SETUP.md).
+  file, and runs the sign-in. Details: [`GOOGLE-SETUP.md`](GOOGLE-SETUP.md).
 - **GitHub.** Uses the `gh` sign-in if the PC has one, or the token from the Keys screen.
 - **Coding subscriptions.** If Codex CLI or Claude Code is installed and signed in, their background work and project
   workers run on that plan instead of OpenRouter credit.

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install · OpenSteward</title>
+<meta name="description" content="Install OpenSteward on Windows 10 or 11: run the installer, follow the guided setup, and your assistant comes online in Discord. What you need, every setup screen, updating and uninstalling.">
+<meta property="og:title" content="Install OpenSteward">
+<meta property="og:image" content="https://seed0001.github.io/jarvis-fast/img/social-card.png">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="wrap bar">
+  <a class="brand" href="./"><img src="img/icon.svg" alt="">OpenSteward</a>
+  <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav class="main" id="nav" aria-label="Main">
+    <a href="features.html">Features</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="install.html" aria-current="page">Install</a>
+    <a href="safety.html">Safety &amp; privacy</a>
+    <a href="faq.html">Questions</a>
+    <a href="https://github.com/seed0001/jarvis-fast">GitHub</a>
+    <a class="btn primary sm" href="https://github.com/seed0001/jarvis-fast/releases/latest/download/OpenSteward-Setup.exe">Download</a>
+  </nav>
+</div></header>
+
+<main id="main">
+<div class="page-head"><div class="wrap">
+  <p class="eyebrow">Install</p>
+  <h1>Download, run, follow the screens</h1>
+  <p class="lead">That is the whole install. You never edit a settings file by hand.</p>
+  <div class="btn-row" style="margin-top:8px">
+    <a class="btn primary" href="https://github.com/seed0001/jarvis-fast/releases/latest/download/OpenSteward-Setup.exe">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+      Download OpenSteward-Setup.exe</a>
+  </div>
+  <p class="dl-note">Version <span data-version>1.3.0</span> · <span data-size>653 MB</span> · Windows 10 and 11</p>
+</div></div>
+
+<section>
+  <div class="wrap">
+    <h2>What you need</h2>
+    <div class="grid g3" style="margin-top:28px">
+      <div class="card"><h3>A Windows PC you own</h3><p>Windows 10 or 11, with about 2 GB of free disk space. The optional local models want more, and setup tells you whether your PC can run each one.</p></div>
+      <div class="card"><h3>A Discord account</h3><p>Your assistant lives in Discord as a bot that belongs to you. Setup walks you through creating it, with a picture of every screen.</p></div>
+      <div class="card"><h3>Two keys</h3><p><b>OpenRouter</b> (their brain, from $5 of credit) and <b>Groq</b> (their ears, free). Setup shows where to get each and checks it live.</p></div>
+    </div>
+    <p class="muted" style="margin-top:20px">Nothing else has to be installed first. OpenSteward brings its own Node.js and its own window.</p>
+  </div>
+</section>
+
+<section class="tint">
+  <div class="wrap narrow">
+    <h2>The install</h2>
+    <ol class="steps" style="margin-top:28px">
+      <li><h3>Run OpenSteward-Setup.exe</h3>
+        <p>Windows shows <b>"Windows protected your PC"</b> the first time, because the installer is not code-signed yet. Choose <b>More info</b>, then <b>Run anyway</b>.</p>
+        <p>The installer asks where your assistant should live (default: an <code>OpenSteward</code> folder in your user folder). It needs no administrator rights. You get OpenSteward in the Start menu, a desktop icon if you want one, and an entry in Windows' installed apps.</p></li>
+      <li><h3>Open OpenSteward</h3>
+        <p>Windows asks once to run it as administrator. The system monitor needs that; "No" still works, with fewer readings. The guided setup opens in its own window.</p></li>
+      <li><h3>Follow the guided setup</h3>
+        <p>Nine screens, one thing at a time. You can stop and come back; it carries on where you left off.</p></li>
+      <li><h3>Say hello</h3>
+        <p>On the last screen they start, come online in Discord and send you a message. DM them back, or join a voice channel and say "<i>name</i>, join me".</p></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <h2>The nine setup screens</h2>
+        <p>Each screen has one line at the top saying what it is for.</p>
+      </div>
+      <figure class="shot"><img src="img/setup-keys.png" alt="Setup's Keys screen, with a card for each service explaining what it is for, what it costs and where to get the key" loading="lazy"></figure>
+    </div>
+    <div class="table-wrap" style="margin-top:36px">
+      <table>
+        <thead><tr><th>Screen</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td><b>1 · Welcome</b></td><td>You name them. That name is used everywhere from then on.</td></tr>
+          <tr><td><b>2 · Your PC</b></td><td>Every requirement checked and explained, with one-click fixes.</td></tr>
+          <tr><td><b>3 · How they work</b></td><td>A tour of the whole system before you build it. Nothing to set up.</td></tr>
+          <tr><td><b>4 · Discord bot</b></td><td>Creating the bot, with a picture of each screen. The token is checked live and your server is read for you.</td></tr>
+          <tr><td><b>5 · Keys</b></td><td>One card per service: what it is for, what it costs, where to get it, and a live check that spends nothing.</td></tr>
+          <tr><td><b>6 · Make them yours</b></td><td>Your name, their personality, their voice with previews, and your standing rules.</td></tr>
+          <tr><td><b>7 · Models</b> <span class="tag plain">optional</span></td><td>Each local model: what it does, its size, the hardware it wants and whether this PC fits. Downloads are checked against published checksums.</td></tr>
+          <tr><td><b>8 · Connections</b> <span class="tag plain">optional</span></td><td>Google, GitHub, coding subscriptions, the system monitor.</td></tr>
+          <tr><td><b>9 · Start</b></td><td>A summary, then they come online and say hello.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:20px">The <a href="https://github.com/seed0001/jarvis-fast/blob/main/docs/ONBOARDING.md">full install guide</a> describes every screen in detail.</p>
+  </div>
+</section>
+
+<section class="tint">
+  <div class="wrap">
+    <h2>Afterwards</h2>
+    <div class="grid g3" style="margin-top:28px">
+      <div class="card"><h3>Day to day</h3><p>Open OpenSteward from the Start menu. Closing the window leaves them running: the icon by the clock has the window, Setup, Restart, <b>Start with Windows</b> and Quit.</p></div>
+      <div class="card"><h3>Changing anything</h3><p>Right-click the icon by the clock and choose <b>Setup</b>, or use Settings in their window. Personality and voice can also be changed just by asking them.</p></div>
+      <div class="card"><h3>Updating</h3><p>They check for a new release, tell you in a DM, and install it when you say "update yourself" or press <b>Update now</b>. Your keys, memory and models are never touched.</p></div>
+      <div class="card"><h3>From an older copy</h3><p>Have the 1.2 folder run by <code>start.bat</code>? Update it the usual way, or run the new installer and point it at that folder. Everything of yours stays.</p></div>
+      <div class="card"><h3>Uninstalling</h3><p>Windows Settings → Apps → OpenSteward. It asks whether to also delete their memory, your settings and the models. The answer defaults to keeping them.</p></div>
+      <div class="card"><h3>From source</h3><p>Developers can clone the repository and run it with Node.js. See <a href="https://github.com/seed0001/jarvis-fast/blob/main/docs/DEVELOPMENT.md">Development</a>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap narrow">
+    <h2>If something goes wrong</h2>
+    <div class="table-wrap" style="margin-top:24px">
+      <table>
+        <thead><tr><th>Symptom</th><th>Look at</th></tr></thead>
+        <tbody>
+          <tr><td>Windows blocks the installer</td><td><b>More info</b>, then <b>Run anyway</b>.</td></tr>
+          <tr><td>The installer stopped</td><td>Its message says why. Most often OpenSteward is still running: quit it from the icon by the clock and run the installer again.</td></tr>
+          <tr><td>A setup step failed</td><td><code>data\setup\setup.log</code> in the install folder.</td></tr>
+          <tr><td>They won't start</td><td><code>data\app\assistant.log</code> in the install folder. Open Setup: the last screen lists anything missing.</td></tr>
+          <tr><td>They're online but ignore you</td><td>In channels, start with their name or @mention them. Setup's Discord screen shows whose orders they take.</td></tr>
+          <tr><td>They don't hear you in voice</td><td>The Groq key on setup's Keys screen.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:20px">Still stuck? <a href="https://github.com/seed0001/jarvis-fast/issues/new/choose">Report a bug</a> or ask in <a href="https://github.com/seed0001/jarvis-fast/discussions">Discussions</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer class="site"><div class="wrap">
+  <div class="foot">
+    <div><a class="brand" href="./">OpenSteward</a><p>A voice-first AI assistant for Windows that you name yourself.</p></div>
+    <div><h4>Product</h4><ul><li><a href="features.html">Features</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="install.html">Install</a></li><li><a href="safety.html">Safety &amp; privacy</a></li><li><a href="faq.html">Questions</a></li></ul></div>
+    <div><h4>Project</h4><ul><li><a href="https://github.com/seed0001/jarvis-fast">GitHub</a></li><li><a href="https://github.com/seed0001/jarvis-fast/releases">Releases</a></li><li><a href="https://github.com/seed0001/jarvis-fast/blob/main/CHANGELOG.md">What's new</a></li><li><a href="https://github.com/seed0001/jarvis-fast/blob/main/CONTRIBUTING.md">Contributing</a></li></ul></div>
+    <div><h4>Help</h4><ul><li><a href="https://github.com/seed0001/jarvis-fast/discussions">Discussions</a></li><li><a href="https://github.com/seed0001/jarvis-fast/issues/new/choose">Report a bug</a></li><li><a href="https://github.com/seed0001/jarvis-fast/blob/main/SECURITY.md">Security</a></li><li><a href="https://aievolution.club">AIevolution.club</a></li></ul></div>
+  </div>
+  <p class="legal">OpenSteward runs on your own PC with your own keys. Discord, OpenRouter, Groq and the other services named here belong to their owners.</p>
+</div></footer>
+<script src="site.js" defer></script>
+</body>
+</html>

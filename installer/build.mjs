@@ -4,7 +4,7 @@
 //
 // What goes in (laid out in installer\stage exactly as it is installed):
 //   - every file of the project that git knows or would add (never anything .gitignore keeps out: no .env, no data\,
-//     no models\), except the installer's own sources, the old downloader (bootstrap\) and the .bat files
+//     no models\), except the installer's own sources, the website and the .bat files
 //   - the installed packages: node_modules, gui\node_modules (the window's 3D packages), tools\share\node_modules
 //   - Electron (from tools\screen\electron), as OpenSteward.exe with OpenSteward's icon and version on it, and
 //     resources\app (installer\shim) which hands over to gui\desktop.js
@@ -54,7 +54,7 @@ mkdirSync(STAGE, { recursive: true });
 mkdirSync(STAGE_CONFIG, { recursive: true });
 
 // The project's own files: what git tracks plus what it would add, so nothing ignored (secrets, data, models) can go in.
-const LEFT_OUT = [/^installer\//, /^bootstrap\//, /^dist\//, /^\.github\//, /^\.gitignore$/, /^\.gitattributes$/, /\.bat$/i];
+const LEFT_OUT = [/^installer\//, /^website\//, /^dist\//, /^\.github\//, /^\.gitignore$/, /^\.gitattributes$/, /\.bat$/i];
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   .split('\0').filter(Boolean).filter((f) => !LEFT_OUT.some((re) => re.test(f)) && existsSync(path.join(ROOT, f)));
 for (const f of files) {

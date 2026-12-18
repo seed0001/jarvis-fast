@@ -9,6 +9,19 @@ data/
 *.log
 *.jsonl
 
+# the owner's own working notes (plans, audits, reading lists): kept on the PC, not published
+/AUDIT-*.md
+/CONVERSATION-*.md
+/PLAN-*.md
+/REDIRECT-POLICY.md
+/SYSTEM-MONITOR-COMPARISON.md
+/pythia_arxiv.txt
+/docs/DEVELOPER-NOTES.md
+/docs/PRESSURE-AND-TEMPERATURE.md
+/docs/SCREEN-AND-WORKFLOWS.md
+/docs/SCREEN-REDESIGN.md
+/docs/WATER-SCENES.md
+
 # downloaded models and weights
 models/
 tools/ace-music/models/

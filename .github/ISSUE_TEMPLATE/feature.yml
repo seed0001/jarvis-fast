@@ -1,0 +1,20 @@
+name: Feature request
+description: Something OpenSteward should be able to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What you want your assistant to do
+      description: Say it the way you would say it to them.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What it is for
+      description: The situation where you needed it.
+  - type: textarea
+    id: now
+    attributes:
+      label: What you do today instead

@@ -1,7 +1,7 @@
 // The water view (Travis, 2026-12-17: "one more view, which hides all the screens. It's just one column overlooking
 // the water, and the water ripples whenever [the assistant] talks or hears something. Changes color. It's got a nice sky to it
 // that changes from morning to night, sunset, sunrise ... Very, very detailed water." Then, the same day: more scenes,
-// wildlife, real textures, real stars. The outline: WATER-SCENES.md.)
+// wildlife, real textures, real stars. The outline: docs/WATER-SCENES.md.)
 //
 // Every screen hidden: one place, drawn live on the graphics card by the scene engine (gui/scenes/engine.js, three.js):
 //   - the real sky for the scene's place on Earth at this moment (your clock): the sun and moon where they really

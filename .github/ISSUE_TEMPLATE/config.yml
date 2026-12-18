@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/seed0001/jarvis-fast/discussions
+    about: Ask how something works, or show what your assistant has done.
+  - name: Report a security problem
+    url: https://github.com/seed0001/jarvis-fast/security/advisories/new
+    about: Privately, never in a public issue.
+  - name: Getting started
+    url: https://seed0001.github.io/jarvis-fast/install.html
+    about: The install guide, screen by screen.
