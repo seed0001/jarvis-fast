@@ -1,0 +1,93 @@
+{
+  "every_s": 5,
+  "security_every_min": 10,
+  "sweep_every_min": 60,
+  "dashboard_port": 4660,
+  "cooldown_min": 30,
+  "alerts": [
+    {
+      "id": "gpu-hotspot",
+      "say": "graphics card hot spot",
+      "match": "^Gpu[^|]*\\|[^|]*\\|Temperature\\|GPU Hot Spot$",
+      "above": 100,
+      "for_s": 30
+    },
+    {
+      "id": "gpu-core-temp",
+      "say": "graphics card temperature",
+      "match": "^Gpu[^|]*\\|[^|]*\\|Temperature\\|GPU Core$",
+      "above": 90,
+      "for_s": 30
+    },
+    {
+      "id": "gpu-memory-temp",
+      "say": "graphics memory temperature",
+      "match": "^Gpu[^|]*\\|[^|]*\\|Temperature\\|GPU Memory$",
+      "above": 100,
+      "for_s": 30
+    },
+    {
+      "id": "vram-full",
+      "say": "graphics memory",
+      "match": "^Gpu[^|]*\\|[^|]*\\|Load\\|VRAM Used$",
+      "above": 97,
+      "for_s": 60
+    },
+    {
+      "id": "cpu-temp",
+      "say": "processor temperature",
+      "match": "^Cpu\\|[^|]*\\|Temperature\\|",
+      "above": 90,
+      "for_s": 30
+    },
+    {
+      "id": "cpu-pegged",
+      "say": "processor load",
+      "match": "^Cpu\\|[^|]*\\|Load\\|CPU Total$",
+      "above": 97,
+      "for_s": 600
+    },
+    {
+      "id": "ram-full",
+      "say": "memory use",
+      "match": "^Memory\\|Total Memory\\|Load\\|Memory$",
+      "above": 92,
+      "for_s": 60
+    },
+    {
+      "id": "drive-temp",
+      "say": "drive temperature",
+      "match": "^Storage\\|[^|]*\\|Temperature\\|(?!(Warning|Critical) Temperature$)",
+      "above": 65,
+      "for_s": 60
+    },
+    {
+      "id": "volume-full",
+      "say": "drive space used",
+      "match": "^Volume\\|[^|]*\\|Load\\|Space Used$",
+      "above": 95,
+      "for_s": 0
+    },
+    {
+      "id": "internet-down",
+      "say": "internet",
+      "match": "^Ping\\|Internet\\|",
+      "equals": -1,
+      "for_s": 60
+    },
+    {
+      "id": "router-down",
+      "say": "router",
+      "match": "^Ping\\|Router\\|",
+      "equals": -1,
+      "for_s": 60
+    },
+    {
+      "id": "internet-slow",
+      "say": "internet ping",
+      "match": "^Ping\\|Internet\\|",
+      "above": 150,
+      "for_s": 120
+    }
+  ]
+}

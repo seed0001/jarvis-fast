@@ -1,0 +1,13 @@
+{
+  "name": "share-program",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sends files from your own computer straight to other members: store downloads, and files your AI sends for you.",
+  "type": "module",
+  "main": "share.mjs",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "node-datachannel": "^0.33.7",
+    "ws": "^8.23.1"
+  }
+}

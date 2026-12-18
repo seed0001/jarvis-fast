@@ -1,0 +1,29 @@
+# secrets
+.env
+.env.*
+*.pem
+gui-token
+
+# personal runtime data, memory, mail, logs
+data/
+*.log
+*.jsonl
+
+# downloaded models and weights
+models/
+tools/ace-music/models/
+tools/ace-music/songs/
+tools/ace-music/bin/
+tools/laya/heads.bak-*/
+
+# installed dependencies and build output
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+tools/screen/electron/
+tools/screen/engine/
+tools/screen/eyes-hands-src/obj/
+tools/screen/eyes-hands-src/bin/
+tools/share/.share-fingerprints.json

@@ -1,0 +1,14 @@
+{
+  "name": "jarvis-gui",
+  "productName": "Jarvis",
+  "version": "0.1.0",
+  "private": true,
+  "main": "main.js",
+  "dependencies": {
+    "@dgreenheck/ez-tree": "^1.1.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}

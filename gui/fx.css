@@ -1,0 +1,165 @@
+/* The window's third pass (Travis, 2026-12-17: "font, more animation, more colors, preferably some kind of an animated
+   background"). Laid over style.css and theme.css:
+   - fonts bundled in fonts/ (open licences beside them): Inter for text, Space Grotesk for titles and big numbers,
+     JetBrains Mono for code and logs,
+   - the living background (backdrop.js) behind frosted-glass bars, pages and cards,
+   - every area a two-colour gradient (--area and --area2) carried through titles, tabs, bars and buttons,
+   - tilt and glare that follow the pointer, ripples on click, numbers that roll when they change, pages that slide in
+     from the way you went, an aurora across the top while Jarvis thinks or works, his mark glowing while he speaks.
+   Light and bright; never orange. All of it off for anyone whose Windows asks for less motion. */
+
+@font-face { font-family: "Inter"; src: url("fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01", "ss03";
+  --display: "Space Grotesk", "Inter", "Segoe UI Variable Display", sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --area2: #7c3aed;
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-line: rgba(255, 255, 255, 0.75);
+  --excite: 0;
+}
+body { font-family: inherit; letter-spacing: -0.003em; -webkit-font-smoothing: antialiased; }
+
+/* each area's second colour (the first is --area, from app.js) */
+body[data-area="home"] { --area2: #7c3aed; }
+body[data-area="talk"] { --area2: #db2777; }
+body[data-area="music"] { --area2: #7c3aed; }
+body[data-area="screen"] { --area2: #0284c7; }
+body[data-area="pc"] { --area2: #0d9488; }
+body[data-area="projects"] { --area2: #db2777; }
+body[data-area="discord"] { --area2: #c026d3; }
+body[data-area="mind"] { --area2: #4f46e5; }
+body[data-area="settings"] { --area2: #2563eb; }
+
+/* ---------- fonts ---------- */
+h1, h2, h3, .brand-name, .brand-mark, .tile-num, .way-num, .lib-stat-num, .now-title, .song-title, .pl-name, .nav-name, .topnav button {
+  font-family: var(--display);
+}
+h1 { font-weight: 700; letter-spacing: -0.025em; }
+.card h2 { font-weight: 600; letter-spacing: -0.01em; }
+.tile-num, .way-num, .lib-stat-num { font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.tool, .mono, code, pre, .out, .msg-body code, .mdview code, .mdview pre { font-family: var(--mono); font-variant-ligatures: none; }
+.nav-name { letter-spacing: -0.005em; }
+
+/* ---------- the living background ---------- */
+body { background: #f2f5fb; }
+.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bd-fields, .bd-net { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bd-fields { filter: blur(36px) saturate(1.25); transform: scale(1.15); opacity: calc(0.85 + var(--excite) * 0.15); }
+.bd-net { opacity: 0.9; }
+.topbar, .body, .playerbar { position: relative; z-index: 1; }
+.topbar { z-index: 3; }
+.playerbar { z-index: 4; }
+
+/* frosted glass over it */
+.topbar { background: rgba(255, 255, 255, 0.66); backdrop-filter: saturate(1.7) blur(18px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 0 1px rgba(15, 23, 42, 0.04); }
+.sidenav { background: rgba(255, 255, 255, 0.58); backdrop-filter: saturate(1.6) blur(20px); border-right-color: rgba(255, 255, 255, 0.7); box-shadow: 1px 0 0 rgba(15, 23, 42, 0.04); }
+.center { background: transparent; }
+.page { background: var(--glass); backdrop-filter: saturate(1.5) blur(16px); border-color: var(--glass-line); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 10px 30px -18px rgba(30, 41, 80, 0.25); }
+.page:has(.grid) { background: none; backdrop-filter: none; border: 0; box-shadow: none; }
+.page.fill { background: var(--glass); }
+.card { background: var(--glass); backdrop-filter: saturate(1.5) blur(16px); border-color: var(--glass-line); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 8px 24px -16px rgba(30, 41, 80, 0.22); }
+.card:hover { border-color: color-mix(in srgb, var(--area) 28%, rgba(255, 255, 255, 0.8)); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 16px 36px -18px color-mix(in srgb, var(--area) 45%, transparent); }
+.playerbar { background: rgba(255, 255, 255, 0.7); backdrop-filter: saturate(1.7) blur(20px); }
+.tiles .tile, .ways .way { background: rgba(255, 255, 255, 0.78); }
+
+/* ---------- colour through it all ---------- */
+.page-head h1 {
+  background: linear-gradient(90deg, #142033 0%, #142033 35%, var(--area) 70%, var(--area2) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: title-flow 12s ease-in-out infinite alternate;
+}
+@keyframes title-flow { to { background-position: 100% 0; } }
+.crumb { background: linear-gradient(90deg, var(--area), var(--area2)); -webkit-background-clip: text; background-clip: text; color: transparent; display: block; width: fit-content; }
+.tab-ink { background: linear-gradient(90deg, var(--area), var(--area2)); box-shadow: 0 0 12px -2px var(--area); }
+.card h2::before { background: linear-gradient(180deg, var(--area), var(--area2)); box-shadow: 0 0 10px -2px var(--area); }
+.sidenav button[aria-current="true"] { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, rgba(255, 255, 255, 0.6)), rgba(255, 255, 255, 0.35)); box-shadow: inset 3px 0 0 var(--c); }
+.sidenav button[aria-current="true"] .nav-icon { background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 55%, #db2777)); }
+.btn.primary { background: linear-gradient(135deg, var(--area), var(--area2)); border-color: transparent; box-shadow: 0 6px 16px -8px var(--area); }
+.btn.primary:hover:not(:disabled) { background: linear-gradient(135deg, color-mix(in srgb, var(--area) 85%, #000), color-mix(in srgb, var(--area2) 85%, #000)); }
+.chip[aria-pressed="true"] { background: linear-gradient(135deg, color-mix(in srgb, var(--area) 14%, #fff), color-mix(in srgb, var(--area2) 14%, #fff)); color: var(--area); border-color: color-mix(in srgb, var(--area) 25%, transparent); }
+.meter-fill, .bar-fill, .progress-fill { background: linear-gradient(90deg, var(--area), var(--area2)); box-shadow: 0 0 10px -3px var(--area); }
+.hbar.replies { background: linear-gradient(180deg, #60a5fa, #2563eb); box-shadow: 0 0 8px -3px #2563eb; }
+.hbar.spend { background: linear-gradient(180deg, #e9a8f5, #8b5cf6); }
+.tiles .tile, .ways .way { box-shadow: 0 8px 22px -16px var(--t, var(--area)); }
+.tiles .tile .tile-num, .ways .way .way-num { background: linear-gradient(135deg, #142033 20%, var(--t, var(--area)) 120%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tag { background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.5), transparent); }
+
+/* ---------- the brand ---------- */
+.brand-name {
+  background: linear-gradient(90deg, #142033, var(--area), var(--area2), #db2777, #142033);
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: drift 10s linear infinite; font-weight: 700;
+}
+.brand-mark { transition: box-shadow 0.3s; }
+html.jarvis-speaking .brand-mark { animation: shimmer 6s ease infinite, speak-glow 0.7s ease-in-out infinite alternate; }
+@keyframes speak-glow { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--area) 50%, transparent); } to { box-shadow: 0 0 0 7px color-mix(in srgb, var(--area) 0%, transparent), 0 0 22px 2px color-mix(in srgb, var(--area2) 45%, transparent); } }
+
+/* ---------- aurora: Jarvis is thinking or working ---------- */
+.topbar::before {
+  content: ""; position: absolute; inset: -20px 0 -10px; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, var(--area), var(--area2), #db2777, #0d9488, var(--area));
+  background-size: 300% 100%;
+  filter: blur(22px); opacity: 0; transition: opacity 0.8s;
+  animation: drift 6s linear infinite;
+}
+html.jarvis-busy .topbar::before { opacity: 0.22; }
+html.jarvis-busy .topbar::after { animation-duration: 2s; opacity: 1; height: 3px; }
+
+/* ---------- a light running round what's live ---------- */
+@property --sweep { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.needs, .ask-card, html.jarvis-busy .status-card, .song-card.playing, .q-row.now {
+  border-color: transparent !important;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9)) padding-box,
+    conic-gradient(from var(--sweep), transparent 0deg 220deg, var(--area) 280deg, var(--area2) 330deg, transparent 360deg) border-box;
+  animation: sweep 3.2s linear infinite;
+}
+.needs { border: 1.5px solid transparent !important; }
+@keyframes sweep { to { --sweep: 360deg; } }
+
+/* ---------- tilt and glare (fx.js) ---------- */
+.card, .tiles .tile, .ways .way, .song-card, .pl-card, .alert, .status-card { position: relative; transition: transform 0.5s var(--ease), box-shadow 0.3s, border-color 0.3s, background 0.3s; }
+.fx-tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-2px); transition: transform 0.12s linear, box-shadow 0.3s, border-color 0.3s, background 0.3s; }
+.fx-tilt:not(.status-card)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, var(--area) 16%, transparent), transparent 45%);
+  animation: fade 0.3s;
+}
+
+/* ---------- ripples (fx.js) ---------- */
+.btn, .chip, .vbtn, .sidenav button, .topnav button, .ibtn, .chips button { position: relative; }
+.fx-ripples { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.fx-ripples i { position: absolute; border-radius: 50%; background: color-mix(in srgb, var(--area) 26%, transparent); transform: scale(0); animation: ripple 0.65s var(--ease) forwards; }
+.btn.primary .fx-ripples i, .vbtn.on.hot .fx-ripples i { background: rgba(255, 255, 255, 0.45); }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+
+/* ---------- numbers rolling to a new value (fx.js) ---------- */
+.fx-rolled { display: inline-block; animation: roll 0.7s var(--ease); }
+@keyframes roll { from { transform: translateY(-40%); filter: blur(3px); opacity: 0.35; } 60% { filter: none; opacity: 1; } }
+
+/* ---------- pages slide in from the way you went (fx.js, app.js) ---------- */
+.page.entering[data-dir="left"] { animation: in-left 0.5s var(--ease); }
+.page.entering[data-dir="right"] { animation: in-right 0.5s var(--ease); }
+.page.entering[data-dir="up"] { animation: in-up 0.5s var(--ease); }
+.page.entering[data-dir="down"] { animation: in-down 0.5s var(--ease); }
+@keyframes in-left { from { transform: translateX(36px); opacity: 0; } }
+@keyframes in-right { from { transform: translateX(-36px); opacity: 0; } }
+@keyframes in-up { from { transform: translateY(30px); opacity: 0; } }
+@keyframes in-down { from { transform: translateY(-30px); opacity: 0; } }
+
+/* ---------- the left bar comes alive ---------- */
+.sidenav button { transition: background 0.25s, transform 0.25s var(--ease), box-shadow 0.25s; }
+.sidenav button:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 10%, rgba(255, 255, 255, 0.5)), transparent); }
+.sidenav button:hover .nav-icon { box-shadow: 0 6px 14px -6px var(--c); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-net { display: none; }
+  .fx-tilt { transform: none; }
+}

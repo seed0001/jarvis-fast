@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis · This PC</title>
+<style>
+  :root { --bg: #f5f7fb; --card: #ffffff; --line: #e3e8f0; --ink: #1c2433; --soft: #5b6678; --faint: #8a94a6; --blue: #2f6fed; --teal: #11a39a; --violet: #7a5af8; --red: #d93a4a; --green: #1f9d55; --amber: #b7791f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 20px 28px 8px; }
+  header h1 { font-size: 22px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  header .sub { color: var(--soft); }
+  header .stamp { margin-left: auto; color: var(--faint); font-size: 12px; }
+  main { padding: 8px 28px 40px; display: grid; gap: 16px; }
+  .row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--soft); text-transform: uppercase; letter-spacing: 0.04em; }
+  .big { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; }
+  .kv span:nth-child(odd) { color: var(--soft); }
+  .kv span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: #edf1f7; border-radius: 4px; overflow: hidden; margin: 6px 0 10px; }
+  .bar i { display: block; height: 100%; background: var(--blue); border-radius: 4px; transition: width .4s; }
+  .bar i.warm { background: var(--amber); } .bar i.hot { background: var(--red); }
+  .charts { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+  .chart canvas { width: 100%; height: 180px; display: block; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--soft); margin-bottom: 4px; }
+  .legend b { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .ranges { display: flex; gap: 6px; }
+  .ranges button { border: 1px solid var(--line); background: var(--card); color: var(--soft); border-radius: 8px; padding: 5px 10px; cursor: pointer; font: inherit; font-size: 12px; }
+  .ranges button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; font-size: 12px; }
+  .ok { color: var(--green); } .bad { color: var(--red); } .meh { color: var(--amber); }
+  .ev { font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .ev time { color: var(--faint); font-size: 12px; margin-right: 8px; }
+  .all { columns: 3 300px; column-gap: 16px; }
+  .all .card { break-inside: avoid; margin-bottom: 16px; }
+  .note { color: var(--faint); font-size: 12px; margin-top: 6px; }
+  .sect { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .sect h3 { margin: 0; font-size: 16px; }
+</style>
+</head>
+<body>
+<header><h1 id="name">This PC</h1><span class="sub" id="summary"></span><span class="stamp" id="stamp"></span></header>
+<main>
+  <div class="row" id="tiles"></div>
+  <div class="sect"><h3>History</h3><div class="ranges" id="ranges"></div></div>
+  <div class="charts" id="charts"></div>
+  <div class="row">
+    <div class="card"><h2>Security</h2><div id="security"></div></div>
+    <div class="card"><h2>Home network</h2><div id="devices"></div></div>
+  </div>
+  <div class="card"><h2>Alerts and changes</h2><div id="events"></div></div>
+  <div class="sect"><h3>Every reading</h3></div>
+  <div class="all" id="all"></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const when = (t) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+let now = { items: [] }, hours = 1;
+const RANGES = [['1 h', 1], ['6 h', 6], ['24 h', 24], ['7 d', 168], ['30 d', 720], ['1 y', 8760]];
+const COLORS = ['#2f6fed', '#11a39a', '#7a5af8', '#d93a4a', '#1f9d55', '#6b7a99'];
+
+const find = (re) => now.items.find((i) => re.test(i.key));
+const findAll = (re) => now.items.filter((i) => re.test(i.key));
+const gpuRe = (s) => new RegExp('^Gpu[^|]*\\|' + (now.main_gpu || '').replace(/[()]/g, '\\$&') + '\\|' + s.replace('|', '\\|') + '$');
+
+function tile(title, value, rows, pct) {
+  const cls = pct >= 90 ? 'hot' : pct >= 75 ? 'warm' : '';
+  return `<div class="card"><h2>${esc(title)}</h2><div class="big">${esc(value)}</div>${pct != null ? `<div class="bar"><i class="${cls}" style="width:${Math.min(100, pct)}%"></i></div>` : ''}<div class="kv">${rows.filter((r) => r && r[1] != null).map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('')}</div></div>`;
+}
+function drawTiles() {
+  const t = (re) => find(re)?.text, v = (re) => find(re)?.v;
+  const cpu = v(/^Cpu\|[^|]*\|Load\|CPU Total$/);
+  const ramUsed = v(/^Memory\|Total Memory\|Data\|Memory Used$/), ramFree = v(/^Memory\|Total Memory\|Data\|Memory Available$/);
+  const g = (s) => find(gpuRe(s));
+  const vram = g('Load|VRAM Used')?.v;
+  const dl = findAll(/^Network\|[^|]*\|Throughput\|Download Speed$/).sort((a, b) => b.v - a.v)[0];
+  const ul = dl && find(new RegExp('^Network\\|' + dl.hw.replace(/[()*]/g, '\\$&') + '\\|Throughput\\|Upload Speed$'));
+  $('#tiles').innerHTML = [
+    tile('Processor', cpu != null ? `${Math.round(cpu)}%` : '—', [['Busiest core', t(/^Cpu\|[^|]*\|Load\|CPU Core Max$/)], ['Temperature', t(/^Cpu\|[^|]*\|Temperature\|Core \(Tctl\/Tdie\)$/) ?? (now.admin === false ? 'needs admin' : null)], ['Power', t(/^Cpu\|[^|]*\|Power\|Package$/)]], cpu),
+    tile('Memory', ramUsed != null ? `${ramUsed.toFixed(1)} GB` : '—', [['of', ramUsed != null ? `${(ramUsed + ramFree).toFixed(0)} GB` : null], ['Used', t(/^Memory\|Total Memory\|Load\|Memory$/)]], v(/^Memory\|Total Memory\|Load\|Memory$/)),
+    tile(now.main_gpu || 'Graphics', g('Load|GPU Core')?.text ?? '—', [['Temperature', g('Temperature|GPU Core')?.text], ['Hot spot', g('Temperature|GPU Hot Spot')?.text], ['Memory temp', g('Temperature|GPU Memory')?.text], ['Power', g('Power|GPU Package')?.text], ['Fan', g('Fan|GPU Fan')?.text], ['Clock', g('Clock|GPU Core')?.text]], g('Load|GPU Core')?.v),
+    tile('Graphics memory', g('SmallData|GPU Memory Used')?.text ?? '—', [['of', g('SmallData|GPU Memory Total')?.text], ['Used', vram != null ? `${vram}%` : null]], vram),
+    tile('Network', dl ? `↓ ${dl.text}` : '—', [['Up', ul?.text], ['On', dl?.hw], ['Router ping', t(/^Ping\|Router\|/)], ['Internet ping', t(/^Ping\|Internet\|/)]], null),
+    tile('Drives', '', findAll(/^Volume\|/).map((i) => [i.hw, i.text]).concat(findAll(/^Disk\|[^|]*\|Load\|Busy$/).map((i) => [`${i.hw} busy`, i.text])), null),
+  ].join('');
+}
+function drawAll() {
+  const groups = new Map();
+  for (const i of now.items) { const k = `${i.hw}`; if (!groups.has(k)) groups.set(k, { type: i.hw_type, items: [] }); groups.get(k).items.push(i); }
+  $('#all').innerHTML = [...groups].map(([hw, g]) => `<div class="card"><h2>${esc(hw)}</h2><div class="kv">${g.items.map((i) => `<span>${esc(i.name)} <small style="color:var(--faint)">${esc(i.type.replace('SmallData', 'data').toLowerCase())}</small></span><span>${esc(i.text)}</span>`).join('')}</div></div>`).join('')
+    + (now.admin === false ? '<div class="note">Jarvis runs as a normal user: processor temperatures, clocks and power, motherboard fans and voltages and drive temperatures appear when he runs as administrator.</div>' : '');
+}
+
+const CHARTS = () => [
+  ['Processor and graphics load', [/^Cpu\|[^|]*\|Load\|CPU Total$/, gpuRe('Load|GPU Core')], '%'],
+  ['Graphics card temperatures', [gpuRe('Temperature|GPU Core'), gpuRe('Temperature|GPU Hot Spot'), gpuRe('Temperature|GPU Memory'), /^Cpu\|[^|]*\|Temperature\|Core \(Tctl\/Tdie\)$/], '°C'],
+  ['Memory used', [/^Memory\|Total Memory\|Load\|Memory$/, gpuRe('Load|VRAM Used')], '%'],
+  ['Power', [gpuRe('Power|GPU Package'), /^Cpu\|[^|]*\|Power\|Package$/], 'W'],
+  ['Network', (() => { const dl = findAll(/^Network\|[^|]*\|Throughput\|Download Speed$/).sort((a, b) => b.v - a.v)[0]; return dl ? [new RegExp('^Network\\|' + dl.hw.replace(/[()*]/g, '\\$&') + '\\|Throughput\\|(Download|Upload) Speed$')] : []; })(), 'B/s'],
+  ['Ping', [/^Ping\|Router\|/, /^Ping\|Internet\|/], 'ms'],
+];
+function fmtAxis(v, unit) {
+  if (unit === 'B/s') return v >= 1e6 ? (v / 1e6).toFixed(1) + ' MB/s' : v >= 1e3 ? Math.round(v / 1e3) + ' KB/s' : Math.round(v) + ' B/s';
+  return (Math.abs(v) >= 10 ? Math.round(v) : v.toFixed(1)) + (unit === '%' || unit === '°C' ? unit : ' ' + unit);
+}
+async function drawCharts() {
+  const defs = CHARTS().map(([title, res, unit]) => [title, res.flatMap((re) => now.items.filter((i) => re.test(i.key)).map((i) => i.key)), unit]).filter((d) => d[1].length);
+  const all = [...new Set(defs.flatMap((d) => d[1]))];
+  if (!all.length) return;
+  const data = await (await fetch('/api/series?hours=' + hours + '&' + all.map((k) => 'k=' + encodeURIComponent(k)).join('&'))).json();
+  const box = $('#charts');
+  box.innerHTML = defs.map(([title, keys], i) => `<div class="card chart"><h2>${esc(title)}</h2><div class="legend">${keys.map((k, j) => `<span><b style="background:${COLORS[j % COLORS.length]}"></b>${esc(data[k]?.label ?? k)}</span>`).join('')}</div><canvas id="c${i}"></canvas></div>`).join('');
+  defs.forEach(([, keys, unit], i) => plot($('#c' + i), keys.map((k) => data[k]?.points ?? []), unit));
+}
+function plot(canvas, lines, unit) {
+  const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const c = canvas.getContext('2d'); c.scale(dpr, dpr);
+  const pts = lines.flat();
+  if (!pts.length) { c.fillStyle = '#8a94a6'; c.font = '12px system-ui'; c.fillText('Nothing recorded for this time yet.', 8, 20); return; }
+  let t0 = Math.min(...pts.map((p) => p[0])), t1 = Math.max(...pts.map((p) => p[0]));
+  let lo = Math.min(0, ...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1]));
+  if (unit === '%') hi = Math.max(hi, 100); if (hi === lo) hi = lo + 1; hi *= 1.05;
+  const L = 62, R = 8, T = 6, B = 20, X = (t) => L + ((t - t0) / Math.max(1, t1 - t0)) * (w - L - R), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (h - T - B);
+  c.strokeStyle = '#e3e8f0'; c.fillStyle = '#8a94a6'; c.font = '11px system-ui'; c.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const v = lo + ((hi - lo) * i) / 4, y = Y(v); c.beginPath(); c.moveTo(L, y); c.lineTo(w - R, y); c.stroke(); c.fillText(fmtAxis(v, unit), 4, y + 4); }
+  for (let i = 0; i <= 4; i++) { const t = t0 + ((t1 - t0) * i) / 4; const s = hours > 30 ? new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }) : new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); c.fillText(s, Math.min(w - R - 50, X(t) - 16), h - 5); }
+  lines.forEach((line, j) => {
+    if (!line.length) return;
+    const col = COLORS[j % COLORS.length];
+    if (hours > 6) { c.fillStyle = col + '22'; c.beginPath(); line.forEach((p, i) => (i ? c.lineTo(X(p[0]), Y(p[3])) : c.moveTo(X(p[0]), Y(p[3])))); for (let i = line.length - 1; i >= 0; i--) c.lineTo(X(line[i][0]), Y(line[i][2])); c.fill(); }
+    c.strokeStyle = col; c.lineWidth = 1.6; c.beginPath(); line.forEach((p, i) => (i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])))); c.stroke();
+  });
+}
+async function drawInfo() {
+  const info = await (await fetch('/api/info')).json();
+  if (info.specs) { $('#name').textContent = info.specs.computer.name; }
+  $('#summary').textContent = info.summary || '';
+  $('#security').innerHTML = `<div>${esc(info.security || 'The first security look is still running.')}</div><div class="note">Last speed test: ${esc(info.speed || 'none yet')}</div>`;
+  const online = new Set((info.lan?.devices || []).map((d) => d.mac.toUpperCase()));
+  $('#devices').innerHTML = `<table><tr><th></th><th>Address</th><th>Name</th><th>First seen</th></tr>${info.devices.sort((a, b) => (online.has(b.mac) - online.has(a.mac)) || a.ips[0].localeCompare(b.ips[0], undefined, { numeric: true })).map((d) => `<tr><td class="${online.has(d.mac) ? 'ok' : ''}">${online.has(d.mac) ? '●' : '○'}</td><td>${esc(d.ips[0])}</td><td>${esc(d.label || d.names[0] || '(no name)')}${d.private_mac ? ' <small style="color:var(--faint)">private</small>' : ''}</td><td>${esc(when(d.first_seen))}</td></tr>`).join('')}</table>`;
+  $('#events').innerHTML = info.events.map((e) => `<div class="ev"><time>${esc(when(e.t))}</time><span class="${e.level === 'high' ? 'bad' : e.level === 'warn' ? 'meh' : ''}">${esc(e.text)}</span></div>`).join('') || '<div class="note">Nothing yet.</div>';
+}
+async function tick() {
+  try {
+    now = await (await fetch('/api/now')).json();
+    $('#stamp').textContent = now.t ? 'Live · ' + new Date(now.t).toLocaleTimeString() : 'Waiting for the first reading…';
+    drawTiles(); drawAll();
+  } catch { $('#stamp').textContent = 'Jarvis is not answering.'; }
+}
+$('#ranges').innerHTML = RANGES.map(([l, h]) => `<button data-h="${h}" class="${h === hours ? 'on' : ''}">${l}</button>`).join('');
+$('#ranges').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; hours = Number(b.dataset.h); document.querySelectorAll('#ranges button').forEach((x) => x.classList.toggle('on', x === b)); drawCharts(); });
+(async () => { await tick(); drawCharts(); drawInfo(); setInterval(tick, 5000); setInterval(drawCharts, 30000); setInterval(drawInfo, 60000); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "_about": "Names Whisper gets wrong, and what it writes instead. Every heard line (Groq or local) has these rewritten before he reads it, so a misheard 'Darvis' still wakes him and 'Prytrix' goes in his memory as Pritrix. Whole words only, any case. Edit freely; it's read again when the file changes. Only add spellings that are never a real word you'd say (no 'Robert', 'David', 'Cyber').",
+  "Jarvis": ["jervis", "jarvas", "jarves", "jarvus", "javis", "jarbis", "jarvath", "garvis", "garbus", "gervin", "garbeth", "garber", "jarber", "darvis", "darvish", "darvith", "jarvish", "charvis", "jarvies", "jarviss"],
+  "Pritrix": ["prytrix", "pritrics", "prichrix", "prichrichs", "prichytrics", "prytrics", "pretrix", "pre-tricks", "prittrix", "pritricks"],
+  "Eski": ["esky", "eskie", "eskey", "esqui"],
+  "Synfinite": ["sinfinite", "sinfonit", "sinfinet", "synfinit", "synphonate", "symphonate","synthonit", "symphonant", "sinfinit"]
+}

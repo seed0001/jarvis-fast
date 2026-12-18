@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' scene: 'sha256-auTw9IogKlBIzysAIhQegfEGeewQBiM5wjg+y3W85pk='; connect-src http://127.0.0.1:4662 scene: data: blob:; img-src 'self' data: blob: scene: https://cdn.discordapp.com https://media.discordapp.net; media-src blob: http://127.0.0.1:4662">
+  <script type="importmap">{"imports":{"three":"scene://app/node_modules/three/build/three.module.js","three/addons/":"scene://app/node_modules/three/examples/jsm/","@dgreenheck/ez-tree":"scene://app/node_modules/@dgreenheck/ez-tree/build/ez-tree.es.js"}}</script>
+  <title>Jarvis</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="skin.css">
+  <link rel="stylesheet" href="music.css">
+  <script src="themes.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">J</span>
+      <span class="brand-name">Jarvis</span>
+    </div>
+    <nav class="topnav" id="topnav" aria-label="Pages"></nav>
+    <div class="voicebar" id="voicebar">
+      <button class="vbtn" id="vwater" type="button" title="The water: every screen hidden, just the sea. It ripples when he talks or hears you. Esc comes back."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg>Water</button>
+      <span class="vstate" id="vstate">Mic off</span>
+      <button class="vbtn" id="vmic" type="button" title="Mic: he hears you, hands-free"><span class="vlevel" id="vlevel"></span><span class="vlabel">Mic</span></button>
+      <button class="vbtn" id="vspeaker" type="button" title="Speaker: he answers out loud"><span class="vlabel">Speaker</span></button>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="sidenav" id="sidenav" aria-label="Areas"></nav>
+
+    <main class="center" id="center">
+      <div class="page-head">
+        <div class="crumb" id="crumb"></div>
+        <h1 id="page-title"></h1>
+      </div>
+      <section class="page" id="page"></section>
+    </main>
+  </div>
+  <footer class="playerbar" id="playerbar" hidden aria-label="Music player"></footer>
+
+  <script src="util.js"></script>
+  <script src="api.js"></script>
+  <script src="voice-io.js"></script>
+  <script src="music.js"></script>
+  <script src="player.js"></script>
+  <script src="pages/music-library.js"></script>
+  <script src="pages/music-playlists.js"></script>
+  <script src="pages/music-now.js"></script>
+  <script src="pages/home-overview.js"></script>
+  <script src="pages/home-activity.js"></script>
+  <script src="pages/home-alerts.js"></script>
+  <script src="pages/talk-conversations.js"></script>
+  <script src="pages/talk-voice.js"></script>
+  <script src="pages/talk-guests.js"></script>
+  <script src="pages/screen-tasks.js"></script>
+  <script src="pages/screen-workflows.js"></script>
+  <script src="pages/screen-schedules.js"></script>
+  <script src="pages/pc-readings.js"></script>
+  <script src="pages/pc-network.js"></script>
+  <script src="pages/pc-security.js"></script>
+  <script src="pages/projects-projects.js"></script>
+  <script src="pages/projects-reports.js"></script>
+  <script src="pages/projects-research.js"></script>
+  <script src="pages/discord-servers.js"></script>
+  <script src="pages/discord-moderation.js"></script>
+  <script src="pages/discord-messages.js"></script>
+  <script src="pages/mind-memory.js"></script>
+  <script src="pages/mind-thinking.js"></script>
+  <script src="pages/mind-approvals.js"></script>
+  <script src="pages/settings-general.js"></script>
+  <script src="pages/settings-models.js"></script>
+  <script src="pages/settings-voice.js"></script>
+  <script src="pages/settings-look.js"></script>
+  <script src="fx.js"></script>
+  <script src="app.js"></script>
+  <script src="backdrop.js"></script>
+  <script src="water.js"></script>
+</body>
+</html>

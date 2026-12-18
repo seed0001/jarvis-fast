@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Test page for the water view's scene engine, served over http (not part of the window: index.html is). -->
+  <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/","@dgreenheck/ez-tree":"./node_modules/@dgreenheck/ez-tree/build/ez-tree.es.js"}}</script>
+  <title>Water view (test)</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="skin.css">
+  <script>
+    window.api = { on() {} };
+    window.theme = { current: () => ({ accent: '#4aa3ff', accent2: '#9be7c4' }) };
+    localStorage.setItem('jarvis-water', 'on');
+  </script>
+</head>
+<body>
+  <script src="water.js"></script>
+</body>
+</html>

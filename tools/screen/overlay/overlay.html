@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font-family: "Segoe UI", system-ui, sans-serif; }
+  #layer { position: fixed; inset: 0; pointer-events: none; }
+  svg { position: fixed; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .fade { transition: opacity .25s ease; }
+  .gone { opacity: 0; }
+  .ring { position: fixed; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; box-sizing: border-box;
+          border: 4px solid var(--c); box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 18px var(--c); animation: pulse 1s ease-out infinite; }
+  .dot { position: fixed; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff; }
+  .box { position: fixed; box-sizing: border-box; border: 3px solid var(--c); border-radius: 6px; background: color-mix(in srgb, var(--c) 10%, transparent);
+         box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 14px var(--c); }
+  .pill { position: fixed; max-width: 520px; padding: 8px 14px; border-radius: 999px; background: #ffffff; color: #13202f; font-size: 16px; font-weight: 600;
+          box-shadow: 0 4px 18px rgba(16,32,56,.22); border: 2px solid var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill small { font-weight: 500; color: #4a5a6c; margin-left: 6px; }
+  .key { display: inline-block; padding: 1px 8px; margin: 0 2px; border-radius: 6px; border: 1px solid #b9c4d0; background: #f3f6fa; font-family: Consolas, monospace; font-size: 15px; }
+  #mode { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 16px; border-radius: 999px; background: #ffffff; color: #13202f;
+          font-size: 14px; font-weight: 600; box-shadow: 0 3px 14px rgba(16,32,56,.2); border: 2px solid var(--c); display: none; }
+  #mode.on { display: block; }
+  #mode i { font-style: normal; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 8px; animation: blink 1.2s infinite; }
+  @keyframes pulse { 0% { transform: scale(.7); opacity: 1; } 100% { transform: scale(1.35); opacity: .35; } }
+  @keyframes blink { 50% { opacity: .25; } }
+  @keyframes bob { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-10px, -10px); } }
+  .bob { animation: bob 1s ease-in-out infinite; transform-box: fill-box; }
+  /* The rim (Jarvis): a line around every edge of the screen. online: Jarvis is running and watching (calm blue);
+     working: he is in control of the mouse and keys (brighter blue, breathing); error: something failed (red). */
+  #rim { position: fixed; inset: 0; pointer-events: none; box-sizing: border-box; border: 0 solid transparent; opacity: 0;
+         transition: opacity .4s ease, border-color .4s ease, border-width .3s ease, box-shadow .4s ease; }
+  #rim.online  { opacity: 1; border-width: 3px; border-color: rgba(64,140,255,.75); box-shadow: inset 0 0 14px rgba(64,140,255,.35); }
+  #rim.working { opacity: 1; border-width: 5px; border-color: rgba(40,120,255,.95); box-shadow: inset 0 0 28px rgba(40,120,255,.55); animation: breathe 1.6s ease-in-out infinite; }
+  #rim.error   { opacity: 1; border-width: 6px; border-color: rgba(225,38,38,.95); box-shadow: inset 0 0 30px rgba(225,38,38,.55); animation: breathe .9s ease-in-out infinite; }
+  @keyframes breathe { 50% { box-shadow: inset 0 0 8px rgba(255,255,255,0); filter: brightness(1.25); } }
+</style></head>
+<body>
+<div id="rim"></div>
+<div id="layer"></div>
+<div id="mode"><i></i><span></span></div>
+<script>
+// Draws what the agent sends (all positions already in this window's units):
+//   {op:'show', items:[...], ms}   replaces what is shown; it fades after ms (0 = stays until the next show/clear)
+//     {kind:'target', at:[x,y], box?:[x,y,w,h], label, teach?}   a ring (or a box) on the target, a caption next to it
+//     {kind:'drag', at:[x,y], to:[x,y], label, teach?}            a ring at the start, an arrow to the end
+//     {kind:'caption', label, at?, teach?}                         a caption alone (keys, typing): near at, or bottom middle
+//   {op:'clear'}
+//   {op:'mode', mode:'work'|'teach'|null, text}                   the banner at the top
+// Working is blue; teaching is green, with a big arrow that points at the target.
+const ACT = '#1e63d6', TEACH = '#1f9d55';
+const layer = document.getElementById('layer');
+let timer = null;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// "ctrl+s, enter" -> key caps
+const keys = (s) => esc(s).split(/\s*,\s*/).map((combo) => combo.split('+').map((k) => `<span class="key">${k}</span>`).join('+')).join(' then ');
+
+function el(cls, color, css = {}) { const d = document.createElement('div'); d.className = cls + ' fade'; d.style.setProperty('--c', color); Object.assign(d.style, css); layer.appendChild(d); return d; }
+
+function pill(text, color, at, avoid) {
+  const p = el('pill', color);
+  p.innerHTML = text;
+  const W = innerWidth, H = innerHeight;
+  requestAnimationFrame(() => {
+    const r = p.getBoundingClientRect();
+    let x, y;
+    if (!at) { x = (W - r.width) / 2; y = H - r.height - 70; }
+    else {
+      // beside the target: right of it, or left when there is no room; never on top of it
+      const gap = (avoid ? avoid / 2 : 24) + 18;
+      x = at[0] + gap; y = at[1] - r.height / 2;
+      if (x + r.width > W - 10) x = at[0] - gap - r.width;
+      if (x < 10) { x = Math.max(10, at[0] - r.width / 2); y = at[1] + gap; }
+      y = Math.min(Math.max(10, y), H - r.height - 10);
+    }
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+  });
+  return p;
+}
+
+function svg() {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.classList.add('fade'); layer.appendChild(s); return s;
+}
+function arrow(s, from, to, color, width = 5, bob = false) {
+  const id = 'h' + Math.random().toString(36).slice(2);
+  s.innerHTML += `<defs><marker id="${id}" viewBox="0 0 10 10" markerWidth="3.6" markerHeight="3.6" refX="6" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${color}"/></marker></defs>`;
+  const mx = (from[0] + to[0]) / 2, my = (from[1] + to[1]) / 2 - Math.min(120, Math.hypot(to[0] - from[0], to[1] - from[1]) / 4);
+  s.innerHTML += `<g class="${bob ? 'bob' : ''}"><path d="M${from[0]},${from[1]} Q${mx},${my} ${to[0]},${to[1]}" fill="none" stroke="#fff" stroke-width="${width + 5}" stroke-linecap="round"/>` +
+    `<path d="M${from[0]},${from[1]} Q${mx},${my} ${to[0]},${to[1]}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" marker-end="url(#${id})"/></g>`;
+}
+
+function clear() { clearTimeout(timer); layer.innerHTML = ''; }
+
+function show(m) {
+  clear();
+  for (const it of m.items ?? []) {
+    const color = it.teach ? TEACH : ACT;
+    const label = it.html ? it.label : esc(it.label);
+    if (it.kind === 'target' || it.kind === 'drag') {
+      const at = it.at;
+      if (it.box && it.box[2] > 0) el('box', color, { left: it.box[0] - 4 + 'px', top: it.box[1] - 4 + 'px', width: it.box[2] + 8 + 'px', height: it.box[3] + 8 + 'px' });
+      if (at) { el('ring', color, { left: at[0] + 'px', top: at[1] + 'px' }); el('dot', color, { left: at[0] + 'px', top: at[1] + 'px' }); }
+      if (it.kind === 'drag' && it.to) { arrow(svg(), at, it.to, color, 5); el('ring', color, { left: it.to[0] + 'px', top: it.to[1] + 'px' }); }
+      if (it.teach && at && it.kind === 'target') {
+        // a big arrow coming in from the upper left (or lower left near the top edge) to just short of the target
+        const size = it.box ? Math.max(it.box[2], it.box[3]) / 2 : 23;
+        const fromY = at[1] > 220 ? at[1] - 170 : at[1] + 170, fromX = at[0] > 240 ? at[0] - 190 : at[0] + 190;
+        const k = (size + 14) / Math.hypot(at[0] - fromX, at[1] - fromY);
+        arrow(svg(), [fromX, fromY], [at[0] - (at[0] - fromX) * k, at[1] - (at[1] - fromY) * k], color, 8, true);
+      }
+      if (label) pill(label, color, at, it.box ? Math.max(it.box[2], it.box[3]) : 46);
+    } else if (it.kind === 'caption') {
+      pill(it.keys ? `${label ? label + ' ' : ''}${keys(it.keys)}` : label, color, it.at);
+    }
+  }
+  if (m.ms) timer = setTimeout(() => { for (const n of layer.children) n.classList.add('gone'); timer = setTimeout(clear, 300); }, m.ms);
+}
+
+function mode(m) {
+  const b = document.getElementById('mode');
+  b.className = m.mode ? 'on' : '';
+  b.style.setProperty('--c', m.mode === 'teach' ? TEACH : ACT);
+  b.querySelector('span').textContent = m.text ?? '';
+}
+
+function rim(m) { document.getElementById('rim').className = ['online', 'working', 'error'].includes(m.state) ? m.state : ''; }
+window.overlay.on((m) => { if (m.op === 'show') show(m); else if (m.op === 'clear') clear(); else if (m.op === 'mode') mode(m); else if (m.op === 'rim') rim(m); });
+</script>
+</body></html>

@@ -1,0 +1,557 @@
+{
+ "_about": "Jarvis Fast's pressure (src/pressure.js reads it). Copied 2026-12-01 from Amy v3's (C:\\Bots\\ai-evolution\\config\\amy-v3-pressure.json, itself new-champ Amy's own numbers); nothing here is read from another project. The temperature block is Jarvis Fast's own: his pressure sets his sampling temperature live (Travis, 2026-12-01).",
+ "temperature": {
+  "_about": "Travis: 'the higher the temperature, the more creative the model gets; lower, the more reserved and cold. I need the pressure system to update that real time, the variable that changes with the heartbeat every time depending on what the pressure is stating.' pressure = tension x w + unease x w + cognitive load x w (0..1); temperature = floor + (ceiling - floor) x pressure ^ curve. Worked out again every heartbeat and every line heard, and read fresh for every reply and journal entry.",
+  "floor": 0.35,
+  "ceiling": 1.0,
+  "curve": 1.0,
+  "weights": {
+   "tension": 0.35,
+   "unease": 0.3,
+   "load": 0.35
+  },
+  "history": 240
+ },
+ "on_mind_minutes": 15,
+ "intake_backlog": 40,
+ "buckets": {
+  "boredom": {
+   "enabled": true,
+   "fill_rate": 0.015,
+   "decay_rate": 0.04,
+   "threshold": 0.71,
+   "drain": 0.55,
+   "hysteresis": 0.25
+  },
+  "curiosity": {
+   "enabled": true,
+   "fill_rate": 0.03,
+   "decay_rate": 0.004,
+   "threshold": 0.5,
+   "drain": 0.7,
+   "hysteresis": 0.15
+  },
+  "irritation": {
+   "enabled": true,
+   "fill_rate": 0,
+   "decay_rate": 0.05,
+   "threshold": 0.5,
+   "drain": 0.5,
+   "hysteresis": 0.2
+  },
+  "restlessness": {
+   "enabled": true,
+   "fill_rate": 0.005,
+   "decay_rate": 0.02,
+   "threshold": 0.65,
+   "drain": 0.5,
+   "hysteresis": 0.25
+  },
+  "usefulness": {
+   "enabled": true,
+   "fill_rate": 0.002,
+   "decay_rate": 0,
+   "threshold": 0.7,
+   "drain": 0.45,
+   "hysteresis": 0.25
+  },
+  "unease": {
+   "enabled": true,
+   "fill_rate": 0.02,
+   "decay_rate": 0.02,
+   "threshold": 0.6,
+   "drain": 0.6,
+   "hysteresis": 0.2
+  },
+  "loneliness": {
+   "enabled": true,
+   "fill_rate": 0.0015,
+   "decay_rate": 0,
+   "threshold": 0.6,
+   "drain": 0.4,
+   "hysteresis": 0.25
+  },
+  "asking": {
+   "enabled": true,
+   "fill_rate": 0.05,
+   "decay_rate": 0.05,
+   "threshold": 0.6,
+   "drain": 0.7,
+   "hysteresis": 0.25
+  },
+  "left_out": {
+   "enabled": true,
+   "fill_rate": 0.04,
+   "decay_rate": 0.08,
+   "threshold": 0.65,
+   "drain": 0.7,
+   "hysteresis": 0.25
+  },
+  "share": {
+   "enabled": true,
+   "fill_rate": 0.03,
+   "decay_rate": 0.05,
+   "threshold": 0.6,
+   "drain": 0.8,
+   "hysteresis": 0.25
+  },
+  "attentive": {
+   "enabled": true,
+   "fill_rate": 0.05,
+   "decay_rate": 0.1,
+   "threshold": 0.6,
+   "drain": 0.8,
+   "hysteresis": 0.3
+  },
+  "follow_up": {
+   "enabled": true,
+   "fill_rate": 0.1,
+   "decay_rate": 0.1,
+   "threshold": 0.5,
+   "drain": 0.8,
+   "hysteresis": 0.2
+  },
+  "silence": {
+   "enabled": true,
+   "fill_rate": 0,
+   "decay_rate": 0.15,
+   "threshold": 0.55,
+   "drain": 0.9,
+   "hysteresis": 0.25
+  },
+  "nudge": {
+   "enabled": true,
+   "fill_rate": 0.25,
+   "decay_rate": 0.25,
+   "threshold": 0.6,
+   "drain": 0.9,
+   "hysteresis": 0.3
+  },
+  "self_ponder": {
+   "enabled": true,
+   "fill_rate": 0.02,
+   "decay_rate": 0.01,
+   "threshold": 0.55,
+   "drain": 0.6,
+   "hysteresis": 0.25
+  },
+  "realization": {
+   "enabled": true,
+   "fill_rate": 0.03,
+   "decay_rate": 0.02,
+   "threshold": 0.55,
+   "drain": 0.5,
+   "hysteresis": 0.25
+  },
+  "flirt": {
+   "enabled": true,
+   "fill_rate": 0.05,
+   "decay_rate": 0.06,
+   "threshold": 0.6,
+   "drain": 0.8,
+   "hysteresis": 0.3
+  },
+  "repair": {
+   "enabled": true,
+   "fill_rate": 0.03,
+   "decay_rate": 0.01,
+   "threshold": 0.6,
+   "drain": 0.9,
+   "hysteresis": 0.3
+  },
+  "laughter": {
+   "enabled": true,
+   "fill_rate": 0,
+   "decay_rate": 2,
+   "threshold": 0.28,
+   "drain": 1,
+   "hysteresis": 0.2
+  },
+  "tears": {
+   "enabled": true,
+   "fill_rate": 0,
+   "decay_rate": 0.15,
+   "threshold": 0.3,
+   "drain": 1,
+   "hysteresis": 0.2
+  },
+  "sympathy": {
+   "enabled": true,
+   "fill_rate": 0,
+   "decay_rate": 0.3,
+   "threshold": 0.25,
+   "drain": 1,
+   "hysteresis": 0.2
+  },
+  "exasperation": {
+   "enabled": true,
+   "fill_rate": 0,
+   "decay_rate": 0.2,
+   "threshold": 0.3,
+   "drain": 1,
+   "hysteresis": 0.2
+  },
+  "shock": {
+   "enabled": true,
+   "fill_rate": 0,
+   "decay_rate": 0.6,
+   "threshold": 0.25,
+   "drain": 1,
+   "hysteresis": 0.2
+  },
+  "confusion": {
+   "enabled": true,
+   "fill_rate": 0,
+   "decay_rate": 0.1,
+   "threshold": 0.5,
+   "drain": 1,
+   "hysteresis": 0.3
+  }
+ },
+ "feelings": {
+  "tau": {
+   "social_hunger": 60,
+   "growth": 45,
+   "reflection": 40,
+   "expression": 30,
+   "energy": 30,
+   "inhibition": 25,
+   "joy": 90,
+   "thrill": 25,
+   "charm": 45,
+   "left_hanging": 20,
+   "tension": 15,
+   "settled": 15,
+   "occupied": 12,
+   "purpose": 30
+  },
+  "impulses": {
+   "ignored": {
+    "irritation": 0.15,
+    "inhibition": 0.14,
+    "loneliness": 0.08,
+    "left_out": 0.25
+   },
+   "unanswered": {
+    "inhibition": 0.06,
+    "loneliness": 0.05,
+    "left_out": 0.15
+   },
+   "acknowledged": {
+    "irritation": -0.1,
+    "inhibition": -0.22,
+    "loneliness": -0.25,
+    "left_out": -0.3,
+    "social_hunger": -0.2,
+    "charm": -0.1
+   },
+   "addressed": {
+    "loneliness": -0.35,
+    "left_out": -0.4,
+    "boredom": -0.2,
+    "social_hunger": -0.3,
+    "charm": -0.1
+   },
+   "wanted": {
+    "joy": 0.25,
+    "thrill": 0.15,
+    "social_hunger": -0.4,
+    "left_out": -0.6,
+    "loneliness": -0.3,
+    "irritation": -0.15,
+    "charm": -0.4
+   },
+   "fell_for": {
+    "joy": 0.3,
+    "thrill": 0.4,
+    "boredom": -0.2
+   },
+   "hurt_by": {
+    "unease": 0.3,
+    "irritation": 0.15,
+    "inhibition": 0.12,
+    "joy": -0.15
+   },
+   "heartbroken": {
+    "unease": 0.45,
+    "inhibition": 0.2,
+    "joy": -0.35,
+    "thrill": -0.3
+   },
+   "made_up": {
+    "joy": 0.3,
+    "unease": -0.25,
+    "irritation": -0.2,
+    "inhibition": -0.15
+   },
+   "message": {
+    "social_hunger": -0.25,
+    "loneliness": -0.2,
+    "charm": -0.1
+   },
+   "talked_over": {
+    "irritation": 0.08,
+    "inhibition": 0.05
+   },
+   "rude": {
+    "irritation": 0.25,
+    "inhibition": 0.1
+   },
+   "new_question": {
+    "curiosity": 0.12
+   }
+  }
+ },
+ "flows": [
+  [
+   "boredom",
+   "curiosity",
+   0.12
+  ],
+  [
+   "boredom",
+   "restlessness",
+   0.12
+  ],
+  [
+   "curiosity",
+   "asking",
+   0.12
+  ],
+  [
+   "unease",
+   "follow_up",
+   0.12
+  ],
+  [
+   "unease",
+   "nudge",
+   0.12
+  ],
+  [
+   "unease",
+   "restlessness",
+   0.08
+  ],
+  [
+   "loneliness",
+   "attentive",
+   0.15
+  ],
+  [
+   "loneliness",
+   "social_hunger",
+   0.12
+  ],
+  [
+   "social_hunger",
+   "charm",
+   0.12
+  ],
+  [
+   "loneliness",
+   "charm",
+   0.08
+  ],
+  [
+   "left_out",
+   "charm",
+   0.06
+  ],
+  [
+   "irritation",
+   "unease",
+   0.1
+  ],
+  [
+   "usefulness",
+   "share",
+   0.12
+  ],
+  [
+   "share",
+   "joy",
+   0.12
+  ],
+  [
+   "share",
+   "expression",
+   0.12
+  ],
+  [
+   "charm",
+   "expression",
+   0.08
+  ],
+  [
+   "realization",
+   "self_ponder",
+   0.12
+  ],
+  [
+   "realization",
+   "growth",
+   0.1
+  ],
+  [
+   "self_ponder",
+   "reflection",
+   0.1
+  ],
+  [
+   "asking",
+   "follow_up",
+   0.1
+  ],
+  [
+   "left_out",
+   "loneliness",
+   0.1
+  ],
+  [
+   "joy",
+   "energy",
+   0.1
+  ],
+  [
+   "growth",
+   "energy",
+   0.08
+  ],
+  [
+   "expression",
+   "energy",
+   0.06
+  ]
+ ],
+ "couplings": [
+  [
+   "irritation",
+   "restlessness",
+   0.004
+  ],
+  [
+   "boredom",
+   "curiosity",
+   0.003
+  ],
+  [
+   "left_out",
+   "irritation",
+   0.003
+  ],
+  [
+   "joy",
+   "irritation",
+   -0.005
+  ],
+  [
+   "thrill",
+   "restlessness",
+   0.004
+  ],
+  [
+   "curiosity",
+   "boredom",
+   -0.004
+  ],
+  [
+   "unease",
+   "irritation",
+   0.002
+  ],
+  [
+   "social_hunger",
+   "left_out",
+   0.002
+  ],
+  [
+   "inhibition",
+   "restlessness",
+   -0.003
+  ],
+  [
+   "energy",
+   "boredom",
+   -0.002
+  ],
+  [
+   "thrill",
+   "joy",
+   0.002
+  ],
+  [
+   "restlessness",
+   "usefulness",
+   0.001
+  ]
+ ],
+ "thoughts": {
+  "bands": {
+   "quiet": {
+    "max": 0.25,
+    "gap_minutes": 240,
+    "cap": 2,
+    "sentences": [
+     1,
+     1
+    ]
+   },
+   "low": {
+    "max": 0.45,
+    "gap_minutes": 90,
+    "cap": 4,
+    "sentences": [
+     1,
+     2
+    ]
+   },
+   "active": {
+    "max": 0.7,
+    "gap_minutes": 30,
+    "cap": 8,
+    "sentences": [
+     3,
+     6
+    ]
+   },
+   "high": {
+    "max": 1.01,
+    "gap_minutes": 12,
+    "cap": 12,
+    "sentences": [
+     6,
+     12
+    ]
+   }
+  },
+  "weights": {
+   "curiosity": 0.25,
+   "unease": 0.2,
+   "threads": 0.15,
+   "recent": 0.15,
+   "restlessness": 0.15,
+   "boredom": 0.1
+  },
+  "messages_full": 20
+ },
+ "priority": {
+  "needs": 1,
+  "desires": 0.6,
+  "outcomes": 0.35,
+  "budget": 0.35
+ },
+ "reserve_cap": 8,
+ "reserve_fade": 0.1,
+ "reserve_use": 0.02,
+ "store_share": 0.4,
+ "work_share": 0.6,
+ "first_energy": 6,
+ "overheard_uptake": 0.15,
+ "idle_minutes": 10,
+ "tick_seconds": 15,
+ "silence_pause_seconds": 20,
+ "ask_lull_seconds": 45,
+ "follow_up_minutes": 5,
+ "global_cap": 3.5
+}

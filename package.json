@@ -1,0 +1,22 @@
+{
+  "name": "jarvis-fast",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node scripts/check.mjs",
+    "check:server": "node scripts/check-server.mjs"
+  },
+  "dependencies": {
+    "@discordjs/voice": "0.19.2",
+    "@huggingface/transformers": "^4.3.1",
+    "discord.js": "14.27.0",
+    "dotenv": "18.0.9",
+    "msedge-tts": "^2.1.1",
+    "opusscript": "0.0.8",
+    "prism-media": "1.3.5",
+    "unpdf": "^1.9.1"
+  }
+}
