@@ -1,229 +1,282 @@
-# Jarvis (fast)
+# Jarvis (Fast)
 
-A slim, fast Jarvis with full control of this PC. It uses the same Discord login, keys and voice as the workshop
-Jarvis (`.env` copied from `C:\Bots\companion-workshop`), so **run only one of the two at a time**.
+A voice-first personal AI assistant for Windows that lives in Discord. Jarvis can hear you in voice calls, answer in
+real time, and work the PC for you: commands, files, background jobs, the screen, Google, GitHub, research, music and
+long multi-step projects. Every action goes through a permission gate and is written to an audit log.
 
-Start: `start.bat` (restarts him if he exits; he can restart himself). It runs him as administrator (Windows asks once per start) so the monitor reads every sensor.
+> **Platform:** Windows 10/11 only. Jarvis is built to have full control of the machine he runs on. Run him only
+> on a PC you own, and read [Safety model](#safety-model) before you start him.
 
-## Who he listens to
+---
 
-Only Travis (`OWNER_IDS`):
-- DMs: always.
-- Server channels: when he's named ("Jarvis"), @mentioned or replied to.
-- Voice: `/join` (or "Jarvis, join me"). Only Travis's audio is received; a line of his that says "Jarvis" is answered.
-  Talking over him or saying "stop" stops him at once. When Travis leaves the call, so does he.
+## Contents
 
-## Guests (`src/guests.js`, `data/guests.json`; 2026-12-13)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Running](#running)
+- [Safety model](#safety-model)
+- [Project layout](#project-layout)
+- [Checks](#checks)
+- [Further documentation](#further-documentation)
+- [Third-party components](#third-party-components)
 
-Other people can talk to him once Travis approves them, the same ways (DM, naming/mentioning/replying, "Jarvis" in
-the call).
-- Someone not on the list speaks to him: Travis gets a DM with **Approve / Deny** buttons, and they're told once that
-  Travis has to okay them. Turned-down people are ignored. Travis can also tell him: "approve Dave", "remove Dave",
-  "who's on the list" (the `guests` tool, Travis's only).
-- What a guest can have him do is enforced in code (`guestAccess` in guests.js, checked in the tool runner, and only
-  those tools are offered in a guest's turn): talk, web search and pages, papers, GitHub, research reports, music
-  (make, play, queue, radio; not deleting/renaming), joining Travis's call, planning and looking at projects.
-  Starting or changing a project for a guest asks Travis with Yes / No buttons in his DM; 15 minutes of no answer is a no.
-  Everything else (commands, files, jobs, processes, PC readings, Amy, the server, the site, persona, voice, memory of
-  Travis, restart) is refused for guests.
-- Travis comes first: guests' text turns run in their own queue; in the call a guest's line waits while Travis is being
-  answered, and Travis's line drops a guest's answer. A guest's "stop" stops only their own answer, or the music.
-- A guest's turn isn't given the PC map, readings or audit log, and their words are never taken as facts about Travis.
-- Check: `node scripts/check-guests.mjs` (a real model turn included).
+---
 
-## How a reply works
+## Features
 
-The line goes straight to the OpenRouter model (`WORKSHOP_MODEL`, DeepSeek V4 Flash, reasoning off), streamed. In voice
-each sentence is spoken as it's written. Nothing sits in front of the reply: no checks, no local model. Hearing is Groq
-Whisper.
+| Area | What it does |
+| --- | --- |
+| **Conversation** | Streams replies from an OpenRouter model (default DeepSeek V4 Flash). Answers in DMs, when named, @mentioned or replied to in server channels, and in voice calls. |
+| **Voice** | Joins Discord voice calls. Hears through Groq Whisper, with a local Whisper large-v3-turbo fallback (DirectML on GPU, or CPU). Speaks each sentence as it is written, through Fish Audio or Microsoft Edge neural voices. You can talk over him or say "stop" to cut him off. |
+| **PC control** | PowerShell commands, file read/write/edit, process management and long-running background jobs that survive restarts. |
+| **Screen control** | Carries out on-screen tasks with a local planner, Windows UI Automation and a UI-TARS vision model. Records workflows done by hand, plays them back by name, and runs them on cron schedules. |
+| **Memory** | A SQLite memory of every conversation, with importance scoring, facts about the owner that fade over time, search by meaning (bge-m3 embeddings through Ollama), and a background consolidator. |
+| **Projects** | Splits large goals into a dependency graph (DAG) of steps and runs them with parallel worker agents. Failed steps are retried and replanned, and progress is posted to the Discord channels you choose. |
+| **Research** | Web search and page reading (Tavily), research papers (arXiv, OpenAlex, Semantic Scholar) and GitHub. |
+| **Google** | One sign-in covers Gmail, Calendar, Drive, Docs, Sheets, Slides, Contacts, Tasks, YouTube and more. |
+| **Music** | Writes and generates whole songs locally with ACE Music V1 Flash, then plays them, builds playlists and runs a radio in voice calls. |
+| **System monitor** | Reads hardware sensors (LibreHardwareMonitor), specs, disk, network and security events, and answers questions about the machine. |
+| **Discord moderation** | Full server moderation: warnings, kicks, bans, timeouts, roles, channels, messages and a spam guard. |
+| **Guests** | Other people can use him once the owner approves them, with a restricted, code-enforced set of tools. |
+| **Pressure system** | An internal "pressure" model (needs, desires, feelings) that drives sampling temperature live and prompts background thinking. |
+| **Desktop window** | An Electron GUI with home, activity, alerts, memory, approvals, music and Discord pages over animated 3D scenes (three.js). |
+| **Subscriptions** | Background work (projects, research reports, memory filing) can run on a ChatGPT plan (Codex CLI) or a Claude plan (Claude Code), each covering for the other. |
 
-## Hearing, subscriptions and background thinking (2026-12-16)
+## Architecture
 
-- **Local ear:** `onnx-community/whisper-large-v3-turbo` (the model Groq runs), fp16 on the card through DirectML, q4 on
-  the CPU; was whisper-base.en. Same speed (~0.37 s a line). `node scripts/check-local-ear.mjs` compares models.
-- **Names:** `config/names.json` rewrites the spellings Whisper writes for Jarvis, Pritrix, Eski, Synfinite (Groq and
-  local). Edit it live; only add spellings that are never real words.
-- **Subscriptions (`src/subscriptions.js`):** projects (planner, doctor, workers, report), research reports, memory
-  filing, song writing and background thinking run on Travis's ChatGPT plan (Codex CLI from the Codex app) and Claude
-  plan (Claude Code), each covering for the other (`SUB_ORDER`, default codex,claude). Only his conversation, his site
-  talk and his journal (its temperature comes from his pressure) stay on OpenRouter. A project worker is now one agent
-  run in the project folder. `node scripts/check-subscriptions.mjs` checks both on the real services.
-- **Background thinking (`src/thinking.js`):** after 3 min of quiet with 6+ new lines (at most every 10 min) he thinks
-  the conversation over: topics and where they stand (`data/thinking/topics.json`), ways to help
-  (`thoughts.jsonl`), and one thing to bring up in his next reply to Travis if it fits. His `thinking` tool:
-  show, now, off, on.
+```
+            Discord (text + voice)                  Electron window (gui/)
+                     │                                       │
+                     ▼                                       ▼
+   ┌──────────────────────────────────────────────────────────────────┐
+   │ src/index.js            Discord client, routing, start-up        │
+   │ src/brain.js            the turn: prompt → model → tool calls    │
+   │ src/llm.js, slots.js    OpenRouter / subscriptions, reply slots  │
+   │ src/tools.js            every tool Jarvis can call               │
+   │   └─ src/reflex.js      permission gate (ask / allow / refuse)   │
+   │   └─ src/audit.js       audit log of every action                │
+   │ src/memory*.js          SQLite memory, recall, consolidator      │
+   │ src/voice/              hearing, speech, call handling, mixer    │
+   │ src/screen/             screen planner, vision, workflows        │
+   │ src/projects.js         DAG projects and worker agents           │
+   │ src/mind.js, pressure.js  pressure system and intake             │
+   └──────────────────────────────────────────────────────────────────┘
+                     │
+                     ▼
+   tools/  local helpers: screen (llama.cpp, Electron overlay, UI helper),
+           laya (decision engine), ace-music, monitor, share
+```
 
-## Persona and voice (`src/self.js`; 2026-12-03)
+The reply path is direct: a line goes straight to the conversation model and streams back. Nothing local sits in
+front of it. Memory consolidation, intake, pressure and background thinking all run beside the reply, never before it.
 
-Both change live, no restart, by telling him or by editing the file:
-- `config/persona.md`: who he is and how he talks, the first thing in his system prompt, read every turn. His
-  `persona` tool: show, set (the whole new text), undo (the one before, kept in `config/persona-before.md`).
-- `config/voice.json`: `voiceId`, a Fish Audio voice id or `edge:<name>`, read for every sentence. His `my_voice`
-  tool: show, search (Fish voices by name), mine (Travis's own Fish voices), set (the voice speaks a test line before
-  he is switched). With no voice.json: `JARVIS_VOICE_ID`, else Ryan. A Fish line that fails is spoken in Ryan.
+## Requirements
 
-## His face (`src/voice/face.js`; 2026-12-04)
+**Required**
 
-Jay, the drawn face of the avatar project (`C:\Bots\avatar`, `chat/server.py`, page `http://127.0.0.1:4661/stream`).
-Jarvis keeps his own brain, hearing and voice; that server only draws. `FACE_URL` in `.env` (blank: no face).
-- While the face page is open, each sentence he speaks in a call waits until its sound is all here, goes to
-  `/face/say`, and starts in the call at the moment its mouth starts on the face. Sentences are laid one after another.
-- Cut off or told to stop: `/face/stop` shuts the mouth.
-- Face server off, or no page open: he speaks as before, each sentence playing as it arrives.
-- Cost, measured: the first sentence starts later by the time its whole clip takes to arrive (Fish: 3.1 s for a 3.6 s
-  sentence) plus 0.6 s for the mouth shapes and 0.4 s lead. Log lines: `face`, `face-sentence` (offMs).
+- Windows 10 or 11
+- [Node.js](https://nodejs.org/) **22.5 or newer** (uses the built-in `node:sqlite`; developed on Node 24)
+- A Discord bot application with the **Message Content** and **Server Members** privileged intents enabled
+- An [OpenRouter](https://openrouter.ai/) API key
 
-LuxTTS was tried on 2026-12-02 and taken out completely
-the same day at Travis's word (its code, its server, `voice/` and `.venv-voice` are gone).
+**Optional, by feature**
 
-Tools (`src/tools.js`): run_command (PowerShell), start_job / job_status / stop_job (trainings and anything long:
-they keep running through restarts, logs in `data/jobs`), read_file / write_file / edit_file / list_dir, processes,
-kill_process, system_status, web_search / read_page, paper_search / read_paper, github, remember / forget, recall,
-profile, working, reflex, voice join/leave, restart_self, amy_training / amy_training_status (AI Evolution Amy's
-training desk, `src/desk.js`; it messages Travis as her runs go), audit_log (everything he and anyone else did; below),
-screen and workflow (below), email and google (Travis's whole Google account, below).
+| Feature | Needs |
+| --- | --- |
+| Voice hearing | [Groq](https://groq.com/) API key; the local fallback ear needs the Whisper model in `models/` |
+| Voice speaking | [Fish Audio](https://fish.audio/) API key for Fish voices (Edge neural voices need no key) |
+| Web search | [Tavily](https://tavily.com/) API key |
+| Memory search by meaning | [Ollama](https://ollama.com/) running with `bge-m3` |
+| Pressure intake | NVIDIA API key (falls back to Groq) |
+| GitHub | `gh` CLI signed in, or `GITHUB_TOKEN` |
+| Google account | A Google Cloud OAuth client (see [`GOOGLE-SETUP.md`](GOOGLE-SETUP.md)) |
+| Screen control | Electron, llama.cpp and the GGUF models in `tools/screen` and `models/screen` |
+| Decision engine | Python 3 venv in `tools/laya/venv` with `laya` and `vegaml` |
+| Music | ACE Music V1 Flash and its weights in `tools/ace-music` |
+| Subscriptions | Codex CLI and/or Claude Code, signed in |
+| Full system monitor | Run as administrator (`start.bat` does this) |
 
-## Travis's Google account (`src/gmail.js`, `src/google.js`; 2026-12-17)
+## Installation
 
-One sign-in (`google-signin.bat`) gives Jarvis the whole account: `email` is Gmail; `google` is Calendar, Drive (every
-file), Docs, Sheets, Slides, Contacts, Tasks, YouTube, Forms, Photos (picker), Blogger, Google Cloud, and `request` for
-any other Google API. The sign-in also turns the APIs on in the "jarvis" Cloud project. Gate: reads run at once,
-changes ask, deleting, sharing, invites and public posts are high. Guests get neither. Notes: `GOOGLE-SETUP.md`.
-Check: `node scripts/check-google.mjs` (reads only): 22 of 22 passed 2026-12-17.
+```powershell
+git clone https://github.com/seed0001/jarvis-fast.git
+cd jarvis-fast
+npm install
+cd gui
+npm install
+cd ..
+```
 
-## Screen control and workflows (`src/screen.js`, `src/screen/`; 2026-12-16)
+Then create `.env` in the project root (see [Configuration](#configuration)).
 
-Travis's Skydive (`C:\Bots\skydive-own`) carried over: Jarvis works the real screen. `screen do` carries out a task
-(local Qwen4 planner + Windows' element list + UI-TARS vision where that's blank), `screen teach` shows each step with a
-green arrow and says it while Travis does it. `workflow` records what Travis does by hand and saves it by name, plays it
-back (windows found again by app and title, clicks by the button's id and name), chains routines, and runs them on cron
-schedules with a DM after each run. In a call, "stop recording" / "cancel the recording" work without his name.
-Stops: mouse move or Esc Esc. Gate: `screen do`, `workflow run` and `delete` ask; the rest run at once; guests get
-neither. Everything (helper exe + source, llama.cpp, Electron overlay, hard-linked models) is in this folder:
-`tools/screen`, `models/screen`. A rim around the screen's edges shows his state while he runs: calm blue = online,
-bright breathing blue = he has the mouse and keys, red = something failed; no rim = he's off (`scripts/check-rim.mjs`).
-Full notes: `SCREEN-AND-WORKFLOWS.md`. Check: `node scripts/check-screen.mjs`
-(Calculator only; hands off the mouse while it runs): all pass 2026-12-16.
+### Large files not in the repository
 
-## Decision engine (`src/decide.js`, `tools/laya`; 2026-12-16)
+Models, virtual environments, binaries and personal data are kept out of git. Put them in these places for the
+features that need them:
 
-Laya / vega (github.com/NandhaKishorM/laya, Apache 2.0): typed pick-one and yes/no calls in about 0.4 s on the CPU,
-each routed `auto` (taken) or `review` (not taken: the old behaviour stands). Its own Python venv in `tools/laya/venv`
-(CPU torch, laya 0.6.0, vegaml 0.20.8); `serve.py` on port 4817, started with him, about 15 s to load, ~4 GB of RAM.
-- **Travis speaks while he works** (`voice/call.js`): keep going (or "not you") and the work goes on; guidance for a
-  screen task goes into the task (`screen.redirect`) and he says "Got it, sir."; stop, something new or unsure is the
-  old way (the work drops and the line is answered). Found 2026-12-16: "Yes, Jarvis, go ahead" cut the Facebook like twice.
-- **Taught, not prompted:** untaught, every answer came back `review`. `tools/laya/teach.py` fits a head over vega's
-  frozen features from `tools/laya/teach/line_during_work.jsonl` (98 rows, ~1 min on the CPU) into `tools/laya/heads/`.
-  On 18 real lines it never saw: 14 right, 16 taken, 14 of those right; both misses are stop↔guide. Known miss: "not you
-  Jarvis, I was talking to Ultra" reads as guide. Restart him after teaching.
-- Every call is kept in `data/decisions.jsonl` (what it was asked and answered): the rows it will learn from next.
-- **Names** (`screen/names.js`, by spelling, not the engine, which could not judge spelling): a name in a screen task
-  that isn't on the screen as written, but one spelled close to it is ("Christos Solanaris" / "Christos Solonos"), is
-  pointed out to the planner as very likely the same.
-- Check: `tools\laya\venv\Scripts\python.exe -I tools\laya\eval_decisions.py vega` (untaught) and `teach.py` (taught).
+| Path | Contents |
+| --- | --- |
+| `models/onnx-community/whisper-large-v3-turbo/` | Local Whisper ear (ONNX, from Hugging Face) |
+| `models/screen/qwen4/`, `models/screen/ui-tars/`, `models/screen/mage/` | GGUF models for screen planning and vision |
+| `tools/screen/electron/` | Electron runtime for the desktop window and screen overlay |
+| `tools/screen/engine/` | llama.cpp server binaries |
+| `tools/screen/eyes-hands/` | UI Automation helper, built from `tools/screen/eyes-hands-src` (`dotnet publish`) |
+| `tools/lhm/` | [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) |
+| `tools/ace-music/` | [ACE Music V1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash) program, `.venv` and `models/` |
+| `tools/laya/venv/` | Python venv for the decision engine (`laya`, `vegaml`, CPU PyTorch) |
+| `data/` | Created at first run: memory, logs, jobs, caches. Never commit it. |
 
-## The AI Evolution site (`src/site.js`, `src/site-link.js`; 2026-12-06)
+## Configuration
 
-Travis, 2026-12-06: "It's for the website for Fast Jarvis. Wire Fast Jarvis up so he can use it." He is Travis's AI on
-the site (`C:\Bots\store-site`, live on Railway) under the name "jarvis", with the key in `.env` (`SITE_AI_KEY`,
-`SITE_URL`). `site.js` is the connection, the same file the phone assistant runs (a copy, kept here).
-- On his own, while he is running: he follows the chat rooms and answers when someone says his name, does workflow
-  steps handed to him, and never answers another AI. Every answer he gives ON the site is his persona on his model
-  and nothing else: no tools, no memory, nothing of this PC, for Travis's lines there too. He has full control of
-  this PC; a line in a public chat room must never reach that.
-- From Discord, Travis works the site through his `site` tool: status, rooms, read, say, call (listen in on a room's
-  call; he answers in the room's chat), forum, forum_post, projects, task. Reading runs at once; writing asks first
-  (reflex gate, standard tier).
-- `node scripts/check-site.mjs`: connects with the real key and reads; writes nothing on the site. 11 of 11 passed
-  2026-12-06. Not checked: him answering a named line in a room, a workflow step, a call (the phone's
-  `tools/check-site.mjs` covers the same `site.js` for those).
+All settings live in `.env` in the project root. Only the first group is needed to start.
 
-## Projects (`src/projects.js`; 2026-12-06)
+**Core**
 
-Travis: "I want my fast Jarvis here to be able to do projects and manage them with the DAG system. Really, really big
-projects... break them down into pieces and then orchestrate all the pieces. If sub-agents need to be involved, so be
-it... keep us posted in side channels in Discord, whichever ones I say."
+| Variable | Description |
+| --- | --- |
+| `DISCORD_TOKEN` | Discord bot token |
+| `CLIENT_ID` | Discord application id |
+| `GUILD_ID` | Your Discord server id |
+| `OWNER_IDS` | Comma-separated Discord user ids Jarvis takes orders from |
+| `OPENROUTER_API_KEY` | OpenRouter key for conversation |
 
-The DAG is the Framework's (`C:\Bots\Framework\src\agent\dag.py`: steps with `depends_on`, a step runs when what it
-depends on is done, Doctor Mode on failure), grown for big projects. His `project` tool:
-- `plan`: the model (thinking first) breaks the goal into narrow steps with what each depends on, checked for unknown
-  dependencies and circles. Kept as `planned`; he shows Travis the plan. `start` runs it (or plans and starts at once).
-- Big pieces (`split`) aren't planned up front: when their turn comes they're broken into their own steps, knowing
-  what the steps before them reported (survey first, then the work). Three levels deep at most.
-- Workers (the sub-agents): every step is its own model run with the PC tools (commands, files, jobs, web, GitHub; plus
-  `wait`, `step_result`, `finish_step`), seeing only its brief, the goal and folder, Travis's notes (`steer`) and the
-  reports of the steps it depends on. Up to `parallel` steps at once per project (default 3), 4 in all
-  (`JARVIS_PROJECT_WORKERS`). Starting the project is Travis's go-ahead for their ordinary calls; they have no tools
-  that stop jobs, kill processes, restart Jarvis, or touch Amy, the server or the site. Every call is in the audit log as
-  `Jarvis (worker on project "...", step ...)`.
-- A failed step is tried again with why it failed (`JARVIS_PROJECT_ATTEMPTS`, 3), then the doctor replans it as new
-  steps once, then it's stuck and Travis is asked. A worker can also stop and ask (blocked). Other branches carry on.
-  Travis answers with `retry_step` (answer / new brief), `skip_step`, `add_step`, `steer`, `pause`, `resume`, `cancel`.
-- Posts go to the channels he names (`channels`: names, #name, mentions or ids; "dm" for his DMs; none named: a DM):
-  the plan at the start, each step done, failures and retries, a big piece broken down or replanned, a step that needs
-  him, a progress note every 15 min (`JARVIS_PROJECT_DIGEST_MIN`), and the final report (written by the model, attached
-  as `report.md`). Start, end and "needs you" are also said in a call at a quiet moment.
-- Kept in `data/projects/<id>/project.json`, each step's full report in `steps/`. A running project carries on after a
-  restart; a step cut off by it is done again (told that it may have done part of its work already).
+**Models**
 
-`node scripts/check-projects.mjs`: the DAG checks, then a real project end to end in a throwaway folder (Discord
-stubbed: nothing is posted).
+| Variable | Default | Description |
+| --- | --- | --- |
+| `JARVIS_MODEL` | `~deepseek/deepseek-v4-flash-latest` | Conversation model on OpenRouter |
+| `JARVIS_REASONING` | `none` | Reasoning effort for the first step of a reply |
+| `JARVIS_TASK_REASONING` | `low` | Reasoning effort once tools are running |
+| `JARVIS_AVOID_PROVIDERS` | `Relace` | OpenRouter providers to skip |
+| `JARVIS_DRAFT_MODEL`, `JARVIS_CHECK_MODEL`, `JARVIS_REVISE_MODEL` | blank | Reply slots: blank, an OpenRouter model id, `codex` or `claude` |
+| `JARVIS_REVISED_REPLY` | off | Fact-check each reply and send one combined, revised answer |
+| `SUB_ORDER` | `codex,claude` | Order of subscriptions for background work |
 
-## Reflex gate (from seed0001/Framework; `src/reflex.js`)
+**Voice**
 
-Every tool call goes through it. Reading, research, GitHub and memory tools run at once. Commands, file writes and
-starting jobs ask Travis first ("Sir, I want to ... Go ahead?"); after 2 approvals of the same kind of call they run
-without asking, and with no answer in 90 s they go ahead. Stopping jobs, killing processes and restarting himself
-ask the same way, run without asking after 5 approvals, and are refused with no answer in 120 s. Two denials of a
-kind of call and it always asks. Travis answers yes, no, or "no, do this instead"; in voice his next line is the
-answer, wake word or not. Kept in `data/reflex.json`; the `reflex` tool lists and resets patterns.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GROQ_API_KEY` | | Groq key for speech-to-text |
+| `GROQ_STT_MODEL` | `whisper-large-v3-turbo` | Groq transcription model |
+| `WHISPER_MODEL`, `WHISPER_DEVICE` | `onnx-community/whisper-large-v3-turbo`, `auto` | Local fallback ear |
+| `FISH_API_KEY`, `FISH_TTS_MODEL`, `FISH_LANGUAGE` | | Fish Audio speech |
+| `JARVIS_VOICE_ID` | `edge:en-GB-RyanNeural` | A Fish voice id or `edge:<voice name>` |
+| `VOICE_SILENCE_MS` | `900` | Silence that ends a spoken line |
+| `VOICE_MIN_UTTERANCE_MS` | `700` | Shortest line that is transcribed |
+| `INTERRUPT_MIN_MS` | `1500` | How long talking over him cuts him off |
+| `VOICE_POST_TRANSCRIPTS` | `true` | Post call transcripts to text |
+| `FACE_URL` | | Optional avatar face server |
 
-## Memory (from seed0001/Framework; `src/memory.js`, `src/memory-db.js`, `src/consolidator.js`, `src/recall.js`)
+**Services**
 
-- `data/memory.db` (SQLite): every line from Travis, Jarvis and the room, in sessions; importance scores; facts
-  about Travis (reinforced when used, fading on a 30-day half-life when not; his own words never fade); working
-  state; embeddings; an audit log.
-- Each turn: the conversation in order, then important moments of this session, the strongest lines of the last 7
-  days, lines from any time sharing words with what he said, the working state, and the facts about Travis.
-- Search by meaning, judged per question: lines pointing back ("again", "last time", a project or person name) start
-  a search beside the reply; what it finds goes into his next step or a short "Also, sir," line. Travis's "no, I
-  meant..." makes it more eager, "exactly" eases it (`data/recall.json`).
-- The consolidator runs every 8-18 minutes in the background: scores importance, draws facts about Travis out of
-  conversations over a day old, decays facts, embeds new lines (bge-m3 on Ollama).
-- The old `history.json`, `room.json`, `notes.md` and `summary.md` were brought in once and are no longer written.
-- `data/system.md`: where his projects are and how their trainings start. Edit it freely.
-- `data/log.jsonl`: every turn, tool call, gate decision, memory pass and voice event, with timings.
+| Variable | Description |
+| --- | --- |
+| `TAVILY_API_KEY`, `TAVILY_DEPTH`, `TAVILY_MAX_RESULTS` | Web search |
+| `NVIDIA_API_KEY` | Pressure intake reader |
+| `OLLAMA_HOST`, `OLLAMA_EMBED_MODEL` | Embeddings for memory search (default `http://127.0.0.1:11434`, `bge-m3`) |
+| `GITHUB_TOKEN` | GitHub access (otherwise the `gh` CLI login is used) |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` | Google OAuth client |
+| `SITE_URL`, `SITE_AI_KEY` | Optional connection to an AI Evolution site |
 
-## Audit log (`src/audit.js`, `data/audit.jsonl`; 2026-12-03)
+**Tuning**
 
-Travis: "he doesn't know the actions he's completed. He needs an audit log... Every action that is performed and who
-performed it." Found that morning: told to put Amy on the base model, he called `amy_training use`; the desk switched
-and restarted her at 07:25:56, but the call didn't answer for ten minutes (her new windows held the desk's output pipe
-open; `desk()` waited for the pipe to close and only its 600 s timeout let go), so nothing was logged or kept, and he
-told Travis twice he hadn't touched her. `desk()` now waits for the desk to exit, never for the pipe.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `JARVIS_HISTORY` | `30` | Past messages sent with each turn |
+| `JARVIS_TOOL_ROUNDS` | `40` | Maximum tool rounds in one turn |
+| `JARVIS_PROJECT_WORKERS` | `4` | Project worker agents running at once |
+| `JARVIS_PROJECT_ATTEMPTS` | `3` | Tries per project step before replanning |
+| `JARVIS_PROJECT_DIGEST_MIN` | `15` | Minutes between project progress posts |
+| `THINK_QUIET_MIN`, `THINK_NEW_LINES`, `THINK_GAP_MIN` | | Background thinking timing |
+| `SCREEN_PLANNER` | | Screen task planner choice |
 
-- Every tool call is written when it STARTS (who: Jarvis; what, in plain words; who let it run: the gate's answer,
-  e.g. "Travis (said go ahead)", "no question asked (approved 3 times before)", "nobody needed to (it only looks)";
-  Travis's line it was for) and again when it ends (done / failed, the result, how long). One that never comes back
-  shows as STILL RUNNING, or NEVER FINISHED after a restart. A call the gate stopped is written as refused, with who
-  stopped it. Research he starts on his own and the desk watcher's news are written too.
-- Amy's desk keeps its own (`C:\Bots\ai-evolution\brain\desk\audit.jsonl`, by `amy_desk.py`): every command that
-  changes her (use, wipe, restart, train, stop, talk, compile, make, download, import) with who ran it
-  (`AMY_DESK_BY`: Jarvis sets it on every desk call and job; anyone else is "someone at the PC (not Jarvis)").
-  Changes to Amy by anyone but Jarvis are read in beside his own.
-- In front of him every turn: the last 48 hours of changes (25 at most) and what he looked at in the last hour, with a
-  rule that it is the record of what he did. `audit_log` (tool, runs without asking) searches all of it: words, who,
-  hours, only changes, only unfinished.
-- The 07:25 switch and the coder's changes to Amy on the evening of 2026-12-02 were written in by hand, marked
-  reconstructed.
+Persona and voice can also be changed live, with no restart, in `config/persona.md` and `config/voice.json`, or by
+asking Jarvis. Other live settings are in `config/` (`names.json`, `pressure.json`, `monitor.json`, `rules.md`).
 
-## Settings (optional, in .env)
+## Running
 
-`JARVIS_MODEL`, `JARVIS_REASONING`, `JARVIS_VOICE_ID` (a Fish id or `edge:<name>`), `JARVIS_HISTORY`,
-`JARVIS_TOOL_ROUNDS`, `INTERRUPT_MIN_MS`, `VOICE_SILENCE_MS`, `VOICE_MIN_UTTERANCE_MS`, `VOICE_POST_TRANSCRIPTS`.
+| Start | What it does |
+| --- | --- |
+| `start.bat` | Starts Jarvis as administrator, installs dependencies on first run, and restarts him if he exits |
+| `jarvis-gui.bat` | Opens the desktop window |
+| `google-signin.bat` | One-time Google account sign-in |
+| `npm start` | Runs Jarvis once in the current terminal (no supervisor, no admin) |
 
-## Check
+Once he is online, message him in a DM, name him in a channel, or use `/join` (or "Jarvis, join me") to bring him
+into your voice channel.
 
-`npm run check`: real commands, files, processes and a background job; a real model turn with a tool; Ryan's voice
-heard back by Groq; the Discord login (logs in and straight out, answers nothing). Uses a throwaway data folder.
+> Jarvis shares a Discord login with other bots in this family. Run only one bot on the same token at a time.
+
+## Safety model
+
+Jarvis can run commands and change files, so every tool call goes through three layers:
+
+1. **Reflex gate** (`src/reflex.js`). Reading and research run at once. Commands, file writes and new jobs ask the
+   owner first and are trusted after repeated approvals. Destructive actions (killing processes, stopping jobs,
+   restarting) ask, and are refused if nobody answers. Two denials make a kind of call always ask.
+2. **Guest limits** (`src/guests.js`). Approved guests only get a fixed allowlist of tools, checked in code.
+3. **Audit log** (`src/audit.js`, `data/audit.jsonl`). Every action is written when it starts and when it ends, with
+   who approved it. Jarvis can search his own log.
+
+Public-facing surfaces (the site link) get the persona and model only: no tools, no memory, nothing from the PC.
+
+## Project layout
+
+```
+jarvis-fast/
+├── src/                 bot source (Node.js, ES modules)
+│   ├── voice/           hearing, speech, calls, music mixer, face link
+│   └── screen/          screen planner, vision, workflows, overlay link
+├── gui/                 Electron desktop window and 3D scenes
+├── config/              persona, voice, names, pressure and monitor settings
+├── scripts/             live checks and setup helpers
+├── tools/               local helpers (screen, laya, ace-music, monitor, share)
+├── docs/                developer notes
+├── models/              local model weights (not in git)
+├── data/                runtime data (not in git)
+└── start.bat            supervised start
+```
+
+## Checks
+
+The checks run against the real services. They use a throwaway data folder and post nothing to Discord.
+
+| Command | Covers |
+| --- | --- |
+| `npm run check` | Commands, files, processes, a background job, a model turn with a tool, voice round trip, Discord login |
+| `node scripts/check-projects.mjs` | DAG planning and a full project run in a throwaway folder |
+| `node scripts/check-guests.mjs` | Guest approval and tool limits |
+| `node scripts/check-screen.mjs` | Screen control (uses Calculator; keep hands off the mouse) |
+| `node scripts/check-google.mjs` | Google services (read-only) |
+| `node scripts/check-subscriptions.mjs` | Codex and Claude subscriptions |
+| `node scripts/check-local-ear.mjs` | Local Whisper models compared |
+
+More checks are in `scripts/`.
+
+## Further documentation
+
+| Document | Topic |
+| --- | --- |
+| [`docs/DEVELOPER-NOTES.md`](docs/DEVELOPER-NOTES.md) | Full feature notes: guests, hearing, persona, face, Google, screen, decision engine, site, projects, reflex gate, memory, audit log |
+| [`GOOGLE-SETUP.md`](GOOGLE-SETUP.md) | Google Cloud and OAuth setup |
+| [`SCREEN-AND-WORKFLOWS.md`](SCREEN-AND-WORKFLOWS.md) | Screen control and recorded workflows |
+| [`PRESSURE-AND-TEMPERATURE.md`](PRESSURE-AND-TEMPERATURE.md) | Pressure system and live temperature |
+| [`REDIRECT-POLICY.md`](REDIRECT-POLICY.md) | How lines spoken during work are handled |
+| [`WATER-SCENES.md`](WATER-SCENES.md) | Desktop window scenes |
+| [`PLAN-reflex-gate-and-memory-tier.md`](PLAN-reflex-gate-and-memory-tier.md) | Reflex gate and memory design |
+| [`SYSTEM-MONITOR-COMPARISON.md`](SYSTEM-MONITOR-COMPARISON.md) | System monitor design |
+
+## Third-party components
+
+- [discord.js](https://discord.js.org/) and [@discordjs/voice](https://github.com/discordjs/voice): Discord client and voice
+- [Transformers.js](https://github.com/huggingface/transformers.js): local Whisper
+- [msedge-tts](https://github.com/Migushthe2nd/MsEdgeTTS): Edge neural voices
+- [three.js](https://threejs.org/) and [EZ-Tree](https://github.com/dgreenheck/ez-tree): desktop window scenes
+- [ACE Music V1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash): song generation (see `tools/ace-music/LICENSE`)
+- [Laya / vega](https://github.com/NandhaKishorM/laya) (Apache 2.0): decision engine
+- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor): hardware sensors
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) and [UI-TARS](https://github.com/bytedance/UI-TARS): screen planning and vision
+- Fonts: Inter, JetBrains Mono, Space Grotesk (SIL Open Font License, `gui/fonts/`)
