@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { ENGINE, MODELS, LOGS } from './paths.js';
+import * as modelsUp from '../models-up.js';
 const PLANNERS = {
   // A 1920x1080 picture is ~2,000 tokens and the vision encoder takes a picture in one batch, so the batches are
   // 4096; three pictures in a round (Mage's working memory) plus text fit in 24k of context.
@@ -54,6 +55,7 @@ export class Planner {
     this.proc = spawn(path.join(ENGINE, 'llama-server.exe'), args, { cwd: ENGINE, windowsHide: true,
       stdio: ['ignore', log, log], env: { ...process.env, ...MODEL_ENV } });
     writeFileSync(PID, String(this.proc.pid));
+    modelsUp.program('planner', this.proc.pid);
     for (;;) {
       if (this.proc.exitCode !== null) throw new Error('planner engine exited while loading (the card may be full), see data/screen/logs/planner-engine.log');
       if (await this.#healthy()) return (Date.now() - t0) / 1000;

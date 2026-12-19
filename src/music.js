@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { ROOT, DATA_DIR, OWNER } from './config.js';
 import { log } from './log.js';
+import * as modelsUp from './models-up.js';
 import { ask as complete } from './subscriptions.js'; // Travis's subscriptions, not OpenRouter (2026-12-16)
 
 // Jarvis's music (Travis's order, 2026-12-12: "wire it up so Jarvis can use it ... play the songs, compile playlists,
@@ -104,13 +105,14 @@ const env = () => (existsSync(PYTHON)
 // very first time, while its GPU kernels are compiled; about a minute after that).
 async function ensure() {
   const now = await readiness();
-  if (now === 'ready') return touch();
+  if (now === 'ready') { modelsUp.music(BASE); return touch(); }
   if (now === 'other') throw new Error(`another program holds port ${PORT}`);
   if (now === 'failed') throw new Error('the music service failed to load its models; its logs are in tools/ace-music/songs/logs');
   if (!existsSync(EXE)) throw new Error(`the music program isn't installed (${EXE})`);
   starting ??= (async () => {
     if (now === 'down') {
       log('music', { message: 'starting the music service' });
+      modelsUp.music(BASE); // it is a program of its own and would stay on the card after the assistant closes
       await new Promise((resolve, reject) => execFile(EXE, ['service', 'start', '--models', MODELS, '--out', SONGS, '--port', String(PORT), '--json', '-q'],
         { cwd: ACE, env: env(), windowsHide: true, timeout: START_TIMEOUT_MS }, (err, stdout, stderr) => (err ? reject(new Error(`the music service didn't start: ${(stderr || err.message).trim().slice(-400)}`)) : resolve(stdout))));
     }

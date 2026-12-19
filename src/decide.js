@@ -12,6 +12,7 @@ import { appendFileSync, existsSync, openSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR, ROOT, OWNER, NAME } from './config.js';
 import { log } from './log.js';
+import * as modelsUp from './models-up.js';
 import { killTree as killTreeAsync, killTreeSync } from './proc-tree.js';
 
 const DIR = path.join(ROOT, 'tools', 'laya');
@@ -53,7 +54,8 @@ export async function start() {
   const out = openSync(path.join(DIR, 'serve.log'), 'w');
   proc = spawn(PY, ['-I', path.join(DIR, 'serve.py')], { cwd: DIR, windowsHide: true, stdio: ['ignore', out, out],
     env: { ...process.env, LAYA_PORT: String(PORT), LAYA_ENGINE: ENGINE, HF_HUB_DISABLE_TELEMETRY: '1' } });
-  proc.on('exit', (code) => { ready = false; proc = null; log('decide', { message: `decision engine exited (${code}), see tools/laya/serve.log` }); });
+  modelsUp.program('decisions', proc.pid);
+  proc.on('exit', (code) => { ready = false; proc = null; modelsUp.program('decisions'); log('decide', { message: `decision engine exited (${code}), see tools/laya/serve.log` }); });
   const t0 = Date.now();
   while (proc && Date.now() - t0 < 600_000) {
     if (await healthy()) { ready = true; log('decide', { message: `decision engine (${ENGINE}) ready in ${((Date.now() - t0) / 1000).toFixed(0)} s` }); return; }

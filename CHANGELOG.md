@@ -3,6 +3,16 @@
 Every release of OpenSteward, newest first. Each one is also on the
 [releases page](https://github.com/seed0001/jarvis-fast/releases) with its installer.
 
+## 1.5.1 (2026-12-19)
+
+**Models are unloaded when the assistant closes.**
+
+- The music model stayed on the graphics card after the assistant was closed, for up to 20 minutes (about 8 GB on a
+  16 GB card), so other programs couldn't use that memory. It is now unloaded when they close.
+- The same goes for every other model the assistant loads: the screen models, the decision engine and the memory
+  search model in Ollama. It also works when the assistant crashes or is ended from outside.
+- A restart of the assistant keeps the models it can go on using.
+
 ## 1.5.0 (2026-12-18)
 
 **Fifteen themes, a more detailed window, and workflows built by voice.**

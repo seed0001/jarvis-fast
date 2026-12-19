@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { ENGINE, MODELS, LOGS } from './paths.js';
+import * as modelsUp from '../models-up.js';
 const DIR = path.join(MODELS, 'ui-tars');
 const PID = path.join(LOGS, 'vision.pid');
 const SHOT = path.join(LOGS, 'vision-shot.png');
@@ -49,6 +50,7 @@ export class Vision {
         '--jinja', '--prio', '1'];
       this.proc = spawn(path.join(ENGINE, 'llama-server.exe'), args, { cwd: ENGINE, windowsHide: true, stdio: ['ignore', log, log] });
       writeFileSync(PID, String(this.proc.pid));
+      modelsUp.program('vision', this.proc.pid);
       for (;;) {
         if (this.proc.exitCode !== null) throw new Error('vision engine exited while loading, see data/screen/logs/vision-engine.log');
         if (await this.#healthy()) return (Date.now() - t0) / 1000;

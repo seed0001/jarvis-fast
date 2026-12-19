@@ -125,7 +125,7 @@ function main() {
     return new Promise((resolve) => {
       const hard = setTimeout(() => { try { p.kill(); } catch { /* gone */ } }, 6000);
       p.once('exit', () => { clearTimeout(hard); resolve(); });
-      try { p.send({ type: 'quit' }); } catch { try { p.kill(); } catch { /* gone */ } }
+      try { p.send({ type: 'quit', closing: quitting }); } catch { try { p.kill(); } catch { /* gone */ } }
     });
   }
   async function restartAssistant() { await stopAssistant(); bot.quick = 0; startAssistant(); }
