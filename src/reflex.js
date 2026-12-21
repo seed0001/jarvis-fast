@@ -18,7 +18,7 @@ import { googleTier, googleWho } from './google.js';
 // instead" (a redirect: Jarvis is told to do that instead). "Stop" denies what's waiting. Every decision is kept in
 // data/reflex.json with its pattern; the last 500 decisions are kept too.
 
-export const SAFE = new Set(['read_file', 'list_dir', 'processes', 'system_status', 'machine', 'network', 'job_status', 'web_search', 'read_page', 'paper_search', 'read_paper', 'github', 'research_report', 'research_watch', 'reports', 'thinking', 'remember', 'forget', 'voice', 'recall', 'profile', 'working', 'reflex', 'mind', 'amy_training_status', 'audit_log', 'persona', 'my_voice', 'rules', 'music', 'guests', 'analytics']);
+export const SAFE = new Set(['read_file', 'list_dir', 'processes', 'system_status', 'machine', 'network', 'job_status', 'web_search', 'read_page', 'paper_search', 'read_paper', 'github', 'research_report', 'research_watch', 'reports', 'thinking', 'remember', 'forget', 'voice', 'recall', 'profile', 'working', 'reflex', 'mind', 'amy_training_status', 'audit_log', 'persona', 'my_voice', 'rules', 'music', 'guests', 'analytics', 'knowledge']);
 export const HIGH = new Set(['stop_job', 'kill_process', 'restart_self']);
 const AUTO_AFTER = { standard: 2, high: 5 };
 const SOFT_BLOCK = 2;
@@ -34,10 +34,47 @@ const DESK_SAFE = new Set(['make', 'download', 'import', 'compile']);
 // stop or call a program.
 const READ_CMDS = /^(get-content|gc|cat|type|get-childitem|gci|ls|dir|select-string|sls|test-path|get-item|gi|get-itemproperty|measure-object|measure|select-object|select|where-object|where|\?|sort-object|sort|format-table|ft|format-list|fl|write-output|write-host|echo|out-string|convertfrom-json|convertto-json|get-process|ps|resolve-path|split-path|join-path|get-date|group-object|group|get-unique|first|last)$/i;
 const WRITES = /\b(remove-|rm|rmdir|del|erase|set-|new-|add-|clear-|move-|mv|copy-|cp|rename-|ren|out-file|tee|start-|stop-|invoke-|iex|install|uninstall|restart|kill|taskkill|mkdir|md|ni|foreach-object|%)\b|[>&]|\$\(|`/i;
+// Checks that only ask what's installed (2026-12-20: five approvals in a row in a live call, 11 to 26 s each, two of
+// them for "python -c \"import openpyxl\"" and "Get-Command excel"): which program is where, a version, whether a
+// Python module imports. "2>&1" (errors shown with the output) changes nothing and is allowed in them.
+const LOOKUP_CMDS = /^(get-command|gcm|where\.exe|get-module|get-host|get-ciminstance|gcim|get-wmiobject|gwmi|get-package|get-itemproperty)$/i;
+const VERSION_CHECK = /^(?:python3?|py|node|npm|npx|pip3?|git|ffmpeg|java|dotnet|winget|choco|ollama)(?:\.exe)?\s+(?:--version|-v|-V|version)$/i;
+const IMPORT_CHECK = /^(?:python3?|py)(?:\.exe)?\s+-c\s+(["'])\s*(?:(?:from\s+[\w.]+\s+)?import\s+[\w., ]+(?:\s+as\s+\w+)?\s*;\s*)+(?:print\([^;'"]*(?:(['"])[^'"]*\2[^;'"]*)*\)\s*;?\s*)*\1$/i;
+// The statements of a command: split on new lines and on ; outside quotes (a python -c "import x; print(x)" is one).
+// The pipeline steps of a statement: split on | outside quotes (Select-String -Pattern "a|b" is one step).
+function splitOutside(cmd, seps) {
+  const out = [];
+  let cur = '', quote = null;
+  for (const ch of cmd) {
+    if (quote) { if (ch === quote) quote = null; cur += ch; continue; }
+    if (ch === '"' || ch === "'") { quote = ch; cur += ch; continue; }
+    if (seps.includes(ch)) { out.push(cur.trim()); cur = ''; continue; }
+    cur += ch;
+  }
+  out.push(cur.trim());
+  return out.filter(Boolean);
+}
+const statements = (cmd) => splitOutside(cmd, ';\n');
+const firstWord = (s) => s.trim().split(/\s+/)[0];
+const readsOnly = (s) => !WRITES.test(s) && splitOutside(s, '|').every((p) => READ_CMDS.test(firstWord(p)) || LOOKUP_CMDS.test(firstWord(p)));
 export function readOnlyCommand(command) {
-  const cmd = String(command ?? '').trim();
-  if (!cmd || WRITES.test(cmd)) return false;
-  return cmd.split(/[;|\n]/).map((s) => s.trim()).filter(Boolean).every((s) => READ_CMDS.test(s.split(/\s+/)[0]));
+  const cmd = String(command ?? '').trim().replace(/\s*2>&1/g, '');
+  if (!cmd) return false;
+  // ($ and ` never in a version or import check: inside PowerShell's double quotes they would run code.)
+  return statements(cmd).every((s) => (!/[$`]/.test(s) && (VERSION_CHECK.test(s) || IMPORT_CHECK.test(s))) || readsOnly(s));
+}
+
+// The assistant's own scratch folder, data\work: scripts it writes there, and what they make (pictures, sheets, text),
+// are its own work, so writing a file there and running a Python or Node script from there go without asking
+// (2026-12-20: "write the file C:\Bots\jarvis-fast\data\dog_grid.py" and running it were asked about in a live call).
+// Nothing outside that folder, and no other program, is covered.
+const WORK_DIR = path.join(DATA_DIR, 'work').toLowerCase();
+const inWork = (p) => { const full = path.resolve(String(p ?? '')).toLowerCase(); return full.startsWith(WORK_DIR + path.sep); };
+export function ownWorkCall(tool, args = {}) {
+  if (tool === 'write_file') return inWork(args.path);
+  if (tool !== 'run_command') return false;
+  const m = /^(?:python3?|py|node)(?:\.exe)?\s+(?:"([^"]+)"|(\S+))\s*$/i.exec(String(args.command ?? '').trim().replace(/\s*2>&1/g, ''));
+  return Boolean(m && /\.(py|js|mjs)$/i.test(m[1] ?? m[2]) && inWork(m[1] ?? m[2]));
 }
 // The Discord server (moderation.js). Travis's order goes straight through, the moment they give it (the workshop's
 // rule, kept): looking, reading and every ordinary change run at once. The five that can't be taken back (someone
@@ -76,7 +113,7 @@ export const tierOf = (tool, args = {}) => (tool === 'email' ? (EMAIL_SENDS.has(
   : tool === 'moderate' ? (MOD_ASK.has(args?.action) ? 'high' : 'safe')
   // Updating itself (updater.js) replaces the assistant's own code and restarts them: asked every time like a restart; looking runs at once.
   : tool === 'update' ? (args?.action === 'apply' ? 'high' : 'safe')
-  : SAFE.has(tool) || (tool === 'amy_training' && DESK_SAFE.has(args?.action)) || (tool === 'run_command' && readOnlyCommand(args?.command)) ? 'safe' : HIGH.has(tool) ? 'high' : 'standard');
+  : SAFE.has(tool) || (tool === 'amy_training' && DESK_SAFE.has(args?.action)) || (tool === 'run_command' && readOnlyCommand(args?.command)) || ownWorkCall(tool, args) ? 'safe' : HIGH.has(tool) ? 'high' : 'standard');
 
 // ---- Patterns: what counts as "the same kind of call" ----
 const firstStatement = (cmd) => String(cmd ?? '').split(/;|&&|\|\||\r?\n/).map((s) => s.trim()).find((s) => s && !/^(cd|set-location|pushd|\$\w+\s*=)/i.test(s)) ?? String(cmd ?? '').trim();
@@ -498,6 +535,35 @@ function done(place, entry) {
   if (list.length) { waiting.set(place, list); list[0].start(); } else waiting.delete(place);
 }
 
+// A question that isn't about a tool call (a guest's request: tools.js ask_owner), asked in the same queue and answered
+// the same way as the gate's (answer() above: yes, no, "no, do this instead"). No answer in 90 s is a no.
+// Resolves { decision: 'approve' | 'deny' | 'redirect', redirect?, reason?, timedOut? }.
+export function askOwnerOutLoud(text, { place = 'voice', say, signal, timeoutMs = 90_000 } = {}) {
+  return new Promise((resolve) => {
+    const entry = { asked: false, heard: [], say };
+    let timer;
+    const onAbort = () => entry.settle({ decision: 'deny', interrupted: true });
+    entry.settle = (r) => {
+      if (entry.settled) return;
+      entry.settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      done(place, entry);
+      const reason = [...entry.heard.slice(-3), r.reason].filter(Boolean).join(' ').trim();
+      resolve(reason && r.decision !== 'approve' ? { ...r, reason } : r);
+    };
+    entry.start = () => {
+      if (signal?.aborted) return entry.settle({ decision: 'deny', interrupted: true });
+      Object.assign(entry, { asked: true, text, at: Date.now(), timeoutAt: Date.now() + timeoutMs, onTimeout: ['deny'], items: [{ what: text, tool: 'ask_owner', tier: 'standard' }] });
+      say?.(text);
+      log('reflex', { message: `asked: ${text}`, tool: 'ask_owner' });
+      timer = setTimeout(() => { say?.('No answer, sir, so I am not doing it.'); entry.settle({ decision: 'deny', timedOut: true }); }, timeoutMs);
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    askInTurn(place, entry);
+  });
+}
+
 // One question for a set of calls: Travis's one answer settles them all. items: [{ what, warn, tool, pattern, tier,
 // why, resolve }]. On no answer each goes its own tier's way (standard ahead, high refused).
 function ask(items, { place, say, signal }) {
@@ -604,7 +670,7 @@ export async function gate(tool, args, { place, say, signal, round, task, heard,
   // args go to record too: a tool's tier can hang on its action (screen do, email send, project start...). Without
   // them every such call was filed as "safe" and never kept, so Travis was asked about the same screen work every time
   // ("first time for this kind of call", found 2026-12-16).
-  if (st.auto) { record({ tool, args, pattern, reason: what, decision: 'approve', auto: true }); if (together) arrive(round, null); return { allowed: true, by: tool === 'moderate' && !LOOK_ONLY.has(args?.action) ? `no question asked (a server order of ${OWNER}'s goes straight through)` : tier === 'safe' ? 'nobody needed to (it only looks)' :`no question asked (${st.why})`, what }; }
+  if (st.auto) { record({ tool, args, pattern, reason: what, decision: 'approve', auto: true }); if (together) arrive(round, null); return { allowed: true, by: tool === 'moderate' && !LOOK_ONLY.has(args?.action) ? `no question asked (a server order of ${OWNER}'s goes straight through)` : ownWorkCall(tool, args) ? 'nobody needed to (its own scratch folder, data\\work)' : tier === 'safe' ? 'nobody needed to (it only looks)' :`no question asked (${st.why})`, what }; }
   if (!say) { record({ tool, args, pattern, reason: what, decision: 'approve', auto: true }); if (together) arrive(round, null); return { allowed: true, by: `nobody: ${OWNER} could not be asked here, so it went ahead`, what }; }
   const goal = goalOf(tool, args, pattern);
   if (task) { task.asks ??= {}; task.asks[goal] = (task.asks[goal] ?? 0) + 1; }

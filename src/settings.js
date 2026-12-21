@@ -33,18 +33,25 @@ const DEFS = [
   { area: 'general', group: 'Links', key: 'SITE_URL', label: 'AI Evolution site', kind: 'text', hint: 'Blank: they aren\'t on the site.' },
   { area: 'general', group: 'Links', key: 'FACE_URL', label: 'Face server', kind: 'text', hint: 'The avatar project\'s face server. Blank: no face.' },
   // ---- Models ----
-  { area: 'models', group: 'Their conversation (OpenRouter)', key: 'JARVIS_MODEL', also: ['WORKSHOP_MODEL', 'OPENROUTER_MODEL'], label: 'Model', kind: 'model', fallback: '~deepseek/deepseek-v4-flash-latest', hint: 'Every reply, their talk on the site and their journal.' },
-  { area: 'models', group: 'Their conversation (OpenRouter)', key: 'JARVIS_REASONING', also: ['WORKSHOP_REASONING'], label: 'Thinking before their first words', kind: 'choice', choices: REASONING, fallback: 'none' },
-  { area: 'models', group: 'Their conversation (OpenRouter)', key: 'JARVIS_TASK_REASONING', label: 'Thinking between tool steps', kind: 'choice', choices: REASONING, fallback: 'low' },
-  { area: 'models', group: 'Their conversation (OpenRouter)', key: 'JARVIS_AVOID_PROVIDERS', label: 'Providers never used', kind: 'list', fallback: 'Relace', hint: 'Comma separated. OpenRouter never sends their tool-using replies to these.' },
+  { area: 'models', group: 'Their conversation', key: 'JARVIS_MODEL', also: ['WORKSHOP_MODEL', 'OPENROUTER_MODEL'], label: 'Model', kind: 'model', fallback: '~deepseek/deepseek-v4-flash-latest', hint: 'Every reply, their talk on the site and their journal.' },
+  { area: 'models', group: 'Their conversation', key: 'JARVIS_REASONING', also: ['WORKSHOP_REASONING'], label: 'Thinking before their first words', kind: 'choice', choices: REASONING, fallback: 'none' },
+  { area: 'models', group: 'Their conversation', key: 'JARVIS_TASK_REASONING', label: 'Thinking between tool steps', kind: 'choice', choices: REASONING, fallback: 'low', hint: 'For OpenRouter models. A model on this PC uses the setting above for the whole reply.' },
+  { area: 'models', group: 'Their conversation', key: 'JARVIS_PROVIDER_ORDER', label: 'Providers tried first', kind: 'list', fallback: '', hint: 'Comma separated, in order. The same company every time keeps the prompt in its cache (cheaper, faster). Empty: CoreWeave then StreamLake on DeepSeek V4 Flash.' },
+  { area: 'models', group: 'Their conversation', key: 'JARVIS_AVOID_PROVIDERS', label: 'Providers never used', kind: 'list', fallback: 'Relace,Cohere', hint: 'Comma separated. OpenRouter never sends their tool-using replies to these.' },
   { area: 'models', group: 'Each reply: first reply, fact check, combined reply', key: 'JARVIS_DRAFT_MODEL', label: 'First reply', kind: 'engine', fallback: '', hint: 'Blank: their conversation model above. An OpenRouter model, or codex / claude for your ChatGPT or Claude plan. On a plan they answer in words only: no tools (the plans\' command-line tools give back text, not tool calls), and nothing is said until the answer is whole.' },
   { area: 'models', group: 'Each reply: first reply, fact check, combined reply', key: 'JARVIS_CHECK_MODEL', label: 'Fact check', kind: 'engine', fallback: '', hint: 'Checks every reply\'s claims against what they were given (the % under each reply). Blank: their conversation model.' },
   { area: 'models', group: 'Each reply: first reply, fact check, combined reply', key: 'JARVIS_REVISE_MODEL', label: 'Combined reply', kind: 'engine', fallback: '', hint: 'Writes the one answer from their first reply and its check, when Revised reply is on (Settings / General). Blank: their conversation model.' },
+  { area: 'models', group: 'Work behind the replies', key: 'JARVIS_BACKGROUND_MODEL', label: 'Background writing', kind: 'local', fallback: '', hint: 'Planning projects, research write-ups, memory filing, background thinking, song words. Blank: your subscriptions.' },
+  { area: 'models', group: 'Work behind the replies', key: 'JARVIS_WORKER_MODEL', label: 'Project steps', kind: 'local', fallback: '', hint: 'Does the steps of a project with commands and files on this PC. Blank: your subscriptions. It needs a model that can use tools.' },
+  { area: 'models', group: 'Work behind the replies', key: 'JARVIS_LOOK_MODEL', label: 'Looking at the screen', kind: 'local', fallback: '', hint: 'Reads the pictures when they look at your screen. Blank: your subscriptions. It needs a model that sees.' },
+  { area: 'models', group: 'Work behind the replies', key: 'JARVIS_FEELINGS_MODEL', label: 'How each line strikes them', kind: 'local', fallback: '', hint: 'Reads every line they hear for their pressure. Blank: NVIDIA, with Groq behind it.' },
+  { area: 'models', group: 'Work behind the replies', key: 'JARVIS_LOCAL_CONTEXT', label: 'Room to read in, for models on this PC (tokens)', kind: 'number', fallback: '65536', hint: 'Their instructions, tools and the conversation have to fit in it; past it, the oldest is left out. More takes more graphics memory.' },
   { area: 'models', group: 'Subscriptions (Codex and Claude)', key: 'SUB_ORDER', label: 'Order tried', kind: 'choice', choices: ['codex,claude', 'claude,codex', 'codex', 'claude'], fallback: 'codex,claude', hint: 'Project steps, planning, research write-ups, memory filing and background thinking run on these.' },
   { area: 'models', group: 'Subscriptions (Codex and Claude)', key: 'SUB_QUICK_EFFORT', label: 'Effort for written answers', kind: 'choice', choices: EFFORT, fallback: 'low' },
   { area: 'models', group: 'Subscriptions (Codex and Claude)', key: 'SUB_WORK_EFFORT', label: 'Effort for project steps', kind: 'choice', choices: EFFORT, fallback: 'medium' },
   { area: 'models', group: 'Subscriptions (Codex and Claude)', key: 'SUB_QUICK_TIMEOUT_MIN', label: 'Written answer time limit (minutes)', kind: 'number', fallback: '10' },
   { area: 'models', group: 'Subscriptions (Codex and Claude)', key: 'SUB_WORK_TIMEOUT_MIN', label: 'Project step time limit (minutes)', kind: 'number', fallback: '180' },
+  { area: 'models', group: 'Hearing', key: 'STT_PROVIDER', label: 'Who hears first', kind: 'choice', choices: ['groq', 'local'], fallback: 'groq', hint: 'groq: Groq\'s Whisper, with the one on this PC behind it. local: only the Whisper on this PC.' },
   { area: 'models', group: 'Hearing', key: 'GROQ_STT_MODEL', label: 'Groq Whisper model', kind: 'text', fallback: 'whisper-large-v3-turbo' },
   { area: 'models', group: 'Hearing', key: 'WHISPER_MODEL', label: 'Local Whisper (backup ear)', kind: 'text', fallback: 'onnx-community/whisper-large-v3-turbo' },
   { area: 'models', group: 'Hearing', key: 'WHISPER_DEVICE', label: 'Local Whisper runs on', kind: 'choice', choices: ['auto', 'dml', 'cpu'], fallback: 'auto', hint: 'dml is the graphics card; auto tries it, then the processor.' },
@@ -111,9 +118,16 @@ function clean(d, raw) {
     return String(Number(v));
   }
   if (d.kind === 'choice' && v !== '' && !d.choices.includes(v)) throw new Error(`${d.label} is one of: ${d.choices.join(', ')}.`);
+  // A model on this PC: "local:<its name in Ollama>", taken by every model setting.
+  if (['engine', 'model', 'local'].includes(d.kind) && /^local:/i.test(v)) {
+    const name = v.slice(6).trim();
+    if (!/^[\w.-]+(\/[\w.-]+)*(:[\w.-]+)?$/.test(name)) throw new Error(`${d.label}: give the model's name as Ollama lists it, like local:gemma4:12b.`);
+    return `local:${name}`;
+  }
+  if (d.kind === 'local' && v !== '') throw new Error(`${d.label} is blank, or a model on this PC like local:gemma4:12b.`);
   if (d.kind === 'engine') {
     if (v === '' || /^(codex|claude)$/i.test(v)) return v.toLowerCase();
-    if (!/^~?[\w.-]+\/[\w.:@-]+$/.test(v)) throw new Error(`${d.label} is blank, codex, claude, or an OpenRouter model id like deepseek/deepseek-v4-flash.`);
+    if (!/^~?[\w.-]+\/[\w.:@-]+$/.test(v)) throw new Error(`${d.label} is blank, codex, claude, a model on this PC like local:gemma4:12b, or an OpenRouter model id like deepseek/deepseek-v4-flash.`);
     return v;
   }
   if (d.kind === 'switch') return /^(1|true|yes|on)$/i.test(v) ? 'true' : 'false';

@@ -1,4 +1,5 @@
 import { config } from './config.js';
+import * as local from './local.js';
 
 // The intake: what a line the assistant hears does to them, read by meaning (never by words), as Amy's intake reads hers
 // (C:\Bots\ai-evolution\brain\amy_intake.py, ported here). The numbers, 0..1, feed the pressure (pressure.js): the
@@ -52,7 +53,8 @@ const KEYS = {
 
 // recent: [[who, text], ...] the lines before it, oldest first.
 export async function read(me, speaker, text, recent = [], timeoutMs = 30_000) {
-  if (!READERS.some((r) => r.key())) throw new Error('NVIDIA_API_KEY and GROQ_API_KEY are both empty in .env');
+  const onPC = local.isLocal(config.local.feelings); // set to a model on this PC: it reads every line, and no one else
+  if (!onPC && !READERS.some((r) => r.key())) throw new Error('NVIDIA_API_KEY and GROQ_API_KEY are both empty in .env');
   const keys = Object.entries(KEYS).map(([k, v]) => `"${k}": ${v.replaceAll('{me}', me)}`).join('\n');
   const system = `You read what a line said in a conversation does to ${me}. Rate each from 0 (not at all) to 1 (clearly), as numbers, from the meaning of the line, not from particular words. Reply with JSON only, every key present:\n{${keys}}`;
   const recentTxt = recent.slice(-6).map(([w, t]) => `${w}: ${String(t).slice(0, 200)}`).join('\n') || '(none)';
@@ -64,6 +66,11 @@ export async function read(me, speaker, text, recent = [], timeoutMs = 30_000) {
   // (a reasoning model that spent its tokens thinking) counts as a failure and goes to the next reader.
   const errors = [];
   let raw = null;
+  if (onPC) {
+    const out = await local.complete(messages, { model: config.local.feelings, maxTokens: 900, temperature: 0.2, json: true, where: 'intake.js' });
+    try { raw = JSON.parse(/\{[\s\S]*\}/.exec(out)[0]); } catch { throw new Error(`${local.label(config.local.feelings)} gave no readable numbers: "${out.slice(0, 80)}"`); }
+    lastReader = local.label(config.local.feelings);
+  }
   for (let round = 0; round < 4 && raw == null; round++) {
     if (round) {
       const back = Math.min(...READERS.filter((r) => r.key()).map((r) => r.restUntil)) - Date.now();

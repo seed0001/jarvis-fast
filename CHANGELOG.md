@@ -3,6 +3,33 @@
 Every release of OpenSteward, newest first. Each one is also on the
 [releases page](https://github.com/seed0001/jarvis-fast/releases) with its installer.
 
+## 1.6.0 (2026-12-21)
+
+**Local models everywhere, a stop that stops, and a much warmer cache.**
+
+- **Models on your own PC.** You can now set every model choice under Settings / Models to a model running in Ollama
+  on this PC ("On this PC…"), as well as OpenRouter.
+- **"Stop" stops.** Lines like "stop", "stop it", "I'm taking it over", "hands off" or "that's enough" end the
+  assistant's speech and work at once in a voice call. "Don't stop now", "can you stop…?" and "stop the music" don't.
+- **No narrating its steps.** Words written in a step that goes on to use tools ("Let me check…") are no longer spoken
+  or kept. Only the answer is said.
+- **Prompt cache.** The parts of the prompt that change every turn now come last, history is trimmed in chunks, and
+  replies stay with the same providers. Later turns read about 95% of the prompt from cache instead of none, so they
+  cost less and come back faster. Analytics shows the cache share. The new `JARVIS_PROVIDER_ORDER` setting chooses
+  which providers are tried first. Cohere is now avoided by default: it dropped parts of tool calls.
+- **Guests ask the owner.** A guest asking for something on the PC no longer gets a refusal or a workaround. The owner
+  is asked right away (out loud in a call, by DM otherwise), and if the owner says yes, it is done as the owner's own
+  request.
+- **Looks before describing.** Reading a picture file now looks at it and describes it honestly, and the assistant
+  doesn't describe how something looks unless it looked.
+- **Screen tasks.** Opening a program is done with a command first. A task you take the mouse back from isn't tried
+  again. A window that closes mid-look no longer ends the task with "The handle is invalid."
+- **Fewer approvals.** Read-only checks (version and import checks, read-only commands) and work in the assistant's
+  own scratch folder (`data\work`) no longer ask.
+- **Hearing under load.** When the local speech model falls behind, the owner's lines go first and stale room lines
+  are dropped.
+- **Knowledge of itself.** A `knowledge` tool reads short notes on how the assistant itself works.
+
 ## 1.5.1 (2026-12-19)
 
 **Models are unloaded when the assistant closes.**

@@ -1,7 +1,9 @@
 import { config, OWNER } from './config.js';
 import { log } from './log.js';
+import * as local from './local.js';
 
-// OpenRouter writes every reply, streamed: in voice the first sentence is spoken while the rest is still being
+// A model set as "local:<name>" runs on this PC through Ollama (local.js); everything below is the same for both.
+// OpenRouter writes every other reply, streamed: in voice the first sentence is spoken while the rest is still being
 // written. Tools are called mid-reply; each one runs and the reply carries on with its result. (The streaming,
 // stall clock and sentence cutting are the workshop's, src/llm.js there.)
 
@@ -65,6 +67,14 @@ const HOLD = /\b(stop|stopping|stopped|won'?t|will not|wait|waiting|hold off|no 
 // and update it." about 30 times over 48 seconds, in one step, no tool called. It's cut off at the repeat, and the assistant is sent
 // back to act (or say they can't).
 const REPEATS = 3;
+// Spoken narration between tool steps. Found 2026-12-20: "Let me..." said out loud 14 times in 5 voice replies ("Got
+// Python and PIL. Let me install the spreadsheet library and build it.", "Installed. Now I'll build..."), despite the
+// prompt's no-narration rule, because every sentence was spoken as it streamed, before anyone knew a tool call followed.
+// Now a round's sentences are held when they announce a step (any round) or come after a tool already ran (rounds 1+);
+// held ones go out when the round ends as the answer (no tool call), or once there is ANSWER_CHARS of it (a preamble
+// before a step is a sentence or two, an answer is longer), and are dropped when the round calls tools.
+const NARRATION = /\b(?:let me|let's (?:see|check|look|get|try|do|pull|open|build|make|find|start|run|go)|now i'll|now i will|first i'll|next i'll|i'll (?:just )?(?:go |now )?(?:check|look|pull|find|search|read|open|run|start|see|get|grab|fetch|make|build|install|write|try|draw|put|render|launch|scan|dig)|i'm going to|i am going to|i'm gonna|one (?:moment|sec(?:ond)?))\b/i;
+const ANSWER_CHARS = 300;
 const LOOPED = '(You were repeating the same sentence and called no tool. Stop announcing. Either call the tool that does it now, or, if you don\'t know where or how, say so plainly in one sentence.)';
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 function sentencesOf(text) { return String(text).split(/(?<=[.!?])\s+/).map(norm).filter((s) => s.split(' ').length >= 4); }
@@ -115,8 +125,15 @@ const lastUser = (messages) => String([...messages].reverse().find((m) => m.role
 // A project worker (projects.js) passes its own rounds (how many tool steps it may take), effort (its reasoning on every
 // step, the first included) and own: true, so its messages array keeps the whole exchange for a follow-up after.
 // model: an OpenRouter model id in place of the conversation model (the first-reply slot, slots.js).
-export async function reply(messages, { tools = [], runTool, onSentence, onTools, signal, actions = [], afterTools, temperature, temps = [], rounds = config.toolRounds, effort: fixedEffort, own = false, where = callerFile(), blockedTold = false, model = config.openrouter.model } = {}) {
+export async function reply(messages, { tools = [], runTool, onSentence, onTools, signal, actions = [], afterTools, temperature, temps = [], rounds = config.toolRounds, effort: fixedEffort, own = false, where = callerFile(), blockedTold = false, model = config.openrouter.model, turnStarted } = {}) {
   if (!own) messages = [...messages];
+  // A local model that can't call tools answers in words only, and is told so.
+  if (tools.length && local.isLocal(model) && !(await local.takesTools(model))) {
+    tools = [];
+    const i = messages.findLastIndex((m) => m.role === 'user');
+    if (i >= 0) messages[i] = { ...messages[i], content: `${messages[i].content}\n\n(This answer is written without your tools: answer in words only, and don't say you did something you didn't do here.)` };
+    messages = messages.filter((m) => m.role !== 'tool' && !(m.role === 'assistant' && m.tool_calls));
+  }
   let full = '';
   let spoke = false;
   let nudged = 0;
@@ -137,14 +154,33 @@ export async function reply(messages, { tools = [], runTool, onSentence, onTools
     const temp = typeof temperature === 'function' ? temperature() : temperature;
     if (Number.isFinite(temp)) temps.push(temp);
     // The first step answers at once; every step after a tool ran is thought through first (config.taskReasoning).
-    const effort = fixedEffort ?? (round === 0 ? config.openrouter.reasoning : config.openrouter.taskReasoning);
+    // A local model keeps one setting for the whole reply: its thinking switch sits at the very start of what it reads,
+    // so changing it partway made it read all 49,000 tokens again (11 s, measured 2026-12-19).
+    const effort = fixedEffort ?? (round === 0 || local.isLocal(model) ? config.openrouter.reasoning : config.openrouter.taskReasoning);
     // The round's own stop, so a reply stuck repeating itself can be cut off mid-stream (see REPEATS).
     const roundCtrl = new AbortController();
     const onOuter = () => roundCtrl.abort();
     signal?.addEventListener('abort', onOuter, { once: true });
     let looped = false;
+    // This round's speech (see NARRATION): held sentences, and whether anything of this round was said.
+    const held = [];
+    let heldChars = 0, holding = false, released = false, spokeRound = false;
+    const sayNow = (sentence) => {
+      if (!sentence || said.has(norm(sentence))) return;
+      said.add(norm(sentence)); spoke = true; spokeRound = true; onSentence(sentence);
+    };
+    const voiceOut = (sentence) => {
+      if (!sentence) return;
+      if (!holding && !released && (round > 0 || NARRATION.test(sentence))) holding = true;
+      if (!holding) return sayNow(sentence);
+      held.push(sentence); heldChars += sentence.length;
+      if (heldChars >= ANSWER_CHARS) { holding = false; released = true; for (const s of held.splice(0)) sayNow(s); }
+    };
+    const flushHeld = () => { for (const s of held.splice(0)) sayNow(s); };
+    const dropHeld = (why) => { if (held.length) log('narration-held', { why, said: false, text: held.splice(0).join(' ').slice(0, 300) }); };
     try {
-      for await (const part of stream(messages, offer ? tools : null, roundCtrl.signal, temp, effort, model, where)) {
+      for await (const part of stream(messages, offer ? tools : null, roundCtrl.signal, temp, effort, model, where, !own, { turnStarted, round })) {
+        if (part.restart) { content = ''; calls = []; continue; } // background work on the local model, started over
         if (part.tool_calls) { calls = part.tool_calls; continue; }
         const chunk = part.content ?? '';
         if (!chunk) continue;
@@ -156,7 +192,7 @@ export async function reply(messages, { tools = [], runTool, onSentence, onTools
         while ((cut = findSentenceEnd(pending, !spoke)) !== -1) {
           const sentence = pending.slice(0, cut).trim();
           pending = pending.slice(cut);
-          if (sentence && !said.has(norm(sentence))) { said.add(norm(sentence)); spoke = true; onSentence(sentence); }
+          voiceOut(sentence);
         }
       }
     } catch (err) {
@@ -168,7 +204,7 @@ export async function reply(messages, { tools = [], runTool, onSentence, onTools
       pending = '';
       log('loop-cut', { message: 'the reply was repeating itself with no tool called: cut off and sent back', text: content.slice(-200) });
     }
-    if (onSentence && !mute && pending.trim() && !said.has(norm(pending))) { said.add(norm(pending)); spoke = true; onSentence(pending.trim()); }
+    if (onSentence && !mute && pending.trim()) voiceOut(pending.trim());
     // The round after a send-back: written again with no step taken, it was said already (voice) and stands in for the
     // first telling in the text; with a step taken, what it says before the step is said already in voice.
     if (mute && ONLY_DONE.test(content)) content = '';
@@ -178,7 +214,9 @@ export async function reply(messages, { tools = [], runTool, onSentence, onTools
       else if (!mute) full += (full ? '\n' : '') + again;
       else full += (full ? '\n' : '') + resent;
       resent = null;
-    } else if (content.trim()) full += (full ? '\n' : '') + content.trim();
+    } else if (content.trim() && !(calls.length && onSentence && !spokeRound)) full += (full ? '\n' : '') + content.trim();
+    // (A voice round that called tools and said nothing out loud was narration: it stays out of the reply's text too,
+    // so memory doesn't keep "Let me..." lines for the model to copy. The model still has it in this turn's messages.)
     // A send-back: kept out of `full` until the next round, and (once something has been said) that round isn't spoken.
     const sendBack = (note, kept = content) => {
       nudged++;
@@ -202,9 +240,11 @@ export async function reply(messages, { tools = [], runTool, onSentence, onTools
     }
     if (calls.length) mute = false; // after this round's tools run, what the assistant says next is new: spoken
     if (!calls.length || signal?.aborted) {
+      if (!signal?.aborted) flushHeld(); // the answer: what was held is said now
       if (own && content.trim()) messages.push({ role: 'assistant', content });
       return { text: full.trim(), actions };
     }
+    dropHeld('tool round');
     calls = calls.map((c, i) => ({ ...c, id: c.id || `call_${round}_${i}` }));
     onTools?.(calls);
     messages.push({ role: 'assistant', content: content || null, tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: c.function })) });
@@ -246,12 +286,14 @@ const refusedNoThinking = (status, text) => status === 400 && !mustThink && /rea
 // temperature: as in reply() (a number or a function read now); undefined sends none.
 // reasoning: an effort (low, medium, high) to think before answering (the project planner, projects.js); default none.
 // model: an OpenRouter model id in place of the conversation model (the claim check's slots, slots.js).
-export async function complete(messages, { maxTokens = 600, timeoutMs = 60_000, temperature, reasoning, model = config.openrouter.model } = {}) {
+export async function complete(messages, { maxTokens = 600, timeoutMs = 60_000, temperature, reasoning, model = config.openrouter.model, waiting = false } = {}) {
+  // waiting: someone is waiting on this one, so on the local model it goes ahead of background work.
+  if (local.isLocal(model)) return local.complete(messages, { model, maxTokens, temperature, effort: reasoning, waiting, where: callerFile() });
   const temp = typeof temperature === 'function' ? temperature() : temperature;
   const asked = Date.now();
   const res = await fetch(`${OPENROUTER}/chat/completions`, {
     method: 'POST', headers: headers(), signal: AbortSignal.timeout(timeoutMs),
-    body: JSON.stringify({ model, messages, max_tokens: maxTokens + (mustThink && !reasoning ? THINK_ROOM : 0), ...(Number.isFinite(temp) && { temperature: temp }), reasoning: thinking(reasoning), usage: { include: true } }),
+    body: JSON.stringify({ model, messages, max_tokens: maxTokens + (mustThink && !reasoning ? THINK_ROOM : 0), ...(Number.isFinite(temp) && { temperature: temp }), reasoning: thinking(reasoning), usage: { include: true }, ...providerFor(model) }),
   });
   if (!res.ok) {
     const why = await res.text().catch(() => '');
@@ -276,9 +318,19 @@ const usageExtras = (u, provider) => ({
   ...(u?.completion_tokens_details?.reasoning_tokens > 0 && { reasoning: u.completion_tokens_details.reasoning_tokens }),
 });
 
+// Which companies serve a call (config.openrouter): the main model goes to the same ones first every time, so their
+// cache keeps the prompt (order); tool-using calls never go to the ones that lose tool calls (avoid).
+function providerFor(model, tools) {
+  const provider = {};
+  if (model === config.openrouter.model && config.openrouter.order.length) Object.assign(provider, { order: config.openrouter.order, allow_fallbacks: true });
+  if (tools?.length && config.openrouter.avoid.length) provider.ignore = config.openrouter.avoid;
+  return Object.keys(provider).length ? { provider } : {};
+}
+
 // Yields { content } pieces, then { tool_calls } once at the end when the model called tools.
 // where: what the call is for (the place of a reply, or the file that asked), kept with what it cost.
-async function* stream(messages, tools, outer, temperature, effort = config.openrouter.reasoning, model = config.openrouter.model, where = '') {
+async function* stream(messages, tools, outer, temperature, effort = config.openrouter.reasoning, model = config.openrouter.model, where = '', waiting = true, turn = {}) {
+  if (local.isLocal(model)) { yield* local.stream(messages, { model, tools, signal: outer, temperature, effort, waiting, where }); return; }
   if (!config.openrouter.apiKey) throw new Error('OPENROUTER_API_KEY is empty in .env');
   const body = {
     model,
@@ -286,7 +338,7 @@ async function* stream(messages, tools, outer, temperature, effort = config.open
     messages,
     ...(Number.isFinite(temperature) && { temperature }),
     ...(tools?.length ? { tools } : {}),
-    ...(tools?.length && config.openrouter.avoid.length ? { provider: { ignore: config.openrouter.avoid } } : {}),
+    ...providerFor(model, tools),
     reasoning: thinking(effort),
     usage: { include: true },
   };
@@ -294,7 +346,7 @@ async function* stream(messages, tools, outer, temperature, effort = config.open
   for (let attempt = 1; ; attempt++) {
     let yielded = false;
     try {
-      for await (const part of watched(body, outer, where)) { yielded = true; yield part; }
+      for await (const part of watched(body, outer, where, turn)) { yielded = true; yield part; }
       return;
     } catch (err) {
       if (!err.stalled || yielded || attempt >= 2) throw err;
@@ -303,7 +355,7 @@ async function* stream(messages, tools, outer, temperature, effort = config.open
   }
 }
 
-async function* watched(body, outer, where = '') {
+async function* watched(body, outer, where = '', turn = {}) {
   const asked = Date.now();
   let firstAt = 0, provider = '';
   const ctrl = new AbortController();
@@ -319,7 +371,7 @@ async function* watched(body, outer, where = '') {
     catch (err) { if (stalled) throw stallError(); throw err; }
     if (!res.ok) {
       const why = await res.text().catch(() => '');
-      if (refusedNoThinking(res.status, why)) { yield* watched({ ...body, reasoning: thinking('none') }, outer, where); return; }
+      if (refusedNoThinking(res.status, why)) { yield* watched({ ...body, reasoning: thinking('none') }, outer, where, turn); return; }
       throw new Error(`OpenRouter answered ${res.status}: ${why.slice(0, 300)}`);
     }
     const calls = [];
@@ -352,7 +404,7 @@ async function* watched(body, outer, where = '') {
             if (tc.function?.arguments) c.function.arguments += tc.function.arguments;
           }
           if (delta.content) yield { content: delta.content };
-          if (chunk.usage) log('spend', { model: body.model, prompt: chunk.usage.prompt_tokens, completion: chunk.usage.completion_tokens, cost: chunk.usage.cost, ...(body.temperature != null && { temperature: body.temperature }), ...(where && { for: where }), ms: Date.now() - asked, ...(firstAt && { ttft: firstAt - asked }), ...usageExtras(chunk.usage, provider) });
+          if (chunk.usage) log('spend', { model: body.model, prompt: chunk.usage.prompt_tokens, completion: chunk.usage.completion_tokens, cost: chunk.usage.cost, ...(turn.turnStarted != null && turn), ...(body.temperature != null && { temperature: body.temperature }), ...(where && { for: where }), ms: Date.now() - asked, ...(firstAt && { ttft: firstAt - asked }), ...usageExtras(chunk.usage, provider) });
         }
       }
     } catch (err) { if (stalled) throw stallError(); throw err; }

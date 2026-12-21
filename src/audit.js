@@ -112,7 +112,7 @@ function deskWhat(r) {
 
 // Calls that only look; everything else changed something (amy_training's compile, make and the rest are changes too).
 const LOOKS = new Set(['read_file', 'list_dir', 'processes', 'system_status', 'job_status', 'web_search', 'read_page', 'paper_search',
-  'read_paper', 'github', 'reports', 'recall', 'mind', 'amy_training_status', 'audit_log']);
+  'read_paper', 'github', 'reports', 'recall', 'mind', 'amy_training_status', 'audit_log', 'knowledge']);
 const isLook = (e) => e.from !== 'desk' && (LOOKS.has(e.action)
   || (e.action === 'run_command' && readOnlyCommand(e.args?.command))
   || (e.action === 'profile' && (e.args?.action === 'list' || e.args?.action === 'people'))
@@ -155,6 +155,15 @@ export function recentBlock({ changes = 25, changeHours = 48, looks = 6, lookMin
 }
 
 // The audit_log tool: search it.
+export function promptSummary() {
+  const cutoff = Date.now() - 48 * 3600_000;
+  const recent = entries().filter((entry) => CHANGE(entry) && entry.at >= cutoff);
+  const latest = recent.slice(-6);
+  const lines = latest.map((entry) =>
+    `[${clock(entry.at)}] ${one(entry.who, 48)} · ${one(entry.action, 64)} · ${entry.outcome} · ${one(entry.what, 100)}`);
+  return [`${recent.length} recorded changes or attempts in the last 48 hours. Showing ${latest.length}.`, ...lines].join('\n');
+}
+
 export function auditTool({ find = '', who = '', hours, limit = 30, only = 'all' } = {}) {
   let all = entries();
   if (hours) all = all.filter((e) => Date.now() - e.at < Number(hours) * 3600_000);

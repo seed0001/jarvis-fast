@@ -38,7 +38,11 @@ const NO_BASH ='Not run: on this PC commands are done before the screen is used.
 // The rest (2026-12-17): asked to look or read, it clicked and pressed keys to "look"; and a Discord stream of Draco's
 // Ubuntu desktop on Travis's screen was worked as if it were this PC (the Windows key, "Activities"). Looking has its
 // own way with no hands now (look.js); this is the net for a look that still reaches the screen model.
-const WINDOWS_NOTE = 'This is a Windows 11 PC, not Ubuntu: there is no Ctrl+Alt+T shortcut and no top bar menu. Only the window in the picture is shown. If the task only asks to look, see, read, check or describe, do not click, type, scroll or press keys: terminate at once with what you see in msg_to_user. A window showing another computer\'s screen (a Discord stream or screen share, a video call, a remote desktop, a video) is only a picture of that computer: never click, type or press keys on it to work that computer.';
+// A window gone under the helper (closed, or Windows' Search shutting after a pick): see #look.
+const GONE_WINDOW = /handle is invalid|invalid window handle|window (?:is )?(?:gone|closed)/i;
+// (2026-12-20: with the old note it still hunted for "Activities" and an app grid, pressed alt+F2 and opened Photos'
+// Edit, Codex and Xbox looking for Paint: how a program is opened on Windows is now said outright.)
+const WINDOWS_NOTE = 'This is a Windows 11 PC, not Ubuntu: there is no Ctrl+Alt+T shortcut, no top bar menu, no Activities button, no app grid and no alt+F2. To open a program, press the Windows key (key super), type its name, wait a moment, then press Enter. Only the window in the picture is shown. If the task only asks to look, see, read, check or describe, do not click, type, scroll or press keys: terminate at once with what you see in msg_to_user. A window showing another computer\'s screen (a Discord stream or screen share, a video call, a remote desktop, a video) is only a picture of that computer: never click, type or press keys on it to work that computer.';
 const KEYS = { arrowdown: 'down', arrowup: 'up', arrowleft: 'left', arrowright: 'right', control: 'ctrl', return: 'enter', escape: 'esc',
   cmd: 'win', command: 'win', meta: 'win', super: 'win', option: 'alt', del: 'delete', pgdn: 'pagedown', pgup: 'pageup' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -179,7 +183,7 @@ export class MageAgent extends EventEmitter {
           }
           this.emit('step', round.steps.at(-1));
         }
-        round.settle = await this.#settle();
+        round.settle = await this.#settle().catch((e) => { if (GONE_WINDOW.test(String(e?.message))) return { moved: true, gone: true }; throw e; });
         if (round.steps.some((s) => s.stopped)) { result = { ok: false, stopped: this.stopped ?? round.steps.find((s) => s.stopped).note }; break; }
         // Going round in circles: tested 2026-12-16, "open the Home tab" clicked one spot four rounds running with
         // nothing to show for it. A round that changed nothing on the screen is told so with its next picture. A click
@@ -220,9 +224,22 @@ export class MageAgent extends EventEmitter {
   // ---------------- eyes ----------------
   // A picture of the window in front, scaled to fit 1920x1080. When nothing usable is in front (the desktop, a tiny
   // window), the whole screen.
+  // A window that closes while it is being looked at (Windows' Search, which shuts the moment an app is picked from it)
+  // answers "The handle is invalid." Found 2026-12-20: that ended a whole task as an error right after the click that
+  // opened Paint. Now it looks again a moment later, and at the whole screen if the window in front still can't be read.
   async #look() {
+    try { return await this.#lookOnce(); }
+    catch (e) {
+      if (!GONE_WINDOW.test(String(e?.message))) throw e;
+      await new Promise((r) => setTimeout(r, 400));
+      try { return await this.#lookOnce(); }
+      catch (e2) { if (!GONE_WINDOW.test(String(e2?.message))) throw e2; return this.#lookOnce(true); }
+    }
+  }
+
+  async #lookOnce(wholeScreen = false) {
     const { eh } = this;
-    const front = await eh.front();
+    const front = wholeScreen ? null : await eh.front();
     let region = front?.rect ? clip(front.rect, await this.#screen()) : null;
     if (!region || region[2] < 200 || region[3] < 150) region = await this.#screen();
     const [, , w, h] = region;

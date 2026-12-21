@@ -23,11 +23,17 @@ and voice change live.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `JARVIS_MODEL` | `~deepseek/deepseek-v4-flash-latest` | Conversation model on OpenRouter |
+| `JARVIS_MODEL` | `~deepseek/deepseek-v4-flash-latest` | Conversation model: an OpenRouter model id, or `local:<name>` for a model in Ollama on this PC |
 | `JARVIS_REASONING` | `none` | Reasoning effort for the first step of a reply |
 | `JARVIS_TASK_REASONING` | `low` | Reasoning effort once tools are running |
-| `JARVIS_AVOID_PROVIDERS` | `Relace` | OpenRouter providers to skip |
-| `JARVIS_DRAFT_MODEL`, `JARVIS_CHECK_MODEL`, `JARVIS_REVISE_MODEL` | blank | Reply slots: blank, an OpenRouter model id, `codex` or `claude` |
+| `JARVIS_AVOID_PROVIDERS` | `Relace,Cohere` | OpenRouter providers to skip (both lose parts of tool calls) |
+| `JARVIS_PROVIDER_ORDER` | `CoreWeave,StreamLake` on DeepSeek V4 Flash, none otherwise | OpenRouter providers tried first, in order, so the same company's cache keeps the prompt |
+| `JARVIS_DRAFT_MODEL`, `JARVIS_CHECK_MODEL`, `JARVIS_REVISE_MODEL` | blank | Reply slots: blank, an OpenRouter model id, `local:<name>`, `codex` or `claude` |
+| `JARVIS_BACKGROUND_MODEL` | blank (subscriptions) | `local:<name>` for planning, research write-ups, memory filing, background thinking and song words |
+| `JARVIS_WORKER_MODEL` | blank (subscriptions) | `local:<name>` for project steps; the model must take tools |
+| `JARVIS_LOOK_MODEL` | blank (subscriptions) | `local:<name>` for looking at the screen; the model must take pictures |
+| `JARVIS_FEELINGS_MODEL` | blank (NVIDIA, then Groq) | `local:<name>` for reading how each line strikes them |
+| `JARVIS_LOCAL_CONTEXT` | `65536` | Tokens a local model is given to read in |
 | `JARVIS_REVISED_REPLY` | off | Fact-check each reply and send one combined, revised answer |
 | `SUB_ORDER` | `codex,claude` | Order of subscriptions for background work |
 
@@ -36,6 +42,7 @@ and voice change live.
 | Variable | Default | Description |
 | --- | --- | --- |
 | `GROQ_API_KEY` | | Groq key for speech-to-text |
+| `STT_PROVIDER` | `groq` | `groq` (local Whisper behind it) or `local` (only the Whisper on this PC) |
 | `GROQ_STT_MODEL` | `whisper-large-v3-turbo` | Groq transcription model |
 | `WHISPER_MODEL`, `WHISPER_DEVICE` | `onnx-community/whisper-large-v3-turbo`, `auto` | Local fallback ear |
 | `FISH_API_KEY`, `FISH_TTS_MODEL`, `FISH_LANGUAGE` | | Fish Audio speech |

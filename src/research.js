@@ -63,6 +63,9 @@ export async function webSearch({ query, topic = 'general', time_range, max_resu
 export async function readPage({ url, part = 1 }) {
   const u = String(url ?? '').trim();
   if (!u) return 'Error: no url given.';
+  // Web pages only. Found 2026-12-20: a guest's turn asked it for file:///C:/Bots/... (the scripts on this PC), and each
+  // went to Tavily (refused there, then tried directly). Files on the PC are read with read_file, and a guest can't.
+  if (!/^https?:\/\//i.test(u) && !u.startsWith('search:')) return 'Error: read_page reads web pages (http or https addresses) only. A file on this PC is read with read_file.';
   let text = cached(u);
   if (text == null && u.startsWith('search:')) return 'Error: that search has expired; search again.';
   if (text == null) {

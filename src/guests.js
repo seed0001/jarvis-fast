@@ -94,7 +94,7 @@ const PROJECT_LOOK = new Set(['plan', 'list', 'status', 'show']);
 export const GUEST_TOOL_NAMES = new Set([...GUEST_YES, 'music', 'project', 'voice']);
 
 export function guestAccess(tool, args = {}) {
-  if (GUEST_YES.has(tool)) return 'yes';
+  if (GUEST_YES.has(tool) || tool === 'ask_owner') return 'yes'; // ask_owner: asking Travis is all it does (tools.js)
   if (tool === 'music') return MUSIC_NO.has(args.action) ? 'no' : 'yes';
   if (tool === 'project') return PROJECT_LOOK.has(args.action) ? 'yes' : 'owner';
   // Into Travis's voice call, so they can hear the music they asked for. Taking the assistant out of it is Travis's.

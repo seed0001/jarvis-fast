@@ -13,7 +13,7 @@
     if (s.kind === 'choice') return el('select.field', { 'aria-label': s.label }, el('option', { value: '', text: s.from && s.from !== s.key ? `as ${s.from} says (${s.value})` : `default (${s.fallback || 'blank'})` }), ...s.choices.map((c) => el('option', { value: c, text: c, selected: c === s.value && s.from === s.key })));
     if (s.kind === 'switch') return el('select.field', { 'aria-label': s.label }, el('option', { value: 'true', text: 'On', selected: /^(1|true|yes|on)$/i.test(s.value) }), el('option', { value: 'false', text: 'Off', selected: !/^(1|true|yes|on)$/i.test(s.value) }));
     if (s.kind === 'secret') return el('input.field', { type: 'password', autocomplete: 'off', placeholder: s.set ? 'Paste a new key to replace it' : 'Paste the key', 'aria-label': `${s.label} key` });
-    return el('input.field', { type: s.kind === 'number' ? 'number' : 'text', min: s.kind === 'number' ? 0 : null, value: s.from === s.key ? s.value : '', placeholder: s.from && s.from !== s.key ? `${s.value} (from ${s.from})` : s.fallback ? `default: ${s.fallback}` : s.kind === 'engine' ? 'blank: their conversation model' : '', 'aria-label': s.label });
+    return el('input.field', { type: s.kind === 'number' ? 'number' : 'text', min: s.kind === 'number' ? 0 : null, value: s.from === s.key ? s.value : '', placeholder: s.from && s.from !== s.key ? `${s.value} (from ${s.from})` : s.fallback ? `default: ${s.fallback}` : s.kind === 'engine' ? 'blank: their conversation model' : s.kind === 'local' ? 'blank: as always' : '', 'aria-label': s.label });
   }
 
   function row(s, after, extra) {

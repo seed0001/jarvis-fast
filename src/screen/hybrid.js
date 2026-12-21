@@ -92,6 +92,15 @@ export class Hybrid {
     return `Not done. ${notes.join(' | ')}`;
   }
 
+  /** Opens something by command before the rest of a task (screen.js doTask "open"): { ok, text }. */
+  async openFirst(command) {
+    const ts = performance.now();
+    let r;
+    try { r = await this.#command(String(command)); } catch (e) { r = { ok: false, text: e.message }; }
+    this.log('hybrid', { message: `opened first by command in ${((performance.now() - ts) / 1000).toFixed(1)} s: ${r.ok ? 'ok' : r.text}` });
+    return r;
+  }
+
   // ---------------- learning ----------------
   #estimate(vec, channel) {
     const prior = PRIOR[channel];

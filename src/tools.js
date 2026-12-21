@@ -22,6 +22,7 @@ import * as machine from './machine.js';
 import * as guests from './guests.js';
 import * as screen from './screen.js';
 import * as appButtons from './screen/app-buttons.js';
+import { ask as askEyes } from './subscriptions.js';
 appButtons.setOverlay(() => screen.overlayNow());
 appButtons.setRecording(() => screen.isRecording());
 import { EMAIL_TOOL, emailTool } from './gmail.js';
@@ -29,6 +30,7 @@ import { GOOGLE_TOOL, googleTool } from './google.js';
 import { HYBRID_AGENT_TOOL, hybridAgentTool } from './hybrid-link.js';
 import { UPDATE_TOOL, updateTool } from './updater.js';
 import { ANALYTICS_TOOL, analyticsTool } from './analytics-report.js';
+import { KNOWLEDGE_TOOL, knowledgeTool } from './knowledge.js';
 
 // Full control of this PC: any command, any file, any process, and background jobs (trainings) that keep running
 // when the assistant restarts. Everything runs as the Windows user the bot runs as.
@@ -175,10 +177,23 @@ async function stopJob({ id }) {
 
 // ---- Files ----
 
-function readFile({ path: p, offset = 1, limit = 400 }) {
+// A picture is looked at, not read as text (2026-12-20: the assistant called a cartoon turtle it drew "realistic, the
+// real deal" and described the dog's "fur texture" without ever seeing either; the turtle's light rays had come out as
+// solid white wedges). Read by Travis's subscriptions, as screen look is.
+const PICTURE = /\.(png|jpe?g|gif|webp|bmp)$/i;
+async function viewPicture(file, question, signal) {
+  const ask = String(question ?? '').trim() || 'Describe this picture plainly: what it shows, how detailed or realistic it really looks (photo, painting, cartoon, simple shapes), and anything wrong with it (glitches, parts missing, things drawn wrong).';
+  const text = await askEyes([
+    { role: 'system', content: `You are ${NAME}'s eyes. Say only what you can see in the picture, plainly and honestly; never flatter it. No markdown.` },
+    { role: 'user', content: ask },
+  ], { images: [file], signal, timeoutMs: 3 * 60_000, what: 'picture look' });
+  return `${file} (a picture, looked at):\n${text.trim()}`;
+}
+async function readFile({ path: p, offset = 1, limit = 400, question }, ctx = {}) {
   const file = resolvePath(p);
   const st = statSync(file);
   if (st.isDirectory()) return listDir({ path: file });
+  if (PICTURE.test(file)) return viewPicture(file, question, ctx.signal);
   if (st.size > 50 * 1024 * 1024) return `${file} is ${(st.size / 1048576).toFixed(0)} MB: too big to read whole. Use run_command (Get-Content -Tail, Select-String) for a part of it.`;
   const all = readFileSync(file, 'utf8').split('\n');
   const from = Math.max(1, Number(offset) || 1);
@@ -237,7 +252,7 @@ export const TOOLS = [
   fn('start_job', 'Start a long command in the background (a training run, a server, a download). It keeps running on its own, even through a bot restart; its output goes to a log you read with job_status.', { name: S('Short name for it, e.g. "ai-evolution shared training"'), command: S('The PowerShell command'), purpose: S(PURPOSE), cwd: S('Folder to run it in') }, ['command', 'purpose', 'cwd']),
   fn('job_status', 'Background jobs: with no id, the list and whether each is running; with an id, its state and the last lines of its output (training progress, loss, errors).', { id: N('Job number'), lines: N('How many output lines (default 30)') }),
   fn('stop_job', 'Stop a background job and everything it started.', { id: N('Job number') }, ['id']),
-  fn('read_file', 'Read a text file, with line numbers.', { path: S('File path (absolute, or relative to this bot\'s folder)'), offset: N('First line (default 1)'), limit: N('How many lines (default 400)') }, ['path']),
+  fn('read_file', 'Read a text file, with line numbers. A picture (.png, .jpg, .gif, .webp, .bmp) is looked at instead and described honestly: before you tell anyone what a picture you made or opened looks like, read_file it.', { path: S('File path (absolute, or relative to this bot\'s folder)'), offset: N('First line (default 1)'), limit: N('How many lines (default 400)'), question: S('For a picture: what to check in it (default: what it shows, how realistic it looks, what is wrong with it)') }, ['path']),
   fn('write_file', 'Write a whole file (made if it doesn\'t exist; folders too).', { path: S('File path'), content: S('The full new content') }, ['path', 'content']),
   fn('edit_file', 'Replace exact text in a file.', { path: S('File path'), old_text: S('The exact text that is there now'), new_text: S('What replaces it'), all: { type: 'boolean', description: 'Replace every place it appears' } }, ['path', 'old_text', 'new_text']),
   fn('list_dir', 'List a folder: names, sizes, dates.', { path: S('Folder path') }, ['path']),
@@ -315,12 +330,41 @@ export const TOOLS = [
   fn('restart_self','Restart this bot (it is brought back within seconds). Background jobs keep running.'),
   UPDATE_TOOL,
   ANALYTICS_TOOL,
-  fn('audit_log', 'Your audit log: every action you took (every tool call, written when it started and when it ended, with who let it run and the line of ' + OWNER + '\'s it was for), every call ' + OWNER + ' or the gate stopped, and everything anyone else did to Amy through her desk (with who). The last 48 hours of changes are already in front of you each turn; use this to look further back or search. Before you tell ' + OWNER + ' you did or didn\'t do something, this is the record.', { find: S('Words to look for (in the action, its details, ' + OWNER + '\'s line or the result)'), who: S('Only actions by, or let run by, this person (' + NAME + ', ' + OWNER + ', someone at the PC)'), hours: N('Only the last this many hours'), only: { type: 'string', enum: ['all', 'changes', 'unfinished'], description: 'changes: leave out calls that only looked; unfinished: ones still running or that never finished' }, limit: N('How many (default 30, newest last)') }),
+  KNOWLEDGE_TOOL,
+  fn('audit_log', 'Your audit log: every action you took (every tool call, written when it started and when it ended, with who let it run and the line of ' + OWNER + '\'s it was for), every call ' + OWNER + ' or the gate stopped, and everything anyone else did to Amy through her desk (with who). A brief audit summary is shown each turn. Use this tool for recorded details or to search earlier actions. Before you tell ' + OWNER + ' you did or didn\'t do something, this is the record.', { find: S('Words to look for (in the action, its details, ' + OWNER + '\'s line or the result)'), who: S('Only actions by, or let run by, this person (' + NAME + ', ' + OWNER + ', someone at the PC)'), hours: N('Only the last this many hours'), only: { type: 'string', enum: ['all', 'changes', 'unfinished'], description: 'changes: leave out calls that only looked; unfinished: ones still running or that never finished' }, limit: N('How many (default 30, newest last)') }),
 ];
 
 // The tools offered in a guest's turn (guests.js): only these are shown to the model, and the runner below refuses
 // anything else a guest's turn calls all the same.
-export const GUEST_TOOLS = TOOLS.filter((t) => guests.GUEST_TOOL_NAMES.has(t.function.name));
+// ask_owner is a guest's only: their way to what only Travis can allow (2026-12-20: Synfinite's "it should be like a
+// 2000 pixel picture" got a guest turn with no PC tools, which fired a file:// read_page and a "placeholder" GitHub
+// lookup, said "Let me rebuild it at 2048" three times, then said it couldn't).
+const ASK_OWNER_TOOL = fn('ask_owner', `For a guest's request that only ${OWNER} can allow: anything on ${OWNER}'s PC (files, commands, scripts, building or making something on it, the screen, apps) or anything else your guest tools can't do. Give what they want in a few plain words. ${OWNER} is asked right away (out loud in the call, or by DM); if ${OWNER} says yes, it is done straight after as ${OWNER}'s own request. Call it once per request, then tell the guest what came of it in a sentence.`, { request: S('What the guest wants done, in a few words, e.g. "rebuild the turtle picture at 2048 pixels"') }, ['request']);
+export const GUEST_TOOLS = [...TOOLS.filter((t) => guests.GUEST_TOOL_NAMES.has(t.function.name)), ASK_OWNER_TOOL];
+
+// A guest's request put to Travis. In the call (ctx.ownerSay / ctx.ownerTurn from voice/call.js) they're asked out loud
+// through the approval gate's queue and their yes starts a turn of theirs for it; anywhere else, a DM with buttons, and
+// a yes there is told to the guest (Travis then says to do it).
+async function askOwnerTool({ request } = {}, ctx = {}) {
+  // (The model tends to end it with its own "Can I do it?": the question is asked once, below.)
+  const want = String(request ?? '').replace(/\s+/g, ' ').trim().slice(0, 300)
+    .replace(/[\s.]*(?:can i do (?:it|that|this)|is that ok(?:ay)?|ok(?:ay)?|go ahead|should i)\s*\?*\s*$/i, '').replace(/[\s.?!]+$/, '');
+  if (!want) return 'Error: say what they want, in a few words.';
+  const who = ctx.guest?.name ?? 'Someone';
+  // One no per turn is the answer: tested 2026-12-20, after Travis's no to "open Paint and draw a cat" it asked him
+  // again at once with the same thing done another way.
+  if (ctx.signal && saidNo.has(ctx.signal)) return `[${OWNER} already said no in this turn. Don't ask again; tell ${who} in a sentence.]`;
+  const no = (r) => { if (ctx.signal) saidNo.add(ctx.signal); return r; };
+  if (ctx.ownerSay && ctx.ownerTurn) {
+    const a = await reflex.askOwnerOutLoud(`Sir, ${who} asks: ${want}. Go ahead?`, { place: 'voice', say: ctx.ownerSay, signal: ctx.signal });
+    if (a.decision === 'approve') { ctx.ownerTurn(`(${OWNER} said yes, out loud, to ${who}'s request:) ${want}`); return `[${OWNER} said yes. It is being done next, as ${OWNER}'s request. Tell ${who} in a few words.]`; }
+    if (a.decision === 'redirect') { ctx.ownerTurn(`(${who} asked: ${want}. ${OWNER} said instead:) ${a.redirect}`); return `[${OWNER} said to do this instead: ${a.redirect}. It is being done next. Tell ${who} in a few words.]`; }
+    return no(`[${OWNER} ${a.timedOut ? 'didn\'t answer, so it isn\'t done' : `said no${a.reason ? ` (${a.reason})` : ''}`}. Don't offer another way to do it. Tell ${who} in a sentence.]`);
+  }
+  const yes = await guests.askOwner(`**${who}** asked me to: ${want}\nTheir words: "${String(ctx.heard ?? '').slice(0, 300)}"`);
+  return yes ? `[${OWNER} said yes by DM, but it starts when ${OWNER} tells you to do it. Tell ${who} it's with ${OWNER}.]` : no(`[${OWNER} said no, or didn't answer. Tell ${who} in a sentence.]`);
+}
+const saidNo = new WeakSet(); // turns (by their stop signal) in which Travis said no to a guest's ask
 
 // ---- Memory tools ----
 function profileTool({ action, person, fact, find, to, category = 'other' }) {
@@ -387,12 +431,14 @@ export function makeRunner(extra = {}) {
     music: musicTool,
     project: projects.projectTool,
     guests: guests.guestsTool,
+    ask_owner: askOwnerTool,
     screen: screen.screenTool, workflow: screen.workflowTool, app: appButtons.appTool,
     email: emailTool,
     google: googleTool,
     hybrid_agent: hybridAgentTool,
     update: updateTool,
     analytics: analyticsTool,
+    knowledge: knowledgeTool,
     ...extra,
   };
   // Every call goes in the audit log (audit.js): written when it starts, so one that never comes back still shows, and
@@ -411,7 +457,7 @@ export function makeRunner(extra = {}) {
         reflex.skip(ctx.round);
         audit.event({ who, action: name, what: whatOf(name, args ?? {}, reflex.describe(name, args ?? {})), outcome: 'refused', result: `not run: ${ctx.guest.name} is a guest`, because: ctx.heard });
         log('tool', { tool: name, args, gated: true, guest: ctx.guest.name, text: 'guest: not allowed' });
-        return `[Not run: ${name}${args?.action ? ` ${args.action}` : ''} is ${OWNER}'s only.${ctx.guest.name} is a guest: guests can talk with you and ask for music, web searches, research and projects, never anything that changes this PC. Tell them so.]`;
+        return `[Not run: ${name}${args?.action ? ` ${args.action}` : ''} is ${OWNER}'s only.${ctx.guest.name} is a guest: guests can talk with you and ask for music, web searches, research and projects, never anything that changes this PC. If they want it done, call ask_owner with what they want; otherwise tell them so.]`;
       }
       if (access === 'owner') {
         reflex.skip(ctx.round);
@@ -434,8 +480,10 @@ export function makeRunner(extra = {}) {
     const did = audit.begin({ who, action: name, what, args, approved: gate.by, because: ctx.heard });
     try {
       const out = await h(args ?? {}, ctx);
-      log('tool', { tool: name, args, ms: Date.now() - started, text: String(out).slice(0, 300) });
-      audit.end(did, { outcome: /^Error\b/.test(String(out)) ? 'failed' : 'done', result: out });
+      const failed = /^Error\b/.test(String(out));
+      const recorded = name === 'knowledge' && !failed ? 'Knowledge lookup completed.' : out;
+      log('tool', { tool: name, args, ms: Date.now() - started, text: String(recorded).slice(0, 300) });
+      audit.end(did, { outcome: failed ? 'failed' : 'done', result: recorded });
       if (/^Error\b/.test(String(out))) screen.rimIssue(); // the rim round the screen goes red for a moment
       return out;
     } catch (err) {

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { log } from './log.js';
+import * as local from './local.js';
 import { NAME, NAME_RE, OWNER, config } from './config.js';
 import { EyesHands } from './screen/eyes-hands.js';
 import { Planner, PLANNER } from './screen/planner.js';
@@ -98,6 +99,8 @@ async function hands() {
 
 async function theAgent() {
   await hands();
+  // The planner needs the card: a chat model of ours loaded in Ollama makes room (it loads again at its next answer).
+  if (!planner) await local.unload();
   planner ??= new Planner();
   clearTimeout(idleTimer);
   // The card is the planner's while it is loaded: local Whisper hears on the CPU meanwhile (voice/whisper-local.js).
@@ -150,12 +153,34 @@ function theHybrid() {
   return hybrid;
 }
 
-async function doTask({ task, command, click, kind, teach = false }, ctx = {}) {
+// The owner's line a screen task was stopped on by their own hands (mouse moved, Esc twice). Found 2026-12-20: stopped
+// by the mouse, the same "draw a turtle in Paint" was sent again 5 times in a row, 1 to 6 s apart, while Travis said
+// "It's me. Leave it alone." Until they say something new, no other screen task starts for that line.
+let handsOnFor = null;
+const tookOver = (text) => /you moved the mouse|pressed Esc twice/i.test(String(text));
+
+async function doTask({ task, command, click, kind, open, teach = false }, ctx = {}) {
   // A command or a click alone is the task too (found 2026-12-17: "pull up Facebook" came with a command and no task,
   // and was refused).
   task = String(task ?? '').trim() || String(click ?? '').trim() || String(command ?? '').trim();
   if (!task) return 'Error: no task given.';
   if (busyWith) return `Error: busy with ${busyWith}; stop it first (screen stop).`;
+  if (handsOnFor && ctx.heard && ctx.heard === handsOnFor) return `Not started: ${OWNER} took the mouse back on this request. Don't try again: tell them it stopped, and wait until they say to go.`;
+  const result = await doTaskNow({ task, command, click, kind, open, teach }, ctx);
+  if (tookOver(result) && ctx.heard) handsOnFor = ctx.heard;
+  return tookOver(result) ? `${result} ${OWNER} took over with their own hands: don't try again; tell them it stopped and wait until they say to go.` : result;
+}
+
+async function doTaskNow({ task, command, click, kind, open, teach = false }, ctx = {}) {
+  // Something to open first (a program, file, folder or page): always a command, never the screen model. Found
+  // 2026-12-20: "Open Paint and draw a turtle" went whole to the screen model (Mage, trained on Ubuntu), which hunted
+  // for "Activities" and an app grid for 47 s and opened Photos, Codex and Xbox; "open the image" took 15 rounds and
+  // failed where Start-Process took 0.3 s. Opened, the rest of the task is done in it the usual way.
+  if (open && String(open).trim() && !teach) {
+    const opened = await theHybrid().openFirst(String(open));
+    if (!opened.ok) return `Not done: opening it failed: ${opened.text}`;
+    if (ctx.signal?.aborted) return `Stopped after opening it: ${OWNER} spoke.`;
+  }
   // During a recording the assistant's work is recorded too: Travis records workflows where both of them do steps (2026-12-17:
   // "we're both going to be doing the steps for this one ... record all the steps into one workflow"). It used to be
   // refused here, so the assistant fell back to run_command and Travis had to okay every step.
@@ -212,7 +237,7 @@ export async function screenTool(args = {}, ctx = {}) {
       try { return await look(await hands(), q, { signal: ctx.signal }); }
       catch (e) { log('error', { where: 'screen look', message: e.message }); return `Error: could not look at the screen: ${e.message}. Nothing was clicked or moved.`; }
     }
-    case 'do': return doTask({ task: args.task, command: args.command, click: args.click, kind: args.kind }, ctx);
+    case 'do': return doTask({ task: args.task, command: args.command, click: args.click, kind: args.kind, open: args.open }, ctx);
     case 'teach': return doTask({ task: args.task, teach: true }, ctx);
     case 'stop': {
       if (agent?.running) { agent.stopped = `${OWNER} told it to stop`; agent.abort?.abort(); }
@@ -477,12 +502,13 @@ export function shutdown() {
 
 // ---------------------------------------------------------------- the tools the model sees
 const S = (description) => ({ type: 'string', description });
-export const SCREEN_TOOL = { type: 'function', function: { name: 'screen', description: 'See and do things on this PC for ' + OWNER + '. look: EVERY time they ask what is on the screen, to see, look at, read, check, describe or tell them what something says or shows (a window, a page, an error, a Discord stream or screen share of someone else\'s computer, a video): give "question" in their words. look only takes pictures of the whole screen and reads them; it never clicks, types, scrolls or moves anything. Never use do to look or read: do works the screen with clicks and keys. A stream, screen share, video call or remote desktop shown in a window is only a picture of another computer: look at it, never do on it. do: give the task in their words, AND, whenever one fits, "command": the PowerShell that does it directly, and/or "click": the name of the one thing to click in the window in front. Examples: "search YouTube for lofi" -> command: Start-Process \'https://www.youtube.com/results?search_query=lofi\'; "open my downloads" -> command: Invoke-Item "$HOME\\Downloads"; "how many files are in Downloads" -> command: (Get-ChildItem "$HOME\\Downloads" -File).Count; "open Spotify" -> command: Start-Process spotify:; "open the Videos tab" -> click: Videos, kind: tab; "click Solonaras" -> click: Solonaras. It does the job the way it has learned is fastest for that kind of job (command, click by name, a replay of what worked before, or the screen model looking and clicking), falls back to the next way if one fails, and learns from every try. Give no command or click only when the job needs working the screen by sight (a game, a drawing, something with no name); the screen model then does it. Opening things, clicking and read-only commands need no asking; a command that changes or deletes things asks like run_command. Use it for every "pull up / open / go to / click" ' + OWNER + ' asks for. It marks on the screen what it is about to do; ' + OWNER + ' moving the mouse or pressing Esc twice stops it. teach: when ' + OWNER + ' wants to learn how to do something themselves ("show me how", "teach me"): each step is shown on their screen with a green arrow and said out loud, they do it, and the next step follows. stop: stop what is running on the screen. status: what it is doing, and whether its models are loaded. Use it for things done on the screen and for opening things; for other commands and for files, run_command and the file tools.', parameters: { type: 'object', properties: {
+export const SCREEN_TOOL = { type: 'function', function: { name: 'screen', description: 'See and do things on this PC for ' + OWNER + '. look: EVERY time they ask what is on the screen, to see, look at, read, check, describe or tell them what something says or shows (a window, a page, an error, a Discord stream or screen share of someone else\'s computer, a video): give "question" in their words. look only takes pictures of the whole screen and reads them; it never clicks, types, scrolls or moves anything. Never use do to look or read: do works the screen with clicks and keys. A stream, screen share, video call or remote desktop shown in a window is only a picture of another computer: look at it, never do on it. do: give the task in their words, AND, whenever one fits, "command": the PowerShell that does it directly, and/or "click": the name of the one thing to click in the window in front. Examples: "search YouTube for lofi" -> command: Start-Process \'https://www.youtube.com/results?search_query=lofi\'; "open my downloads" -> command: Invoke-Item "$HOME\\Downloads"; "how many files are in Downloads" -> command: (Get-ChildItem "$HOME\\Downloads" -File).Count; "open Spotify" -> command: Start-Process spotify:; "open the Videos tab" -> click: Videos, kind: tab; "click Solonaras" -> click: Solonaras. It does the job the way it has learned is fastest for that kind of job (command, click by name, a replay of what worked before, or the screen model looking and clicking), falls back to the next way if one fails, and learns from every try. Give no command or click only when the job needs working the screen by sight (a game, a drawing, something with no name); the screen model then does it. The screen model can\'t find and open programs on this PC: opening anything (a program, a file, a folder, a page) is always a command. When the job is to open something and then work in it ("open Paint and draw a turtle", "open the picture and zoom in"), put the opening in "open" (Start-Process mspaint) and the rest in task; when opening it is the whole job, it goes in command. If it says ' + OWNER + ' took over with their own hands (moved the mouse, pressed Esc), it stopped on purpose: don\'t send it again, tell them it stopped and wait for them. Opening things, clicking and read-only commands need no asking; a command that changes or deletes things asks like run_command. Use it for every "pull up / open / go to / click" ' + OWNER + ' asks for. It marks on the screen what it is about to do; ' + OWNER + ' moving the mouse or pressing Esc twice stops it. teach: when ' + OWNER + ' wants to learn how to do something themselves ("show me how", "teach me"): each step is shown on their screen with a green arrow and said out loud, they do it, and the next step follows. stop: stop what is running on the screen. status: what it is doing, and whether its models are loaded. Use it for things done on the screen and for opening things; for other commands and for files, run_command and the file tools.', parameters: { type: 'object', properties: {
   action: { type: 'string', enum: ['look', 'do', 'teach', 'stop', 'status'] },
   question: S('look: what ' + OWNER + ' wants seen or read, in their words (e.g. "what does the error in Draco\'s stream say")'),
   task: S('do/teach: the task, in ' + OWNER + '\'s words, with everything they said about it'),
   command: S('do: PowerShell that does the task directly, when a command can (pages and searches as URLs with Start-Process, programs, folders, ms-settings: pages, file questions). It runs as written.'),
   click: S('do: the name of the one thing to click in the window in front, as it is labeled (a tab, link, button, menu item, video title)'),
+  open: S('do: PowerShell that opens what the task then works in, run first and brought to the front (Start-Process mspaint; Start-Process "C:\\path\\picture.png"; Start-Process \'https://...\'). The screen model never has to find a program itself.'),
   kind: { type: 'string', enum: ['tab', 'link', 'button', 'field', 'menu', 'checkbox', 'option', 'item', 'video', 'image'], description: 'do: what kind of thing "click" is, when two things could share that name' },
 }, required: ['action'] } } };
 

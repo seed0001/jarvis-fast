@@ -155,7 +155,7 @@ class Call {
     const member = this.guild.members.cache.get(userId) ?? (await this.guild.members.fetch(userId).catch(() => null));
     const who = owner ? OWNER : (member?.displayName ?? 'Someone');
     let text;
-    try { text = await hear(pcm); }
+    try { text = await hear(pcm, { owner }); }
     catch (err) { log('error', { where: 'hearing', who, message: err.message }); if (owner) this.post(`🔇 Couldn't hear that: ${err.message}`); return; }
     const sttMs = Math.round(performance.now() - endedAt);
     if (!text || this.gone) return;
@@ -177,6 +177,20 @@ class Call {
       if (forMusic) stopMusic();
       else { this.stopTalking('told to stop'); this.work?.ctrl.abort(); }
       log('heard', { who, text, stopped: forMusic ? 'music' : true, sttMs });
+      return;
+    }
+    // Travis halting the assistant in a longer line, name or not, while it works or talks: the work and the speech end
+    // at once and it says only that it stopped (no new answer). Found 2026-12-20: "Okay, just stop. You're pissing me
+    // off now." matched neither isStop (words after the stop) nor isProtest ("just"), and the screen task ran 40 s more.
+    if (owner && (this.work || this.speaking()) && isHalt(text)) {
+      memory.roomLine(who, text);
+      this.stopTalking('told to stop');
+      const wasWorking = Boolean(this.work);
+      this.work?.ctrl.abort();
+      this.guestNext = null;
+      log('heard', { who, text, stopped: true, halt: true, sttMs });
+      if (config.voice.postTranscripts) this.post(`🎙️ **${who}:** ${text}`);
+      if (wasWorking) this.say('Stopped, sir.');
       return;
     }
     // A song playing and Travis telling the music what to do (volume, skip, pause, resume, stop the music): done at
@@ -267,6 +281,12 @@ class Call {
       // The approval gate asks out loud, and in the call's text channel (Travis's turns only).
       place: 'voice',
       say: guest ? undefined : (t) => { if (work.ctrl.signal.aborted) return; work.spoke = true; clearTimeout(filler); this.say(t); this.post(`🔧 **${NAME}:**${t}`); },
+      // A guest's request only Travis can allow (tools.js ask_owner): asked of Travis out loud, and their yes is a turn
+      // of Travis's straight after this one.
+      ...(guest && {
+        ownerSay: (t) => { if (work.ctrl.signal.aborted) return; work.spoke = true; clearTimeout(filler); this.say(t); this.post(`🔧 **${NAME}:**${t}`); },
+        ownerTurn: (t) => { work.ownerNext = t; },
+      }),
       onSentence: (s) => {
         if (work.ctrl.signal.aborted) return;
         if (!work.spoke) log('first-sentence', { ms: Math.round(performance.now() - endedAt) });
@@ -294,6 +314,8 @@ class Call {
     }).finally(() => {
       if (this.work !== work) return;
       this.work = null;
+      // Travis said yes to a guest's request in this turn: it's done now, as Travis's.
+      if (work.ownerNext && !work.ctrl.signal.aborted && !this.gone) { this.answer(work.ownerNext); return; }
       // A guest's line that waited for Travis's answer.
       const next = this.guestNext;
       this.guestNext = null;
@@ -485,6 +507,15 @@ export function musicCommand(text) {
   else if (/\b(?:a lot|way|much|lot)\b/.test(t)) step *= 2;
   return { action: 'volume', volume: Math.max(1, Math.min(150, down ? now - step : now + step)) };
 }
+
+// Travis telling the assistant to stop or let go, anywhere in a line (heard() only reads it while they work or talk).
+// "Okay, just stop. You're pissing me off now." / "I'm taking over." / "It's me, just leave it alone." /
+// "Hands off the mouse." / "That's enough." Questions about stopping ("can you stop the download?") aren't halts.
+export const isHalt = (text) => {
+  const t = String(text).replace(/[‘’]/g, "'").toLowerCase();
+  if (/\b(?:don't|do not|never|not|won't) stop\b|\b(?:can|could|would|will) you (?:\w+ )?stop\b|\bstop (?:the|my|that|this) (?:music|song|radio|download|job|training|recording)\b/.test(t)) return false;
+  return /(?:^|[.!?,]\s*|\b(?:just|ok|okay|dude|bro|no|hey|now|please|jarvis)\W+)stop\b(?!\s+(?:the|my)\s)|\bstop (?:it|that|now|right there|everything|what you're doing)\b|\bleave it(?: alone| be)\b|\b(?:i'm|i am) taking (?:it )?over\b|\bhands off\b|\blet go of (?:the |my )?(?:mouse|keyboard)\b|\bthat's enough\b|\benough already\b|\bknock it off\b|\bcut it out\b|\bquit (?:it|that)\b|\bpissing me off\b|\bstand down\b/.test(t);
+};
 
 // Travis telling the assistant, while they work, that it's going wrong or to stop. Found 2026-12-09: "What the fuck is the problem,
 // dude? What's going on here? You've been circling now." had no "Jarvis" in it and the stuck work went on.

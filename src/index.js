@@ -537,7 +537,7 @@ client.on(Events.Error, (err) => log('error', { where: 'discord', message: err.m
 process.on('unhandledRejection', (err) => log('error', { where: 'unhandled', message: String(err?.stack ?? err).slice(0, 500) }));
 // How the assistant went down, kept every time (2026-12-01: twice they were gone with nothing in the log). Closing the window is
 // SIGHUP, Ctrl+C SIGINT, Ctrl+Break SIGBREAK; a crash is the uncaught error itself.
-for (const sig of ['SIGHUP', 'SIGINT', 'SIGBREAK', 'SIGTERM']) process.on(sig, () => { if (sig === 'SIGHUP') modelsUp.closing(); log('exit', { why: `${sig}${sig === 'SIGHUP' ? ' (the window was closed)' : ''}` }); process.exit(0); });
+for (const sig of ['SIGHUP', 'SIGINT', 'SIGBREAK', 'SIGTERM']) process.on(sig, () => { if (sig === 'SIGHUP') modelsUp.closing();log('exit', { why: `${sig}${sig === 'SIGHUP' ? ' (the window was closed)' : ''}` }); process.exit(0); });
 // The installed application (gui/desktop.js) asks them to stop this way when the owner quits it or an update goes in.
 process.on('message', (m) => { if (m?.type === 'quit') { if (m.closing) modelsUp.closing(); log('exit', { why: 'the application asked (quit or update)' }); process.exit(0); } });
 process.on('uncaughtException', (err) => { log('exit', { why: 'crashed', message: String(err?.stack ?? err).slice(0, 800) }); process.exit(1); });

@@ -53,17 +53,30 @@ export function unstick(acts, text) {
 
 // The conversation as messages, and what the room has said since the last reply (it goes in front of Travis's line).
 // ids: every line shown, so the memory context doesn't repeat them.
-export function conversation() {
+// The first exchange of the conversation each turn is sent from (see the chunked cut below), and how far back a cut goes.
+let historyStart = null;
+const TRIM_TO = 0.5;
+export function conversation({ promptBudget } = {}) {
   const rows = db.episodic.recent(config.historyKeep * 10, ['user', 'assistant', 'room']);
   const messages = [];
   let room = [];
   const ids = new Set();
+  const messageIds = new Map();
   for (const r of rows) {
     ids.add(r.id);
     if (r.role === 'room') { room.push(r); continue; }
+    if (r.role === 'user' && r.metadata.sent && promptBudget != null) {
+      // A turn's conversation (brain.js): sent as it was the first time (add sent), its room lines and note in it already.
+      // (Anything else, the site's answers included, gets the plain line: the note holds the PC's readings.)
+      messages.push({ role: 'user', content: r.metadata.sent });
+      messageIds.set(messages.at(-1), [r.id, ...room.map((row) => row.id)]);
+      room = [];
+      continue;
+    }
     if (r.role === 'user') {
-      const line = r.metadata.imported ? r.content : `[${clock(r.created_at)}, ${r.metadata.where ?? 'text'}] ${r.who || OWNER}${r.metadata.guest ? ` (approved guest, not ${OWNER}), talking to you` : ''}: ${r.content}`;
+      const line = r.metadata.imported ? r.content :`[${clock(r.created_at)}, ${r.metadata.where ?? 'text'}] ${r.who || OWNER}${r.metadata.guest ? ` (approved guest, not ${OWNER}), talking to you` : ''}: ${r.content}`;
       messages.push({ role: 'user', content: `${room.length ? `${between(room)}\n\n` : ''}${line}` });
+      messageIds.set(messages.at(-1), [r.id, ...room.map((row) => row.id)]);
       room = [];
     } else {
       // What the tools did that turn, as the tool calls and results they were (never as text in the reply: the model copied it).
@@ -74,12 +87,53 @@ export function conversation() {
         acts.forEach((a, i) => messages.push({ role: 'tool', tool_call_id: calls[i].id, content: String(a.result ?? '') || '(no output)' }));
       }
       messages.push({ role: 'assistant', content: text });
+      messageIds.set(messages.at(-1), [r.id]);
     }
   }
   // Keep the last historyKeep messages, starting on one of Travis's.
   let kept = messages.slice(-config.historyKeep);
   while (kept.length && kept[0].role !== 'user') kept = kept.slice(1);
-  return { messages: kept, pendingRoom: room.length ? between(room) : '', ids };
+  if (promptBudget == null) return { messages: kept, pendingRoom: room.length ? between(room) : '', ids };
+
+  // A turn's conversation (promptBudget given) is cut in chunks, not slid. Found 2026-12-20: dropping the oldest exchange
+  // each turn (to stay under historyKeep messages and promptBudget bytes) changed the start of the conversation every
+  // turn, and the provider then read all of it at full price (measured: same prompt with the oldest exchange dropped,
+  // 0 tokens from cache). Now the conversation keeps the same first exchange turn after turn and grows; when it would
+  // pass either limit it is cut back to TRIM_TO of them in one go, from the newest, and that new start holds again.
+  // Drop complete exchanges so a tool result always travels with its call.
+  const groups = [];
+  for (const message of messages) {
+    if (message.role === 'user') groups.push([]);
+    if (groups.length) groups.at(-1).push(message);
+  }
+  const startId = (group) => messageIds.get(group[0])?.[0];
+  const sizes = groups.map((group) => Buffer.byteLength(JSON.stringify(group)));
+  const fits = (from, budget, count) => {
+    let bytes = 0, n = 0;
+    // (Counted: the lines and replies, as historyKeep always meant; a turn's tool calls and results go by bytes only.)
+    for (let i = from; i < groups.length; i++) { bytes += sizes[i]; n += groups[i].filter((m) => m.role !== 'tool' && !m.tool_calls).length; }
+    return bytes <= budget && n <= count;
+  };
+  let from = historyStart == null ? -1 : groups.findIndex((group) => startId(group) === historyStart);
+  if (from < 0 || !fits(from, promptBudget, config.historyKeep)) {
+    // A fresh start: as many of the newest exchanges as fit in TRIM_TO of the limits.
+    const budget = promptBudget * TRIM_TO, count = config.historyKeep * TRIM_TO;
+    from = groups.length;
+    while (from > 0 && fits(from - 1, budget, count)) from--;
+    historyStart = from < groups.length ? startId(groups[from]) : null;
+  }
+  kept = groups.slice(from).flat();
+  const recentRoom = [];
+  for (let i = room.length - 1, bytes = 0; i >= 0 && recentRoom.length < ROOM_TAKE; i--) {
+    bytes += Buffer.byteLength(room[i].content);
+    if (bytes > 8_000) break;
+    recentRoom.unshift(room[i]);
+  }
+  return {
+    messages: kept,
+    pendingRoom: recentRoom.length ? between(recentRoom) : '',
+    ids: new Set([...kept.flatMap((message) => messageIds.get(message) ?? []), ...recentRoom.map((row) => row.id)]),
+  };
 }
 
 // The memory context for one turn (the system prompt carries it).
@@ -93,42 +147,49 @@ export function onUse(fn) { useListeners.push(fn); }
 const used = (what, lines = [], facts = [], label = '') => { for (const fn of useListeners) try { fn({ what, lines, facts, label }); } catch { /* the window's own trouble */ } };
 let nowFn = () => '';
 export function setNow(fn) { nowFn = fn; }
-export function context(text, shownIds = new Set()) {
+export function context(text, shownIds = new Set(), { compact = false } = {}) {
   const parts = [];
+  const shorten = (value, max) => {
+    const string = String(value);
+    return string.length > max ? string.slice(0, max) + '…' : string;
+  };
   const going = nowFn();
-  if (going) parts.push(`Happening right now:\n${going}`);
+  if (going) parts.push(`Happening right now:\n${compact ? shorten(going, 500) : going}`);
   const shown = [...shownIds];
-  const line = (r) => `- [${clock(r.created_at)}] ${r.role === 'room' ? r.who : r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? 'You' : 'Note'}: ${r.content.replace(/\s+/g, ' ').slice(0, 400)}`;
-  const important = db.episodic.topInSession(session, 8, shown);
+  const line = (r) => `- [${clock(r.created_at)}] ${r.role === 'room' ? r.who : r.role === 'user' ? (r.who || OWNER) : r.role === 'assistant' ? 'You' : 'Note'}: ${shorten(r.content.replace(/\s+/g, ' '), compact ? 180 : 400)}`;
+  const important = db.episodic.topInSession(session, compact ? 2 : 8, shown);
   if (important.length) { parts.push(`Important earlier in this session:\n${important.map(line).join('\n')}`); important.forEach((r) => shown.push(r.id)); }
-  const earlier = db.episodic.acrossSessions(10, 7, session, shown);
+  const earlier = db.episodic.acrossSessions(compact ? 2 : 10, 7, session, shown);
   if (earlier.length) { parts.push(`Earlier sessions (last 7 days, the most important):\n${earlier.map(line).join('\n')}`); earlier.forEach((r) => shown.push(r.id)); }
-  const matched = db.episodic.words(terms(text), 6, shown);
+  const matched = db.episodic.words(terms(text), compact ? 3 : 6, shown);
   if (matched.length) parts.push(`From any time, sharing words with what ${OWNER} just said:\n${matched.map(line).join('\n')}`);
   const state = db.working.all();
   const task = Object.entries(state).filter(([k]) => !k.startsWith('_'));
-  if (task.length) parts.push(`Working state (the active task):\n${task.map(([k, v]) => `- ${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n')}`);
-  const fact = (f) => `- (${f.category}${f.protected ? ', in their own words' : `, confidence ${f.confidence.toFixed(2)}`}) ${f.value}`;
-  const facts = db.profile.top(30);
+  if (task.length) {
+    const stateText = task.map(([k, v]) => `- ${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n');
+    parts.push(`Working state (the active task):\n${compact ? shorten(stateText, 750) : stateText}`);
+  }
+  const fact = (f) => `- (${f.category}${f.protected ? ', in their own words' : `, confidence ${f.confidence.toFixed(2)}`}) ${compact ? shorten(f.value, 140) : f.value}`;
+  const facts = db.profile.top(compact ? 8 : 30);
   if (facts.length) {
     parts.push(`What you know about ${OWNER} (their profile; only these are about them):\n${facts.map(fact).join('\n')}`);
     db.profile.reinforce(facts.map((f) => f.key));
   }
-  const others = otherProfiles(text);
+  const others = otherProfiles(text, compact ? 2 : PEOPLE_SHOWN, compact ? 2 : FACTS_EACH);
   if (others.length) {
     parts.push(`What you know about the other people here (each one's own profile; never ${OWNER}'s, never mix them):\n\n${others.map(({ person, facts: fs }) => `${person}:\n${fs.map(fact).join('\n')}`).join('\n\n')}`);
     db.profile.reinforce(others.flatMap(({ facts: fs }) => fs.map((f) => f.key)));
   }
   used('recall', [...important, ...earlier, ...matched].map((r) => r.id), [...facts, ...others.flatMap((o) => o.facts)].map((f) => f.id), String(text ?? '').replace(/\s+/g, ' ').slice(0, 60));
   const summary = read(path.join(DATA_DIR, 'summary.md')).trim();
-  if (summary) parts.push(`Summary of the conversation from before the memory database:\n${summary}`);
+  if (summary) parts.push(`Summary of the conversation from before the memory database:\n${compact ? shorten(summary, 350) : summary}`);
   return parts.join('\n\n');
 }
 
 // The profiles of people other than Travis worth having in front of the assistant: whoever talked lately (in the call, the
 // channels, or to the assistant as a guest), newest first, and anyone with a profile named in the line being answered.
 const PEOPLE_SHOWN = 8, FACTS_EACH = 8, LATELY = 300;
-function otherProfiles(text) {
+function otherProfiles(text, peopleLimit = PEOPLE_SHOWN, factsLimit = FACTS_EACH) {
   const known = new Map(db.profile.people().map((p) => [p.person.toLowerCase(), p.person]));
   known.delete(db.OWNER.toLowerCase());
   if (!known.size) return [];
@@ -137,7 +198,7 @@ function otherProfiles(text) {
   const low = String(text ?? '').toLowerCase();
   for (const p of known.values()) if (new RegExp(`(^|[^a-z0-9])${p.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(low)) add(p);
   for (const r of db.episodic.recent(LATELY, ['room', 'user']).reverse()) add(db.personOf(r.who));
-  return order.slice(0, PEOPLE_SHOWN).map((person) => ({ person, facts: db.profile.top(FACTS_EACH, person) })).filter((p) => p.facts.length);
+  return order.slice(0, peopleLimit).map((person) => ({ person, facts: db.profile.top(factsLimit, person) })).filter((p) => p.facts.length);
 }
 
 // ---- Writing ----
@@ -153,10 +214,12 @@ const tell = () => { for (const fn of lineListeners) try { fn(); } catch (err) {
 // "[done this turn: amy_training(action=\"compile\" ...)]" in the reply and no tool called at all.
 const RESULT_KEEP = 300;
 // who: Travis, or the approved guest the line was from (guests.js).
-export function add({ text, where, at, reply, actions = [], who = OWNER }) {
+// sent: the line exactly as it went to the model (the room since the last reply, the note of how things are, the line:
+// brain.js), sent back word for word in later turns so the provider's cache picks up where it left off.
+export function add({ text, where, at, reply, actions = [], who = OWNER, sent }) {
   db.sessions.touch(session);
-  const heardId = db.episodic.insert({ session, role: 'user', who, content: text, source: where, metadata: { where, ...(who !== OWNER && { guest: true }) }, at });
-  const kept = actions.map((a) => ({ tool: a.tool, args: a.args ?? {}, result: String(a.result).replace(/\s+/g, ' ').slice(0, RESULT_KEEP) }));
+  const heardId = db.episodic.insert({ session, role: 'user', who, content: text, source: where, metadata: { where, ...(who !== OWNER && { guest: true }), ...(sent && { sent }) }, at });
+  const kept = actions.map((a) => ({ tool: a.tool, args: a.args ?? {}, result: ['knowledge', 'tool_guide'].includes(a.tool) ? '(Reference lookup. Call the tool again for details.)' : String(a.result).replace(/\s+/g, ' ').slice(0, RESULT_KEEP) }));
   const saidId = db.episodic.insert({ session, role: 'assistant', who: NAME, content: reply || '(nothing said)', source: where, metadata: { where, tools: actions.map((a) => a.tool), actions: kept } });
   used('speak', [heardId, saidId], [], where);
   tell(); tell();

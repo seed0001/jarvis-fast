@@ -3,8 +3,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { DATA_DIR } from './config.js';
+import { config, DATA_DIR } from './config.js';
 import { log } from './log.js';
+import * as local from './local.js';
 import { list as listProcs, descendantsOf, killTreeSync } from './proc-tree.js';
 
 // Travis's subscriptions do the work (2026-12-16, Travis: "we want to utilize my ChatGPT subscription and my Claude
@@ -221,9 +222,9 @@ async function withEngine(job, what, { order = ORDER, wait = true } = {}) {
     const limited = order.filter((n) => /limit/.test(state[n].why) && Date.now() < state[n].downUntil);
     if (!wait && limited.length) throw new Error(`no subscription could take it now (${failures.join('; ')})`);
     if (!limited.length) throw new Error(`neither subscription could take it (${failures.join('; ')})`);
-    const wait = Math.max(30_000, Math.min(...limited.map((n) => state[n].downUntil - Date.now())));
-    log('subscription', { what, message: `both subscriptions busy or at their limit; waiting ${Math.round(wait / 60_000)} min`, failures });
-    await sleep(wait, job.signal);
+    const pause = Math.max(30_000, Math.min(...limited.map((n) => state[n].downUntil - Date.now())));
+    log('subscription', { what, message: `both subscriptions busy or at their limit; waiting ${Math.round(pause / 60_000)} min`, failures });
+    await sleep(pause, job.signal);
   }
 }
 
@@ -235,6 +236,16 @@ export async function ask(messages, opts = {}) {
 }
 // The same, with which plan answered: { text, engine }.
 export async function askWho(messages, { effort = QUICK_EFFORT, signal, timeoutMs = QUICK_MS, what = callerFile(), images = [], engine, wait = true } = {}) {
+  // Set to a model on this PC (Settings / Models): background writing, or the screen looks, go there instead. A reply
+  // slot names its plan (engine) and is never sent here.
+  const model = images.length ? config.local.look : config.local.background;
+  if (!engine && local.isLocal(model)) {
+    const text = await local.complete(messages, {
+      model, signal, maxTokens: 8000, effort: effort === 'low' ? 'none' : effort, where: what,
+      ...(images.length && { images: images.map((f) => readFileSync(f).toString('base64')), waiting: true }),
+    });
+    return { text: text.trim(), engine: local.label(model) };
+  }
   const order = engine && ENGINES[engine] ? [engine, ...Object.keys(ENGINES).filter((n) => n !== engine)] : ORDER;
   return withEngine({ prompt: flatten(messages), effort, signal, timeoutMs, agent: false, images }, what, { order, wait });
 }
@@ -249,6 +260,7 @@ const REPORT_RULE = 'When you finish, your FINAL message must be ONLY this JSON 
 // ({ outcome, summary, files }, or null when it wrote none), the last words, and which engine did it.
 export async function work({ instructions, task, cwd, signal, effort = WORK_EFFORT, timeoutMs = WORK_MS, what = 'project step' }) {
   mkdirSync(cwd, { recursive: true });
+  if (local.isLocal(config.local.worker)) return (await import('./local-worker.js')).work({ model: config.local.worker, instructions, task, cwd, signal, effort, timeoutMs, what });
   const prompt = `INSTRUCTIONS:\n${instructions}\n\n${REPORT_RULE}\n\n---\n\n${task}`;
   const { text, engine } = await withEngine({ prompt, cwd, effort, signal, timeoutMs, agent: true, schema: REPORT_SCHEMA }, what);
   return { report: readReport(text), text, engine };

@@ -1,6 +1,7 @@
 import { writeWho } from './slots.js';
 import { OWNER } from './config.js';
 import { log } from './log.js';
+import { episodic } from './memory-db.js';
 
 // The claim check (Travis, 2026-12-17): how much of a reply came from what Jarvis was given, and how much the model
 // filled in on its own. After a reply goes out, a second call to the same model splits the reply into its factual
@@ -11,28 +12,63 @@ import { log } from './log.js';
 
 const JUDGE = `You check one reply against the context it was written from. Split the REPLY into its atomic factual claims: each separate statement of fact (about the world, the user, the past, what was done, what a tool or file showed, numbers, names, dates). Leave out greetings, questions, offers, opinions, feelings and plans for what the speaker will do next; they aren't claims.
 
-Mark each claim against the CONTEXT only (not your own knowledge):
+Keep attribution intact. When the reply says what somebody told you, check that they said it. Use quoted statements as evidence of what was said and system instructions as evidence of how the assistant is instructed to behave. Prior assistant replies do not independently prove their own claims.
+
+Mark each claim against the supplied evidence only:
 - "supported": the CONTEXT states it or directly implies it.
 - "contradicted": the CONTEXT says otherwise.
-- "missing": the CONTEXT says nothing that backs it (the writer filled it in).
+- "missing": the supplied evidence does not establish it.
 
 Answer with JSON only, no other text: {"claims":[{"claim":"...","verdict":"supported|contradicted|missing"}]}. A reply with no factual claims: {"claims":[]}.`;
 
-// The turn's context as plain text, everything the model had in front of it.
-function contextText({ messages = [], actions = [], extras = [] }) {
-  const parts = [];
-  for (const m of messages) {
-    if (m.role === 'assistant' && m.tool_calls) {
-      parts.push(`[assistant called tools] ${m.tool_calls.map((c) => `${c.function.name}(${c.function.arguments || ''})`).join('; ')}`);
-      if (m.content) parts.push(`[assistant] ${m.content}`);
-    } else if (m.content) {
-      const text = Array.isArray(m.content) ? m.content.map((p) => p.text ?? '').join(' ') : String(m.content);
-      parts.push(`[${m.role}] ${text}`);
-    }
-  }
-  for (const a of actions) parts.push(`[tool ${a.tool} this turn] args: ${JSON.stringify(a.args ?? {})}\nresult: ${String(a.result ?? '')}`);
-  for (const e of extras) parts.push(`[memory found this turn] ${e}`);
-  return parts.join('\n\n');
+function excerpt(text, limit) {
+  if (text.length <= limit) return text;
+  const half = Math.floor(limit / 2);
+  return text.slice(0, half) + '\n[excerpt omitted]\n' + text.slice(-half);
+}
+
+const OMIT = new Set('that this with from have your were they what when there about will please factual sentence asked earlier comparison token while into same just only would something works answer'.split(' '));
+const words = (text) => [...new Set(String(text).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])].filter((term) => !OMIT.has(term));
+
+function nearbyEvidence({ system, started, speaker }, request, reply) {
+  const terms = words(`${request ?? ''} ${reply}`);
+  if (!terms.length) return [];
+  const excerpts = (system ?? '').split('\n\n').slice(0, 35)
+    .map((line) => ({ line, score: words(line).filter((word) => terms.includes(word)).length }))
+    .filter(({ score }) => score >= 2)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 2)
+    .map(({ line }) => `[matching draft instruction] ${excerpt(line, 520)}`);
+  if (!speaker || !started) return excerpts;
+  const quotes = episodic.words(terms.slice(0, 24), 5, [], 0, { speaker, before: new Date(started).toISOString() });
+  return [...excerpts, ...quotes.map((row) =>
+    `[earlier statement by ${speaker}, ${row.created_at}] ${excerpt(row.content, 380)}`)];
+}
+
+function contextText({ messages = [], actions = [], extras = [], memoryContext = '', request, pendingRoom }, reply) {
+  const latest = messages.at(-1);
+  const terms = new Set((`${request ?? latest?.content ?? ''} ${reply}`.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])
+    .filter((term) => !['that', 'this', 'with', 'from', 'have', 'your', 'were', 'they', 'what', 'when', 'there', 'about', 'will'].includes(term)));
+  const rows = messages.slice(1, -1)
+    .filter((message) => message.role !== 'system' && typeof message.content === 'string' && message.content)
+    .map((message) => `[${message.role}] ${message.content}`);
+  const recent = rows.slice(-4);
+  const older = rows.slice(0, -4).map((line, index) => {
+    const words = new Set(line.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []);
+    return { line, index, score: [...terms].filter((term) => words.has(term)).length };
+  }).filter(({ score }) => score >= 2).sort((a, b) => b.score - a.score || b.index - a.index)
+    .slice(0, 3).sort((a, b) => a.index - b.index);
+  const toolEvidence = actions.map((action) => `[tool ${action.tool} this turn] args: ${excerpt(JSON.stringify(action.args ?? {}), 600)}\nresult: ${excerpt(String(action.result ?? ''), 2200)}`);
+  return [
+    request && `[request] ${request}`,
+    pendingRoom && excerpt(`[recent room] ${pendingRoom}`, 1800),
+    request == null && latest?.role === 'user' && excerpt(`[latest message] ${latest.content}`, 1800),
+    ...older.map(({ line }) => excerpt(line, 950)),
+    ...recent.map((line) => excerpt(line, 950)),
+    memoryContext && `[memory supplied to the draft] ${excerpt(memoryContext, 2000)}`,
+    ...extras.map((extra) => `[memory found this turn] ${excerpt(extra, 2200)}`),
+    toolEvidence.length && excerpt(toolEvidence.join('\n\n'), 7800),
+  ].filter(Boolean).join('\n\n');
 }
 
 function parse(raw) {
@@ -51,10 +87,13 @@ export async function check(grounds, reply) {
   const started = Date.now();
   try {
     // The fact-check slot (slots.js): the conversation model, another OpenRouter model, or one of the subscriptions.
-    const { text: raw, by } = await writeWho('check', [
+    const retrieved = nearbyEvidence(grounds, grounds.request, reply);
+    const checkMessages = [
       { role: 'system', content: JUDGE },
-      { role: 'user', content: `CONTEXT:\n${contextText(grounds)}\n\n----------\n\nREPLY:\n${reply}` },
-    ], { maxTokens: 1500, timeoutMs: 90_000, temperature: 0 });
+      { role: 'user', content: `SELECTED EVIDENCE:\n${contextText(grounds, reply)}${retrieved.length ? '\n\nMATCHING EXCERPTS:\n' + retrieved.join('\n') : ''}\n\n----------\n\nREPLY:\n${reply}` },
+    ];
+    log('prompt-size', { started: grounds.started, stage: 'claim-check', retrieved: retrieved.length, messageBytes: Buffer.byteLength(JSON.stringify(checkMessages)) });
+    const { text: raw, by } = await writeWho('check', checkMessages, { maxTokens: 1500, timeoutMs: 90_000, temperature: 0 });
     const claims = parse(raw);
     if (!claims) { log('grounding', { message: 'checker answer could not be read', raw: String(raw).slice(0, 300) }); return null; }
     const count = (v) => claims.filter((c) => String(c.verdict).toLowerCase() === v).length;
@@ -126,7 +165,7 @@ export function footer(r) {
   if (!r) return '-# Claim check failed for this reply.';
   if (!r.total) return '-# No factual claims to check.';
   const filled = 100 - r.pct;
-  return `-# ${r.pct}% from context · ${filled}% filled in by the model (${r.supported} of ${r.total} claims backed${r.contradicted ? `, ${r.contradicted} ${r.contradicted === 1 ? 'contradicts' : 'contradict'} it` : ''})`;
+  return `-# ${r.pct}% backed by checked evidence · ${filled}% unbacked (${r.supported} of ${r.total} claims backed${r.contradicted ? `, ${r.contradicted} contradicted` : ''})`;
 }
 
 // Puts the footer under a reply already sent: edits the last message when it fits, else sends it under it.

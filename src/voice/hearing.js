@@ -12,8 +12,9 @@ const pausedUntil = new Map();
 // No prompt goes to Whisper: a prompt naming Jarvis made it invent all-caps caption lines on noise and breath
 // ("JARVIS IS TALKING TO JARVIS", "JARVIS LAUGHS") and stick "JARVIS," onto lines it was never said in.
 
-export async function hear(pcm48k) {
-  let why = config.groq.apiKey ? '' : 'GROQ_API_KEY is empty';
+// owner: the owner's line, heard first when the local ear has a queue (whisper-local.js).
+export async function hear(pcm48k, { owner = false } = {}) {
+  let why = config.hearing === 'local' ? 'set to hear on this PC' : config.groq.apiKey ? '' : 'GROQ_API_KEY is empty';
   if (!why) {
     const wav = toWav(downsample16k(pcm48k), 16000);
     for (const model of MODELS()) {
@@ -31,7 +32,9 @@ export async function hear(pcm48k) {
   }
   const started = Date.now();
   try {
-    const text = fixNames(clean(await transcribeLocal(pcm48k)));
+    const raw = await transcribeLocal(pcm48k, { owner });
+    if (!raw) return ''; // a room line dropped while the local ear was behind
+    const text = fixNames(clean(raw));
     log('hearing', { message: `heard on this PC (${why})`, ms: Date.now() - started });
     note('stt', { engine: 'local', ms: Date.now() - started, seconds: pcm48k.length / 96000 });
     return text;

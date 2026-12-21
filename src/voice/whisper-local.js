@@ -77,8 +77,34 @@ export function yieldCard(on) {
 }
 
 // 48 kHz mono 16-bit PCM -> the raw transcript. One at a time, so overlapping speakers don't fight over the GPU.
-export function transcribeLocal(pcm48k) {
-  const job = queue.then(() => ask(pcm48k));
+// The owner's lines go ahead of the room's, and a room line that has waited ROOM_STALE_MS is dropped (resolves ''):
+// found 2026-12-20, with Groq rate limited the whole call and Whisper moved to the CPU while the screen planner held the
+// card, the lines queued up one behind another and were heard 3 to 15 s late; Travis's "Okay, just stop" reached the
+// assistant 8 s after he said it. Each line still takes its turn on the thread, so yieldCard still goes between lines.
+const ROOM_STALE_MS = 12_000;
+const lines = []; // { pcm, owner, at, resolve, reject }
+let draining = false, dropped = 0;
+export function transcribeLocal(pcm48k, { owner = false } = {}) {
+  return new Promise((resolve, reject) => {
+    const item = { pcm: pcm48k, owner, at: Date.now(), resolve, reject };
+    const firstRoom = owner ? lines.findIndex((l) => !l.owner) : -1;
+    if (firstRoom >= 0) lines.splice(firstRoom, 0, item); else lines.push(item);
+    drain();
+  });
+}
+function drain() {
+  if (draining || !lines.length) return;
+  draining = true;
+  const job = queue.then(async () => {
+    let it = lines.shift();
+    while (it && !it.owner && Date.now() - it.at > ROOM_STALE_MS) {
+      it.resolve('');
+      if (++dropped % 5 === 1) log('hearing', { message: `local Whisper is behind: dropped a room line that waited over ${ROOM_STALE_MS / 1000} s (${dropped} so far)` });
+      it = lines.shift();
+    }
+    if (!it) return;
+    try { it.resolve(await ask(it.pcm)); } catch (err) { it.reject(err); }
+  });
   queue = job.catch(() => {});
-  return job;
+  queue.then(() => { draining = false; drain(); });
 }

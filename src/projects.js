@@ -287,7 +287,7 @@ async function work(p, s, signal) {
 
 function writeStepReport(p, s, out) {
   mkdirSync(path.dirname(stepFile(p, s.id)), { recursive: true });
-  writeFileSync(stepFile(p, s.id), `# ${s.title} (${s.id})\n\nProject: ${p.name}\nOutcome: ${out.finished?.outcome ?? 'no report'} (try ${s.attempts.length + 1})\nWorked by: ${out.engine ?? '?'} (${OWNER}'s subscription)\n\n## Brief\n${s.brief}\n\n## Report\n${out.finished?.summary ?? '(none)'}\n${out.finished?.files?.length ? `\nFiles: ${out.finished.files.join(', ')}\n` : ''}\n## Last words\n${out.text || '(none)'}\n`);
+  writeFileSync(stepFile(p, s.id), `# ${s.title} (${s.id})\n\nProject: ${p.name}\nOutcome: ${out.finished?.outcome ?? 'no report'} (try ${s.attempts.length + 1})\nWorked by: ${out.engine ?? '?'}${/^(codex|claude)$/.test(out.engine ?? '') ? ` (${OWNER}'s subscription)` : ''}\n\n## Brief\n${s.brief}\n\n## Report\n${out.finished?.summary ?? '(none)'}\n${out.finished?.files?.length ? `\nFiles: ${out.finished.files.join(', ')}\n` : ''}\n## Last words\n${out.text || '(none)'}\n`);
 }
 
 function runStep(p, s) {

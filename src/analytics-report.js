@@ -153,12 +153,12 @@ export const purposeName = (k) => FOR[k] ?? k;
 const SECTIONS = {
   cost(t, v) {
     const c = t.cost ?? {}, turns = t.talk?.turns ?? 0, out = [];
-    out.push(`OpenRouter, ${v.range.label}: ${money(c.usd)} over ${num(c.calls)} model calls. Tokens: ${num(c.prompt)} in, ${num(c.completion)} out${c.cached ? `, ${num(c.cached)} read from cache` : ''}${c.reasoning ? `, ${num(c.reasoning)} spent thinking` : ''}.`);
+    out.push(`OpenRouter, ${v.range.label}: ${money(c.usd)} over ${num(c.calls)} model calls. Tokens: ${num(c.prompt)} in, ${num(c.completion)} out${c.cached ? `, ${num(c.cached)} read from cache (${Math.round((100 * c.cached) / Math.max(1, c.prompt))}% of what went in)` : ''}${c.reasoning ? `, ${num(c.reasoning)} spent thinking` : ''}.`);
     if (v.prev) out.push(`The same length of time before that: ${money(v.prev.cost?.usd)} over ${num(v.prev.cost?.calls)} calls.`);
     if (v.range.days > 1) out.push(`That is ${money((c.usd ?? 0) / v.range.days)} a day on average.`);
     if (turns) out.push(`Per reply: ${money((c.usd ?? 0) / turns)} (everything spent, over ${num(turns)} replies).`);
     out.push(`By model: ${list(top(c.model, 8, (m) => m.usd).map(([k, m]) => `${short(k)} ${money(m.usd)} (${num(m.calls)} calls, ${num(m.prompt)} in / ${num(m.completion)} out${m.ms ? `, median ${secs(a.pct(m.ms, 0.5))}` : ''})`))}.`);
-    out.push(`What it went on: ${list(top(c.for, 12, (m) => m.usd).map(([k, m]) => `${purposeName(k)} ${money(m.usd)} (${num(m.calls)} calls)`))}.`);
+    out.push(`What it went on: ${list(top(c.for, 12, (m) => m.usd).map(([k, m]) => `${purposeName(k)} ${money(m.usd)} (${num(m.calls)} calls${m.cached ? `, ${Math.round((100 * m.cached) / Math.max(1, m.prompt))}% from cache` : ''})`))}.`);
     if (c.provider) out.push(`By provider: ${list(top(c.provider, 8, (m) => m.usd).map(([k, m]) => `${k} ${money(m.usd)} (${num(m.calls)})`))}.`);
     if (c.blockedUsd) out.push(`Charged for empty answers: ${money(c.blockedUsd)} (${num(t.quality?.blocked)} of them).`);
     const cr = v.credits;

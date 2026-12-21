@@ -601,6 +601,16 @@ function securitySummary() {
 }
 
 // What Jarvis is told every turn.
+// The same block in two parts (2026-12-20, for the prompt cache: brain.js): what stays the same turn after turn (what
+// the tools have, the PC's specs, the admin note) goes in the system prompt; the live readings and security go just
+// before what was said.
+export function promptStatic() {
+  const lines = promptBlock().split('\n');
+  return lines.filter((l) => !/^(?:Right now|Security): /.test(l)).join('\n');
+}
+export function promptLive() {
+  return promptBlock().split('\n').filter((l) => /^(?:Right now|Security): /.test(l)).join('\n');
+}
 export function promptBlock() {
   const lines = ['This PC and the home network are yours to watch. The machine tool has its full specs, every live reading from every component (temperatures, hot spot, clocks, power, fans, loads, memory, drives, network speeds, pings), the history of all of them (taken every 5 seconds and kept for good) with analytics and reports over any time, what each program is using, the drives, the alert rules and the dashboard. The network tool has the home network: adapters, internet speed test, every device on the network (named by the owner or not), live connections by program, listening ports, and the full security audit (firewall, Defender and threats, startup programs, services, scheduled tasks, accounts, remote access, shares, updates, Tailscale) with what changed. Answer questions about the PC or the network from these, never from guesses; in a call, say the numbers plainly.'];
   const sum = specsSummary();

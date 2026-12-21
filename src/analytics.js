@@ -177,6 +177,7 @@ function ingest(r) {
       if (r.ttft) hist(md, 'ttft', r.ttft);
       const w = S(S(c, 'for'), key(purpose(r)));
       inc(w, 'calls'); inc(w, 'usd', usd); inc(w, 'prompt', r.prompt); inc(w, 'completion', r.completion);
+      if (r.cached) inc(w, 'cached', r.cached); // per purpose too: the voice replies' own cache rate (2026-12-20)
       if (r.provider) { const p = S(S(c, 'provider'), key(r.provider)); inc(p, 'calls'); inc(p, 'usd', usd); }
       break;
     }

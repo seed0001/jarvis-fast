@@ -28,6 +28,7 @@ import * as mind from './mind.js';
 import * as thinking from './thinking.js';
 import * as audit from './audit.js';
 import * as settings from './settings.js';
+import * as local from './local.js';
 import * as subscriptions from './subscriptions.js';
 import * as home from './home.js';
 import { label as slotLabel } from './slots.js';
@@ -785,6 +786,10 @@ async function route(req, res) {
     const b = await body(req);
     const text = self.rulesTool({ action: b.action, text: b.text, number: b.number });
     return json(res, /^Error/.test(text) ? 400 : 200, /^Error/.test(text) ? { error: text.replace(/^Error:\s*/, '') } : { text: text.split('\n')[0], rules: self.rules() });
+  }
+  if (req.method === 'GET' && p === '/api/settings/local-models') {
+    // The models on this PC (Ollama's list), read fresh each time the picker opens.
+    try { return json(res, 200, { models: await local.list(true) }); } catch (err) { return json(res, 502, { error: `Couldn't read the models on this PC: ${err.message}` }); }
   }
   if (req.method === 'GET' && p === '/api/settings/models') {
     // OpenRouter's model list (free to read, no key used), cached for an hour.

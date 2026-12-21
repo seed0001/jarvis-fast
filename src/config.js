@@ -52,7 +52,14 @@ export const config = {
     // Companies OpenRouter must not send the tool-using replies to. Relace loses parts of a tool call (2026-12-09: the
     // same wiki save, 5 of 5 came back with only the title from Relace; Cohere and DigitalOcean, 10 of 10 whole).
     // The wiki loop that day was this.
-    avoid: (env.JARVIS_AVOID_PROVIDERS ?? 'Relace').split(',').map((s) => s.trim()).filter(Boolean),
+    // Cohere too since 2026-12-20: the same wiki check came back from Cohere 5 of 5 times without the page's category
+    // and summary (and once without its body), and 2 of 2 whole from CoreWeave and StreamLake.
+    avoid: (env.JARVIS_AVOID_PROVIDERS ?? 'Relace,Cohere').split(',').map((s) => s.trim()).filter(Boolean),
+    // Companies OpenRouter tries first, in order (others only when these can't take it). Each company keeps its own
+    // cache: found 2026-12-20, one call went to Cohere, the next to CoreWeave, then DeepInfra, DigitalOcean, StreamLake,
+    // and each change read the whole prompt at full price again. DeepSeek V4 Flash: CoreWeave then StreamLake, both whole
+    // tool calls and an unchanged prompt read 96-98% from cache in that day's tests.
+    order: (env.JARVIS_PROVIDER_ORDER || (/deepseek-v4-flash/i.test(env.JARVIS_MODEL || env.WORKSHOP_MODEL || env.OPENROUTER_MODEL || '~deepseek/deepseek-v4-flash-latest') ? 'CoreWeave,StreamLake' : '')).split(',').map((s) => s.trim()).filter(Boolean),
   },
   // Revised reply (Travis, 2026-12-17): on, the first answer isn't shown or said; it goes through the claim check
   // (grounding.js) and the assistant writes one combined answer from the two, and only that one goes out. Slower, by a check and
@@ -67,6 +74,18 @@ export const config = {
     check: (env.JARVIS_CHECK_MODEL ?? '').trim(),
     revise: (env.JARVIS_REVISE_MODEL ?? '').trim(),
   },
+  // Every model setting also takes "local:<name>", a model on this PC in Ollama (local.js). These four are the jobs
+  // that had no model setting of their own: blank is what they always ran on (the subscriptions; for feelings, NVIDIA
+  // then Groq). context: how many tokens a local model is given to read in.
+  local: {
+    context: Math.max(4096, num(env.JARVIS_LOCAL_CONTEXT, 65_536)),
+    background: (env.JARVIS_BACKGROUND_MODEL ?? '').trim(),
+    worker: (env.JARVIS_WORKER_MODEL ?? '').trim(),
+    look: (env.JARVIS_LOOK_MODEL ?? '').trim(),
+    feelings: (env.JARVIS_FEELINGS_MODEL ?? '').trim(),
+  },
+  // Whose Whisper hears first: groq, or local (the one on this PC, and then nothing goes to Groq).
+  hearing: /^local$/i.test(String(env.STT_PROVIDER ?? '').trim()) ? 'local' : 'groq',
   groq: { apiKey: env.GROQ_API_KEY ?? '', model: env.GROQ_STT_MODEL || 'whisper-large-v3-turbo' },
   // The pressure's intake reads each line on NVIDIA (intake.js).
   nvidiaKey: env.NVIDIA_API_KEY ?? '',

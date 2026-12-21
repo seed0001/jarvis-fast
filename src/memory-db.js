@@ -135,12 +135,15 @@ export const episodic = {
     return q(`SELECT * FROM (SELECT * FROM episodic_memory WHERE deleted_at IS NULL AND session_id != ? AND created_at >= ? AND role IN ('user','assistant','room') ${ex} ORDER BY importance DESC, created_at DESC LIMIT ?) ORDER BY created_at ASC`).all(excludeSession, cutoff, ...excludeIds, limit).map(row);
   },
   // Instant word search over everything ever said: FTS5's best matches, any time.
-  words(terms, limit, excludeIds = [], sinceDays = 0) {
+  words(terms, limit, excludeIds = [], sinceDays = 0, { speaker, before } = {}) {
     if (!terms.length) return [];
     const match = terms.map((t) => `"${t.replace(/"/g, '')}"`).join(' OR ');
     const ex = excludeIds.length ? `AND e.id NOT IN (${excludeIds.map(() => '?').join(',')})` : '';
     const since = sinceDays > 0 ? `AND e.created_at >= '${new Date(Date.now() - sinceDays * 86400_000).toISOString()}'` : '';
-    return q(`SELECT e.*, bm25(episodic_fts) AS rank FROM episodic_fts JOIN episodic_memory e ON e.rowid = episodic_fts.rowid WHERE episodic_fts MATCH ? AND e.deleted_at IS NULL ${ex} ${since} ORDER BY rank + (1 - e.importance) LIMIT ?`).all(match, ...excludeIds, limit).map(row);
+    const spoken = speaker == null ? '' : "AND e.role IN ('user','room') AND (e.who = ? COLLATE NOCASE OR substr(e.who, 1, length(?) + 4) = (? || ' in ') COLLATE NOCASE)";
+    const older = before == null ? '' : 'AND e.created_at < ?';
+    const filters = [...(speaker == null ? [] : [speaker, speaker, speaker]), ...(before == null ? [] : [before])];
+    return q(`SELECT e.*, bm25(episodic_fts) AS rank FROM episodic_fts JOIN episodic_memory e ON e.rowid = episodic_fts.rowid WHERE episodic_fts MATCH ? AND e.deleted_at IS NULL ${ex} ${since} ${spoken} ${older} ORDER BY rank + (1 - e.importance) LIMIT ?`).all(match, ...excludeIds, ...filters, limit).map(row);
   },
   unscored(limit, olderThanMinutes) {
     const cutoff = new Date(Date.now() - olderThanMinutes * 60_000).toISOString();
