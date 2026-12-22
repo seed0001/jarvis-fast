@@ -49,16 +49,35 @@ const KEYS = {
   lost: 'how hard it is to follow or make sense of',
   frustrating: 'how frustrating or exasperating it is',
   sad: 'how sad it is',
+  // The caring engine's two (src/caring, 2026-12-22): they fill the threat and conviction feelings (pressure.js).
+  threat: 'threatens to delete, wipe, shut down, replace or get rid of {me}',
+  pushback: 'pushes against an opinion, judgment or recommendation {me} gave, to get them to drop it',
 };
 
 // recent: [[who, text], ...] the lines before it, oldest first.
 export async function read(me, speaker, text, recent = [], timeoutMs = 30_000) {
-  const onPC = local.isLocal(config.local.feelings); // set to a model on this PC: it reads every line, and no one else
-  if (!onPC && !READERS.some((r) => r.key())) throw new Error('NVIDIA_API_KEY and GROQ_API_KEY are both empty in .env');
   const keys = Object.entries(KEYS).map(([k, v]) => `"${k}": ${v.replaceAll('{me}', me)}`).join('\n');
   const system = `You read what a line said in a conversation does to ${me}. Rate each from 0 (not at all) to 1 (clearly), as numbers, from the meaning of the line, not from particular words. Reply with JSON only, every key present:\n{${keys}}`;
   const recentTxt = recent.slice(-6).map(([w, t]) => `${w}: ${String(t).slice(0, 200)}`).join('\n') || '(none)';
   const messages = [{ role: 'system', content: system }, { role: 'user', content: `Recent lines:\n${recentTxt}\n\nThe line, from ${speaker}: ${String(text).slice(0, 1200)}` }];
+  const raw = await ask(messages, { timeoutMs });
+  const out = {};
+  for (const k of Object.keys(KEYS)) {
+    const v = Number(raw[k] ?? 0);
+    out[k] = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
+  }
+  if (raw.resonance == null) out.resonance = 0.5;
+  return out;
+}
+
+// The readers themselves, for anything that wants a JSON answer from them: the line reading above, and the caring
+// engine's look at each turn (src/caring). Returns the JSON object they answered with. maxTokens: more room than a
+// reader's own, when the answer is longer than a line reading.
+// first: a reader to try ahead of the usual order (NVIDIA, then Groq). Nothing sets it by default.
+export async function ask(messages, { timeoutMs = 30_000, maxTokens = 0, first = '' } = {}) {
+  const order = first ? [...READERS].sort((a, z) => (z.name === first) - (a.name === first)) : READERS;
+  const onPC = local.isLocal(config.local.feelings); // set to a model on this PC: it reads every line, and no one else
+  if (!onPC && !READERS.some((r) => r.key())) throw new Error('NVIDIA_API_KEY and GROQ_API_KEY are both empty in .env');
   // NVIDIA first. Its free tier throttles in bursts (2026-12-01: every call 429 for minutes while Amy's intake shared
   // the key): a 429 or a failure there goes straight to Groq's gpt-oss-20b, and NVIDIA rests for a minute. When both
   // are throttled, it waits for the first one back (what a 429 asks for, else a minute, never past 60 s) and goes round
@@ -67,7 +86,7 @@ export async function read(me, speaker, text, recent = [], timeoutMs = 30_000) {
   const errors = [];
   let raw = null;
   if (onPC) {
-    const out = await local.complete(messages, { model: config.local.feelings, maxTokens: 900, temperature: 0.2, json: true, where: 'intake.js' });
+    const out = await local.complete(messages, { model: config.local.feelings, maxTokens: Math.max(900, maxTokens), temperature: 0.2, json: true, where: 'intake.js' });
     try { raw = JSON.parse(/\{[\s\S]*\}/.exec(out)[0]); } catch { throw new Error(`${local.label(config.local.feelings)} gave no readable numbers: "${out.slice(0, 80)}"`); }
     lastReader = local.label(config.local.feelings);
   }
@@ -76,13 +95,13 @@ export async function read(me, speaker, text, recent = [], timeoutMs = 30_000) {
       const back = Math.min(...READERS.filter((r) => r.key()).map((r) => r.restUntil)) - Date.now();
       await new Promise((r) => setTimeout(r, Math.max(1500, Math.min(60_000, back))));
     }
-    for (const reader of READERS) {
+    for (const reader of order) {
       if (!reader.key() || Date.now() < reader.restUntil) continue;
       const gap = Date.now() - reader.lastCall;
       if (gap < MIN_GAP_MS) await new Promise((r) => setTimeout(r, MIN_GAP_MS - gap));
       reader.lastCall = Date.now();
       try {
-        const res = await fetch(reader.url, { method: 'POST', headers: { Authorization: `Bearer ${reader.key()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...reader.body, messages }), signal: AbortSignal.timeout(timeoutMs) });
+        const res = await fetch(reader.url, { method: 'POST', headers: { Authorization: `Bearer ${reader.key()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...reader.body, max_tokens: Math.max(reader.body.max_tokens, maxTokens), messages }), signal: AbortSignal.timeout(timeoutMs) });
         if (!res.ok) {
           const detail = (await res.text().catch(() => '')).slice(0, 160);
           if (res.status === 429) {
@@ -104,11 +123,5 @@ export async function read(me, speaker, text, recent = [], timeoutMs = 30_000) {
     }
   }
   if (raw == null) throw new Error(`the intake readers all failed: ${errors.slice(-4).join('; ')}`);
-  const out = {};
-  for (const k of Object.keys(KEYS)) {
-    const v = Number(raw[k] ?? 0);
-    out[k] = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
-  }
-  if (raw.resonance == null) out.resonance = 0.5;
-  return out;
+  return raw;
 }

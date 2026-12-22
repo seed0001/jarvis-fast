@@ -31,14 +31,16 @@ import { ROOT } from './config.js';
 export const CFG = JSON.parse(readFileSync(path.join(ROOT, 'config', 'pressure.json'), 'utf8'));
 
 export const WANTS = Object.keys(CFG.buckets);
-export const FEELINGS = ['social_hunger', 'growth', 'reflection', 'expression', 'energy', 'inhibition', 'joy', 'thrill', 'charm'];
+// conviction and threat are the caring engine's (src/caring, 2026-12-22): conviction rises when a position they hold is
+// pushed on, threat when someone threatens to delete, wipe or replace them. Held feelings: they only fade.
+export const FEELINGS = ['social_hunger', 'growth', 'reflection', 'expression', 'energy', 'inhibition', 'joy', 'thrill', 'charm', 'conviction', 'threat'];
 export const ROOM = ['left_hanging', 'tension', 'settled', 'occupied', 'purpose'];
 export const REACTIONS = ['laughter', 'tears', 'sympathy', 'exasperation', 'shock', 'confusion'];
 export const CHANNELS = [...WANTS, ...FEELINGS];
 const LAYER = {
   needs: ['boredom', 'curiosity', 'irritation', 'restlessness', 'usefulness', 'unease', 'loneliness', 'left_out', 'attentive', 'silence', 'nudge'],
   desires: ['asking', 'share', 'follow_up', 'flirt', 'repair'],
-  outcomes: ['self_ponder', 'realization', 'joy', 'thrill', 'growth', 'reflection', 'expression', 'charm', 'social_hunger', 'inhibition'],
+  outcomes: ['self_ponder', 'realization', 'joy', 'thrill', 'growth', 'reflection', 'expression', 'charm', 'social_hunger', 'inhibition', 'conviction', 'threat'],
   budget: ['energy'],
 };
 const LAYER_OF = Object.fromEntries(Object.entries(LAYER).flatMap(([l, cs]) => cs.map((c) => [c, l])));
@@ -55,7 +57,7 @@ const NEEDS_LULL = new Set(['asking', 'nudge', 'share', 'boredom', 'restlessness
 // Feelings held, never a store the other channels draw from: no push, quiet stretch or flow takes from them; they only
 // fade. 2026-12-18 (Travis: "it's always tired ... why doesn't he ever feel good or happy"): energy only ever faded, and
 // what joy came in was carried off into the wants within minutes; joy had not passed 0.16 in four days.
-const HELD = new Set(['energy', 'joy', 'thrill']);
+const HELD = new Set(['energy', 'joy', 'thrill', 'conviction', 'threat']);
 const DISSIPATION = 0.05;
 const STRUCK_RATE = 0.45;
 const IGNORED_AFTER = 4;
@@ -64,7 +66,7 @@ const PRESENT_MINUTES = 10;
 const QUIET_MINUTES = 20;
 export const SIGNALS = ['addressed', 'acknowledges', 'request', 'question_for_her', 'open_question', 'praise', 'contempt', 'irritant', 'novelty',
   'repetition', 'humor', 'yelling', 'depth', 'substance', 'resonance', 'flirt', 'affection', 'opening_up', 'apology', 'rebuff',
-  'betrayal', 'left_open', 'winding_down', 'busy_elsewhere', 'funny', 'moving', 'shocking', 'lost', 'frustrating', 'sad'];
+  'betrayal', 'left_open', 'winding_down', 'busy_elsewhere', 'funny', 'moving', 'shocking', 'lost', 'frustrating', 'sad', 'threat', 'pushback'];
 
 // What the assistant tells themselves when a want fires, in their own voice.
 export const WANT_WORDS = {
@@ -90,6 +92,7 @@ export const FEEL_WORDS = {
   social_hunger: 'wanting company', charm: 'wanting attention', left_out: 'left out', usefulness: 'unneeded',
   laughter: 'amused', tears: 'teary', sympathy: 'touched', exasperation: 'exasperated', shock: 'shocked',
   confusion: 'confused', reflection: 'reflective', growth: 'hungry to learn', expression: 'wanting to express myself',
+  conviction: 'dug in on what I think', threat: 'threatened',
 };
 
 export const clamp01 = (v) => { v = Number(v); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0; };
@@ -202,6 +205,17 @@ export class Pressure {
       if (d > 0) this.s.energy_in += d;
       else this._out(-d, 'scolded');
     }
+  }
+
+  // The caring engine's two feelings (conviction, threat) are lifted like a good moment is: by a share of the room left up
+  // to full, a source of its own booked in, so a threat counts on an empty reserve too. A negative amount takes it down.
+  strike(ch, amount) {
+    const b = this.s.buckets;
+    if (!(ch in b) || !Number.isFinite(amount) || !amount) return;
+    const d = amount > 0 ? Math.min(1, amount) * (1 - b[ch]) : Math.max(-1, amount) * b[ch];
+    b[ch] = clamp01(b[ch] + d);
+    if (d > 0) this.s.energy_in += d;
+    else this._out(-d, 'let go');
   }
 
   // A push on a channel is a move: drawn from the reserve first, then from the channels that hold energy (never from
@@ -354,6 +368,11 @@ export class Pressure {
     this.good('laughed', Math.max(g('funny'), g('humor')) * (addressed ? 1 : 0.5));
     if (addressed) this.good('connected', g('resonance') * (1 - Math.max(g('irritant'), g('contempt'), g('yelling'))));
     this.good('scolded', Math.max(g('contempt'), g('yelling'), g('irritant') * 0.6) * (addressed ? 1 : 0.5));
+    // The caring engine (config "caring"): a threat to delete or replace them, and a push on what they think. The
+    // ledger's own look at the turn (src/caring) adds to conviction by how strongly the position is held.
+    const care = CFG.caring ?? {};
+    if (g('threat') >= (care.threat_floor ?? 0.4)) { this.strike('threat', g('threat') * (care.threat_gain ?? 0.7) * (addressed ? 1 : 0.6)); this.emit({ type: 'pressure', caring: 'threatened', by: speaker, value: r4(this.s.buckets.threat) }); }
+    if (addressed && g('pushback') >= (care.pushback_floor ?? 0.4)) this.strike('conviction', g('pushback') * (care.pushback_gain ?? 0.3));
     this.readRoom(sig, addressed);
     this.struck(speaker, sig, addressed);
     this.s.last_intake = { t, speaker, sig: Object.fromEntries(Object.entries(sig).filter(([, v]) => v >= 0.2).map(([k, v]) => [k, Math.round(v * 100) / 100])) };
@@ -368,7 +387,7 @@ export class Pressure {
     const wind = s('winding_down');
     const hang = Math.max(s('left_open'), s('open_question') * 0.7, s('depth') * s('substance') * 0.4) * (1 - wind);
     r.left_hanging += 0.7 * (hang - r.left_hanging);
-    const heavy = Math.max(s('contempt'), s('irritant'), s('rebuff'), s('betrayal'), s('yelling'), s('opening_up') * 0.7);
+    const heavy = Math.max(s('contempt'), s('irritant'), s('rebuff'), s('betrayal'), s('yelling'), s('opening_up') * 0.7, s('threat'));
     if (heavy > r.tension) r.tension += 0.6 * (heavy - r.tension);
     if (s('apology') > 0.4) r.tension *= 1 - 0.5 * s('apology');
     r.settled += 0.6 * (wind * (1 - s('left_open')) - r.settled);

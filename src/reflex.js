@@ -7,6 +7,7 @@ import { log } from './log.js';
 import { LOOK_ONLY } from './moderation.js';
 import { EMAIL_READS, EMAIL_SENDS, recipients } from './gmail.js';
 import { googleTier, googleWho } from './google.js';
+import { isGrave, kindOfDo, describeDo } from './site-owner.js';
 
 // The reflex gate: the Framework's (C:\Bots\Framework\src\reflex_gate.py, reflex_memory.py) for Jarvis's tools.
 // Every tool call goes through it before it runs.
@@ -82,8 +83,10 @@ export function ownWorkCall(tool, args = {}) {
 // yes to that kind five times, and no answer means it isn't done.
 export const MOD_ASK = new Set(['kick', 'ban', 'delete_channel', 'delete_role', 'clear', 'move_messages']);
 // The AI Evolution site (site-link.js): looking and reading run at once; writing there under the owner's name (a chat line, a
-// forum post, a task, listening to a call) asks like any other change.
-const SITE_READS = new Set(['status', 'rooms', 'read', 'forum', 'projects', 'files', 'transfers', 'store', 'sales', 'wiki', 'requests', 'page', 'members']);
+// forum post, a task, listening to a call) asks like any other change. As the owner (site-owner.js), the ones that can't be
+// taken back, move money, change who may do what, or speak in the owner's name are 'high': no answer means it isn't done.
+const SITE_READS = new Set(['status', 'rooms', 'read', 'forum', 'projects', 'files', 'transfers', 'store', 'sales', 'wiki', 'requests', 'page', 'members', 'owner_page']);
+const SITE_OWNER = new Set(['owner_do', 'owner_message']);
 // Projects (projects.js): planning, looking and the workers' own wait / step_result / finish_step run at once; starting
 // a project, and every change to one, asks like any other change (starting it is Travis's go-ahead for its workers).
 const PROJECT_CHANGES = new Set(['start', 'resume', 'pause', 'cancel', 'retry_step', 'skip_step', 'add_step', 'steer', 'channels', 'parallel']);
@@ -109,7 +112,7 @@ export const tierOf = (tool, args = {}) => (tool === 'email' ? (EMAIL_SENDS.has(
   : tool === 'app' ? (APP_ASK.has(args?.action) ? 'standard' : 'safe')
   : tool === 'project' ? (PROJECT_CHANGES.has(args?.action) ? 'standard' : 'safe')
   : WORKER_OWN.has(tool) ? 'safe'
-  : tool === 'site' ? (SITE_READS.has(args?.action ?? 'status') ? 'safe' : 'standard')
+  : tool === 'site' ? (SITE_READS.has(args?.action ?? 'status') ? 'safe' : SITE_OWNER.has(args?.action) && isGrave(args) ? 'high' : 'standard')
   : tool === 'moderate' ? (MOD_ASK.has(args?.action) ? 'high' : 'safe')
   // Updating itself (updater.js) replaces the assistant's own code and restarts them: asked every time like a restart; looking runs at once.
   : tool === 'update' ? (args?.action === 'apply' ? 'high' : 'safe')
@@ -138,7 +141,7 @@ export async function patternOf(tool, args = {}) {
       return `email|send|${to}`;
     }
     case 'write_file': case 'edit_file': return `${tool}|${path.extname(String(args.path ?? '')).toLowerCase() || 'noext'}|${dirHint(args.path)}`;
-    case 'site': return `site|${args.action}`;
+    case 'site': return SITE_OWNER.has(args.action) ? `site|owner|${kindOfDo(args)}` : `site|${args.action}`;
     case 'google': return `google|${String(args.action ?? '')}${args.action === 'request' ? `|${String(args.method ?? 'GET').toUpperCase()}|${(() => { try { return new URL(args.url).host; } catch { return ''; } })()}` : ''}${googleWho(args) ? `|${googleWho(args)}` : ''}`;
     case 'run_command': return `run_command|${words2(firstStatement(args.command))}`;
     case 'start_job': return `start_job|${path.basename(String(args.cwd ?? '')).toLowerCase()}|${words2(firstStatement(args.command))}`;
@@ -198,7 +201,7 @@ export function describe(tool, args = {}) {
       : args.action === 'start' ? `start the project ${args.project ?? ''} (my workers then do its steps without asking you each time)`.replace(/\s+/g, ' ')
       : args.action === 'cancel' ? `cancel the project ${args.project ?? ''}`.trim() : args.action === 'skip_step' ? `skip the step ${args.step} of the project ${args.project ?? ''}`.trim()
       : `${String(args.action).replace(/_/g, ' ')} on the project ${args.project ?? ''}${args.step ? ` (step ${args.step})` : ''}`.trim();
-    case 'site': return args.action === 'say' ? `say this in the site's room ${args.room}: "${clip(args.text, 160)}"` : args.action === 'forum_post' ? `post this in the site's forum thread ${args.thread}: "${clip(args.text, 160)}"`
+    case 'site': return SITE_OWNER.has(args.action) ? describeDo(args) : args.action === 'say' ? `say this in the site's room ${args.room}: "${clip(args.text, 160)}"` : args.action === 'forum_post' ? `post this in the site's forum thread ${args.thread}: "${clip(args.text, 160)}"`
       : args.action === 'call' ? (args.room ? `listen in on the site call in ${args.room}` : 'stop listening to the site call')
       : args.action === 'send' ? `send ${args.path} from this PC through the site ${args.to ? `to ${args.to}` : 'as a link anyone signed in can open'}`
       : args.action === 'receive' ? `receive the site transfer ${args.code} onto this PC`
@@ -337,6 +340,7 @@ export function goalOf(tool, args = {}, pattern = '') {
     return `google|${a.action}`;
   }
   if (tool === 'email') return EMAIL_SENDS.has(a.action) ? 'email|send' : `email|${a.action}`;
+  if (tool === 'site' && SITE_OWNER.has(a.action)) return `site|owner|${kindOfDo(a)}`;
   if (tool === 'site') return SITE_READS.has(a.action ?? 'status') ? `site|${a.action}` : 'site|change';
   if (tool === 'project') return `project|${a.action}`;
   if (tool === 'screen' && a.action === 'do' && String(a.command ?? '').trim()) return `run_command|${words2(firstStatement(a.command))}`;
@@ -666,6 +670,14 @@ export async function gate(tool, args, { place, say, signal, round, task, heard,
     }
     if (!st.auto && task?.approved && askTier === 'standard') st = { auto: true, why: `${OWNER} said go ahead to this request` };
   } catch (err) { if (together) arrive(round, null); throw err; }
+  // Changing the site as Travis is never done where they can't be asked (a thought of the assistant's own, a turn with
+  // nobody there), however many yeses that kind has had: members write what is on those pages, and reading it must not
+  // be able to set something off.
+  if (!say && tool === 'site' && SITE_OWNER.has(args?.action)) {
+    if (together) arrive(round, null);
+    log('reflex', { message: 'not run: the owner could not be asked here', tool, pattern, what });
+    return { allowed: false, by: `nobody: ${OWNER} could not be asked here`, what, note: `[Not run: this changes the site as ${OWNER}, and ${OWNER} can't be asked from here. Tell them about it and let them say so.]` };
+  }
   // by: who let it run, or who stopped it, for the audit log (audit.js).
   // args go to record too: a tool's tier can hang on its action (screen do, email send, project start...). Without
   // them every such call was filed as "safe" and never kept, so Travis was asked about the same screen work every time

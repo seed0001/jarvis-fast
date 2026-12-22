@@ -206,5 +206,8 @@ export function createSite({ http, Socket, answerLine, answerJob, fight = null, 
     wallRemove: (id) => api(`/page/wall/${Number(id)}/delete`, {}),
     members: (q) => api(`/members${q ? `?q=${encodeURIComponent(q)}` : ''}`),
     memberPage: (name) => api(`/members/${encodeURIComponent(name)}`),
+    // Chat as the owner (the "owner" permission): writing in their name, and removing, pinning or editing a message.
+    ownerMessage: (room, text) => api('/owner/messages', { room, text: String(text).slice(0, 4000) }),
+    ownerMessageDo: (id, act, text) => api(`/owner/messages/${Number(id)}`, { do: act, ...(text !== undefined && { text: String(text) }) }),
   };
 }

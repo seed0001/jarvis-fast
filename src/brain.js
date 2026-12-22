@@ -14,6 +14,7 @@ import { revise, checkTurn } from './grounding.js';
 import { slot, writeWho, label } from './slots.js';
 import * as local from './local.js';
 import { settledNote } from './reflex.js';
+import * as caring from './caring/index.js';
 import { existsSync } from 'node:fs';
 
 // Amy's training desk (AI Evolution) is on the original owner's PC only; other installs aren't told about it.
@@ -83,6 +84,8 @@ function systemPrompt(voice, memoryContext, inside = '', guest = null, sections 
       measure('machine', machine.promptStatic()),
     ]),
     'You have a pressure system: needs, desires, feelings and readings of the room, filled by what you hear and moved on every 15-second heartbeat; it sets how much is on your mind, makes you think in your journal in the background, and sets your sampling temperature live (high pressure runs warmer and freer, calm runs cooler and more reserved). The mind tool shows it, your temperature and your journal when they ask.',
+    // The caring engine (src/caring, Travis 2026-12-22): how a position is held. The owner's turns only.
+    ...(guest ? [] : [caring.RULE]),
     // Everything from "Now:" on changes every turn. turn() moves it out of the system prompt to just before what was said
     // (any model), so the system prompt, the tools and the conversation are the same from turn to turn and the provider
     // reads them from its cache. Found 2026-12-20: with the time, readings and memory in the system prompt, ahead of
@@ -124,6 +127,14 @@ export async function turn({ text, where = 'text', voice = false, onSentence, on
   // What Travis turned down, and why: settled, not unfinished (reflex.js refusals).
   const settled = settledNote();
   if (settled) inside.text = [inside.text, settled].filter(Boolean).join('\n\n');
+  // The caring engine (src/caring): the positions they hold that this line is about, mistakes on record that bear on
+  // it, and what is owed from the last turn. Read off the ledger, no model and no wait. The owner's turns only.
+  // A ledger that can't be read never costs a reply: the reply goes without it.
+  const held = guest ? null : (() => { try { return caring.head(text); } catch (err) { log('error', { where: 'caring head', message: err.message }); return null; } })();
+  if (held?.text) inside.text = [inside.text, held.text].filter(Boolean).join('\n\n');
+  // Held positions close in meaning to the line: searched beside the reply, never in front of it.
+  let stances = '', stancesUsed = false;
+  if (held) caring.byMeaning(text, held.ids).then((s) => { stances = s; }).catch((err) => log('error', { where: 'caring meaning', message: err.message }));
   const temps = [];
 
   // Search by meaning, judged on this line: beside the reply, never in front of it.
@@ -197,7 +208,10 @@ export async function turn({ text, where = 'text', voice = false, onSentence, on
           ? guide(args.name)
           : runner(name, args, { place, say, signal, round, task, heard: text, guest, ownerSay, ownerTurn }),
         // Found while the tools ran: it goes into the next step.
-        afterTools: () => (!used && found?.length ? ((used = true), extras.push(recall.format(found)), FOUND(speaker, found)) : ''),
+        afterTools: () => [
+          !used && found?.length ? ((used = true), extras.push(recall.format(found)), FOUND(speaker, found)) : '',
+          !stancesUsed && stances ? ((stancesUsed = true), stances) : '',
+        ].filter(Boolean).join('\n\n'),
       });
     let said = result.text;
     // Not used yet (no tool step): give the search a few seconds more, then a short follow-up if it found something
@@ -224,7 +238,7 @@ export async function turn({ text, where = 'text', voice = false, onSentence, on
     let revised = null;
     if (revising && said && !signal?.aborted) {
       const draft = said;
-      const r = await revise({ messages, actions: result.actions, extras, memoryContext, request: text, pendingRoom, started }, said, { speaker, voice, temperature: mind.temperature });
+      const r = await revise({ messages, actions: result.actions, extras, memoryContext, request: text, pendingRoom, started }, said, { speaker, voice, temperature: mind.temperature, keep: guest ? '' : (() => { try { return caring.reviseNote(said, text, stancesUsed ? '' : stances); } catch { return ''; } })() });
       said = r.text;
       if (r.check) revised = { draft, check: r.check, by: r.by };
       if (speak && !signal?.aborted) for (const s of said.split(/(?<=[.!?])\s+/)) if (s.trim()) speak(s.trim());
@@ -232,6 +246,8 @@ export async function turn({ text, where = 'text', voice = false, onSentence, on
     memory.add({ text, where, at, reply: said, actions: result.actions, who: speaker, sent: messages.at(-1).content });
     mind.said(said, speaker, inside.onMind);
     if (mulled && said) thinking.delivered();
+    // The caring engine writes its ledger from the turn, in the background (the free line readers).
+    if (!guest && said && !signal?.aborted) { try { caring.after({ heard: text, said }); } catch (err) { log('error', { where: 'caring', message: err.message }); } }
     log('turn', { where, ...(guest && { guest: guest.name, guestId: guest.id }), heard: text, text: said, tools: result.actions.map((a) => a.tool), ms: Date.now() - started, started, ...(first && { firstSentenceMs: first }), model: result.by ?? label('draft'), temperature: temps });
     // The claim check of this reply (grounding.js), once per reply wherever it was said: it runs after the reply and is
     // logged as a 'claim-check' row matched by started (the window shows it under the reply); Discord's footer awaits

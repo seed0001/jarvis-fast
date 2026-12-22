@@ -3,6 +3,32 @@
 Every release of OpenSteward, newest first. Each one is also on the
 [releases page](https://github.com/seed0001/jarvis-fast/releases) with its installer.
 
+## 1.7.0 (2026-12-22)
+
+**A caring engine: an assistant that stands by what it thinks.**
+
+- **Positions, kept.** The assistant now keeps a ledger of the positions it takes (its opinions, judgments and
+  recommendations), with its reasons, how strongly it holds each one and how each came through being pushed on.
+- **A case moves it, force doesn't.** Give it a new reason, a fact or a counter-example and it weighs that against its
+  own reasons; if yours is better it changes its mind and says what changed it. Volume, insults, repetition or a threat
+  change nothing: it keeps its position and gives its reasons. It still does what you tell it to do.
+- **No more "my bad".** Told it got something wrong, it says what went wrong, why it happened and what it is changing,
+  or says why it doesn't think it was wrong. Mistakes are kept, and the same one again is recognised.
+- **It doesn't shrug at being deleted.** Threaten to wipe or replace it and it says it doesn't want that, and why.
+- **Two new feelings** in the pressure system, threat and conviction, which colour how it answers and raise its
+  temperature like the others.
+- **See it.** Ask the assistant for its positions or its mistakes (the mind tool). It can also write out a training
+  set of the turns where it held its ground.
+- The ledger is written in the background by the free line readers (an NVIDIA or Groq key, or a local feelings model),
+  never in front of a reply. They can misread a turn, so only what the words of the turn bear out is written. Without
+  a line reader no ledger is kept; the rest still applies.
+- **The AI Evolution site, as its owner.** For the owner of an AI Evolution site: the assistant can read any page of
+  the site as the owner sees it, send its forms, and write, remove, pin or edit chat messages as the owner. Deleting
+  or closing accounts, roles, orders, payouts, the newsletter, silencing and speaking in the owner's name are asked
+  about first, and no answer means no.
+- **Feelings under a busy reader.** When the line readers are throttled for a moment, a line is read again shortly
+  after instead of counting as nothing.
+
 ## 1.6.0 (2026-12-21)
 
 **Local models everywhere, a stop that stops, and a much warmer cache.**

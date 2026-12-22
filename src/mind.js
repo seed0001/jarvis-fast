@@ -7,6 +7,7 @@ import * as intake from './intake.js';
 import * as memory from './memory.js';
 import * as db from './memory-db.js';
 import { Pressure, CFG, WANTS, FEELINGS, ROOM, REACTIONS } from './pressure.js';
+import * as caring from './caring/index.js';
 
 // The assistant's mind: their pressure (pressure.js) wired into the bot (Travis, 2026-12-01: "implement the pressure system
 // tied to temperature dynamics").
@@ -28,6 +29,8 @@ const RECENT = 12; // lines of the conversation a journal entry is written from
 
 const emit = (e) => { if (!e.impulse) log('pressure', e); };
 export const PRESS = new Pressure(DATA_DIR, NAME, emit);
+// The caring engine (src/caring) moves the conviction feeling by how strongly a pushed-on position is held.
+caring.bind({ strike: (ch, amount) => { PRESS.strike(ch, amount); PRESS.heat(); PRESS.save(); } });
 
 // ---- Temperature ----
 export const temperature = () => PRESS.reading().temperature;
@@ -77,7 +80,16 @@ async function pump() {
         }
         let sig = {};
         try { sig = await intake.read(NAME, item.who, item.text, item.recent); intakeFails = 0; }
-        catch (err) { intakeFails++; if (intakeFails <= 3 || intakeFails % 20 === 0) log('error', { where: 'pressure intake', message: err.message, fails: intakeFails }); }
+        catch (err) {
+          intakeFails++; if (intakeFails <= 3 || intakeFails % 20 === 0) log('error', { where: 'pressure intake', message: err.message, fails: intakeFails });
+          // A throttle moment (NVIDIA bursts, Groq busy) must not zero what the line did to them: the readers are given a
+          // moment to come back and asked again, twice, before the line is read as nothing. (Found 2026-12-22: a check's
+          // line came back with an empty reading under a brief burst.)
+          for (let retry = 0; retry < 2 && !Object.keys(sig).length; retry++) {
+            await new Promise((r) => setTimeout(r, 5000 * (retry + 1)));
+            try { sig = await intake.read(NAME, item.who, item.text, item.recent); intakeFails = 0; } catch {}
+          }
+        }
         PRESS.hear(item.who, item.text, sig, item.addressed, item.at);
       } catch (err) { log('error', { where: 'pressure line', message: err.message }); }
     }
@@ -175,7 +187,7 @@ export const good = (kind, strength = 1) => { PRESS.good(kind, strength); PRESS.
 // ---- As data, for the window (Mind / Thinking) ----
 export function mindData(n = 40) {
   const s = PRESS.snapshot();
-  return { ...s, groups: { wants: WANTS, feelings: FEELINGS, room: ROOM, reactions: REACTIONS }, temps: (PRESS.s.temps ?? []).slice(-240), onMind: PRESS.s.on_mind ?? null, onMindMinutes: CFG.on_mind_minutes ?? 15, journal: journal(n).reverse(), temperatureCfg: CFG.temperature, tick: CFG.tick_seconds ?? 15 };
+  return { ...s, groups: { wants: WANTS, feelings: FEELINGS, room: ROOM, reactions: REACTIONS }, caring: caring.data(), temps: (PRESS.s.temps ?? []).slice(-240), onMind: PRESS.s.on_mind ?? null, onMindMinutes: CFG.on_mind_minutes ?? 15, journal: journal(n).reverse(), temperatureCfg: CFG.temperature, tick: CFG.tick_seconds ?? 15 };
 }
 
 // ---- The mind tool: the pressure, the temperature, the journal ----
@@ -185,6 +197,8 @@ export function mindTool({ action = 'state', n = 10 } = {}) {
     const list = journal(Math.max(1, Math.min(50, Number(n) || 10)));
     return list.map((e) => `[${clock(e.t)}, ${e.want}${e.band ? `, ${e.band} load` : ''}, temperature ${e.temperature}] ${e.text}`).join('\n\n') || 'Nothing in the journal yet.';
   }
+  // The caring engine's ledger (src/caring).
+  if (action === 'stances' || action === 'mistakes' || action === 'pushback_set') return caring.tool({ action, n });
   const s = PRESS.snapshot();
   const r = s.temperature;
   if (action === 'temperature') {

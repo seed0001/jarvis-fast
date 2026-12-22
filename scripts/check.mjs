@@ -32,8 +32,8 @@ await Promise.all([
   check('files: write, edit, read, list', async () => {
     const f = path.join(tmp, 'sub', 'a.txt');
     t.writeFile({ path: f, content: 'one\ntwo\n' });
-    const e = t.editFile({ path: f, old_text: 'two', new_text: 'three' });
-    const r = t.readFile({ path: f });
+    const e = await t.editFile({ path: f, old_text: 'two', new_text: 'three' });
+    const r = await t.readFile({ path: f });
     must(/2\tthree/.test(r), r);
     must(/a\.txt/.test(t.listDir({ path: path.dirname(f) })), 'listing');
     return e;
@@ -205,8 +205,10 @@ async function webmToPcm48kMono(clip) {
   const { Readable } = await import('node:stream');
   const dec = new OpusScript(48000, 1, OpusScript.Application.VOIP);
   const out = [];
+  // The voice is Fish Audio (Ogg Opus) or a Microsoft neural voice (WebM Opus): the clip is decoded by what it is.
+  const demuxName = clip.subarray(0, 4).toString('latin1') === 'OggS' ? 'OggDemuxer' : 'WebmDemuxer';
   await new Promise((resolve, reject) => {
-    const demux = new prism.opus.WebmDemuxer();
+    const demux = new prism.opus[demuxName]();
     demux.on('data', (packet) => { try { out.push(Buffer.from(dec.decode(packet))); } catch {} });
     demux.on('end', resolve).on('error', reject);
     Readable.from([clip]).pipe(demux);

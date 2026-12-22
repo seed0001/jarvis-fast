@@ -123,16 +123,18 @@ export async function checkTurn(grounds, reply, { started, where, revised = null
 // answer written from both. The draft went out to no one. Same persona and context as the draft (the system prompt and
 // the conversation), with this turn's tool results and memory hits laid out, since the rewrite is a plain call with no
 // tools. Returns the combined answer, or the draft as it was when the check or the rewrite failed.
-const REVISE = (speaker, voice) => `Above is the conversation. Below is the answer you drafted to ${speaker}'s last line, which nobody has seen or heard yet, and a fact check of it: each factual claim in your draft, marked against everything you were given this turn (your memory, the conversation, what your tools returned, what your memory search found). "supported" means what you were given backs it, "contradicted" means it says otherwise, "missing" means nothing you were given backs it and you filled it in.
+const REVISE = (speaker, voice, keep = '') => `Above is the conversation. Below is the answer you drafted to ${speaker}'s last line, which nobody has seen or heard yet, and a fact check of it: each factual claim in your draft, marked against everything you were given this turn (your memory, the conversation, what your tools returned, what your memory search found). "supported" means what you were given backs it, "contradicted" means it says otherwise, "missing" means nothing you were given backs it and you filled it in.
 
 Look over your draft and the check together, then write the one answer ${speaker} will get, in your own voice, as a reply to ${speaker} (not about the check):
 - Keep what's backed.
 - Fix anything contradicted to match what you were given.
 - For anything missing: keep it only if it's plain general knowledge you're sure of; otherwise drop it, or say plainly that you don't know or aren't sure, or say how you'd find out. Never invent details to fill a gap.
 - Keep everything the draft did or said it did that the tool results back.
-${voice ? '- This is spoken out loud in a voice call: plain speech, no lists, no markdown.\n' : ''}Write only the answer itself: no notes about the draft or the check.`;
+${keep ? `${keep}\n` : ''}${voice ? '- This is spoken out loud in a voice call: plain speech, no lists, no markdown.\n' : ''}Write only the answer itself: no notes about the draft or the check.`;
 
-export async function revise(grounds, draft, { speaker = OWNER, voice = false, temperature } = {}) {
+// keep: more lines for the list above, from the caring engine (src/caring reviseNote): their positions stay, and a
+// stock line in the draft is written out.
+export async function revise(grounds, draft, { speaker = OWNER, voice = false, temperature, keep = '' } = {}) {
   if (!grounds || !String(draft ?? '').trim()) return { text: draft, check: null };
   const checked = await check(grounds, draft);
   if (!checked) return { text: draft, check: null };
@@ -149,7 +151,7 @@ export async function revise(grounds, draft, { speaker = OWNER, voice = false, t
     // The combined-reply slot (slots.js).
     const w = await writeWho('revise', [
       ...plain,
-      { role: 'user', content: `${REVISE(speaker, voice)}\n\n${thisTurn ? `WHAT YOUR TOOLS AND MEMORY GAVE YOU THIS TURN:\n${thisTurn}\n\n` : ''}YOUR DRAFT:\n${draft}\n\nFACT CHECK OF THE DRAFT:\n${claims}` },
+      { role: 'user', content: `${REVISE(speaker, voice, keep)}\n\n${thisTurn ? `WHAT YOUR TOOLS AND MEMORY GAVE YOU THIS TURN:\n${thisTurn}\n\n` : ''}YOUR DRAFT:\n${draft}\n\nFACT CHECK OF THE DRAFT:\n${claims}` },
     ], { maxTokens: 2000, timeoutMs: 90_000, temperature });
     const text = String(w.text).trim();
     log('grounding', { message: 'revised reply', ms: Date.now() - started, by: w.by, draft, text });

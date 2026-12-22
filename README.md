@@ -99,6 +99,9 @@ And around all of that:
   things they may ask for.
 - **A character of their own**: a personality you write, a voice you pick, standing rules you set, and an internal
   pressure system (needs, desires, feelings) that shapes how they answer and what they think about when it's quiet.
+- **A caring engine**: they keep a ledger of the positions they take and why. A better argument changes their mind,
+  and they say what changed it; pressure alone doesn't. Told they got something wrong, they say what went wrong, why,
+  and what changes.
 - **Subscriptions**: background work can run on a ChatGPT plan (Codex CLI) or a Claude plan (Claude Code) instead of
   paid model calls.
 
